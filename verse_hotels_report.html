@@ -10643,6 +10643,18 @@
   async function uploadCloudinaryAman(file, publicId, onStatus) {
     const JEDA = window.__uplJeda || [1500, 4000, 8000, 15000];
     let galat = null;
+    // 2 Des 2026: file dari Google Drive / WhatsApp / folder Download di HP Android kadang tidak bisa dikirim langsung
+    // ("Failed to fetch", ERR_UPLOAD_FILE_CHANGED). Isi file dibaca dulu ke memori HP, baru di-upload.
+    if (file && typeof file.arrayBuffer === 'function' && !file.__diSalin) {
+      try {
+        const buf = await file.arrayBuffer();
+        const salin = new File([buf], file.name || 'bukti', { type: file.type || 'application/octet-stream' });
+        salin.__diSalin = true; file = salin;
+      } catch (e) {
+        const er = new Error('File tidak bisa dibaca dari HP. Simpan dulu file ke HP (folder Download), lalu pilih ulang.'); er.permanen = true; throw er;
+      }
+      if (!file.size) { const er = new Error('File kosong (0 KB). Pilih ulang file yang benar.'); er.permanen = true; throw er; }
+    }
     for (let i = 0; i < 5; i++) {
       if (navigator.onLine === false) { if (onStatus) onStatus('sinyal', i); await _tungguOnline(60000); }
       const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
