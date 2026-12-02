@@ -5620,11 +5620,16 @@
 
   // 9 Nov 2026: viewer selalu paling depan + geser ke foto sebelum/berikutnya (daftar = semua foto di jendela yang sama)
   let _pvDaftar = [], _pvIdx = 0;
+  // 2 Des 2026: lampiran PDF (Cloudinary) di viewer -> tampil sebagai gambar per halaman (sebelumnya layar hitam / blank)
+  const _pvPdfRe = /res\.cloudinary\.com\/[^/]+\/image\/upload\/.+\.pdf(\?|$)/i;
+  function _pvPdfHal(u, n) { return u.replace('/image/upload/', '/image/upload/pg_' + n + ',w_1600,c_limit/').replace(/\.pdf(\?|$)/i, '.jpg$1'); }
   function openPhotoViewer(url, daftar, idx) {
     closePhotoViewer();
     _pvDaftar = (Array.isArray(daftar) && daftar.length) ? daftar : [{ url, cap: '' }];
     _pvIdx = Math.max(0, Math.min(_pvDaftar.length - 1, idx != null ? idx : _pvDaftar.findIndex(x => x.url === url)));
-    const banyak = _pvDaftar.length > 1;
+    const adaPdf = _pvDaftar.some(x => _pvPdfRe.test(x.url));
+    _pvDaftar = _pvDaftar.map(x => _pvPdfRe.test(x.url) ? { url: _pvPdfHal(x.url, 1), cap: (x.cap ? x.cap + ' · ' : '') + 'PDF hal. 1', pdf: x.url, hal: 1, capAsli: x.cap || '' } : x);
+    const banyak = _pvDaftar.length > 1 || adaPdf;
     const ov = document.createElement('div');
     ov.id = 'photo-viewer';
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,0.95);display:flex;flex-direction:column;';
@@ -5681,6 +5686,24 @@
       if (now - lastTap < 300) { setZoom(!zoomed); lastTap = 0; } else lastTap = now;
     });
     tampil();
+    // halaman PDF berikutnya dicari di belakang (berhenti saat halaman tidak ada)
+    _pvDaftar.filter(x => x.pdf && x.hal === 1).forEach(x0 => {
+      const coba = n => {
+        if (n > 30 || !document.body.contains(ov)) return;
+        const im = new Image();
+        im.onload = () => {
+          if (!document.body.contains(ov)) return;
+          const prev = _pvDaftar.findIndex(y => y.pdf === x0.pdf && y.hal === n - 1); if (prev < 0) return;
+          _pvDaftar.splice(prev + 1, 0, { url: _pvPdfHal(x0.pdf, n), cap: (x0.capAsli ? x0.capAsli + ' · ' : '') + 'PDF hal. ' + n, pdf: x0.pdf, hal: n, capAsli: x0.capAsli });
+          if (prev + 1 <= _pvIdx) _pvIdx++;
+          const h = document.getElementById('pv-hit'); if (h) h.textContent = (_pvIdx + 1) + ' / ' + _pvDaftar.length;
+          const nx = document.getElementById('pv-next'); if (nx) nx.style.visibility = _pvIdx < _pvDaftar.length - 1 ? 'visible' : 'hidden';
+          coba(n + 1);
+        };
+        im.src = _pvPdfHal(x0.pdf, n);
+      };
+      coba(2);
+    });
   }
   document.addEventListener('keydown', e => {
     if (!document.getElementById('photo-viewer')) return;
