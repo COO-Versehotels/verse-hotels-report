@@ -1727,6 +1727,24 @@
   .na-note{font-size:11px;color:#64748b;margin-top:6px;line-height:1.4}
   .na-err{margin:0 0 8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:700;line-height:1.4;word-break:break-word}
   .na-err small{display:block;font-weight:600;color:#c2410c}
+  /* Temuan Laporan Transaksi FO — tindak lanjut (2 Des 2026) */
+  .tf-it{border-top:1px solid #f1f5f9;padding:10px 0}
+  .tf-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .tf-k{font-size:13px;font-weight:800;color:#0f172a}.tf-k small{font-weight:600;color:#64748b;font-size:11px}
+  .tf-bd{font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;white-space:nowrap;flex:none}
+  .tf-b-terbuka{background:#fee2e2;color:#991b1b}.tf-b-diajukan{background:#fef3c7;color:#92400e}.tf-b-ditolak{background:#fee2e2;color:#7f1d1d}.tf-b-selesai{background:#dcfce7;color:#166534}
+  .tf-tx{font-size:12px;color:#334155;margin-top:4px;line-height:1.45;word-break:break-word}
+  .tf-cara{font-size:11.5px;color:#1f2937;background:#fff7ed;border-left:3px solid #f59e0b;border-radius:6px;padding:6px 8px;margin-top:6px;line-height:1.45}
+  .tf-info{font-size:11.5px;color:#334155;background:#f8fafc;border-radius:8px;padding:7px 9px;margin-top:6px;line-height:1.45}
+  .tf-foto{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tf-foto img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
+  .tf-btns{display:flex;gap:6px;margin-top:8px}.tf-btns button{flex:1;border:none;border-radius:10px;padding:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .tf-ok{background:#16a34a;color:#fff}.tf-no{background:#fee2e2;color:#991b1b}.tf-tandai{background:#1a3a5c;color:#fff}
+  .tf-ov{position:fixed;inset:0;z-index:100500;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
+  .tf-sh{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+  .tf-sh label{font-size:12px;font-weight:800;color:#334155}
+  .tf-sh input[type=text],.tf-sh input[type=number],.tf-sh textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:14px}
+  .tf-rd{display:flex;flex-direction:column;gap:6px}.tf-rd label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13.5px;border:1px solid #e2e8f0;border-radius:10px;padding:10px}
+  .ck-g11 { background:linear-gradient(135deg,#f97316,#b91c1c); }
   .na-lnk{display:block;margin-top:3px;font-size:10.5px;font-weight:800;color:#1d4ed8;text-decoration:none}
   .na-ban{margin:12px 16px 4px;background:#fee2e2;border:1.5px solid #ef4444;border-radius:14px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
   .na-ban b{color:#991b1b;font-size:13.5px}.na-ban p{margin:3px 0 0;font-size:12px;color:#7f1d1d;line-height:1.4}
@@ -3492,6 +3510,8 @@
       <div class="tb-sec" id="tb-sec-perhatian">⚠️ PERLU PERHATIAN</div>
       <!-- Laporan Night Audit (In House, Rev Breakdown, Jurnal FO) — HM & FO Supervisor unit (26 Nov 2026) -->
       <div id="na-home" style="display:none;"></div>
+      <!-- Temuan Laporan Transaksi FO — tindak lanjut HM / FO Supervisor (2 Des 2026) -->
+      <div id="tf-home" style="display:none;"></div>
       <!-- Room Check Menu Card (visible only for HM/EHK/CE roles) -->
       <div class="rc-menu-card" id="rc-home-card" style="display:none;" onclick="rcEnter()">
         <div class="rc-icon">🏨</div>
@@ -4475,6 +4495,10 @@
       <div class="cp" id="cp-na">
       <div class="cp-hero ck-g10"><button type="button" class="cp-back" onclick="cooTutup()"><span>‹</span> Dashboard</button><h2>Night Audit</h2><p id="cp-na-sub"></p><div class="cp-stats" id="cp-na-stats"></div></div>
         <div class="cp-bd"><div id="na-coo" style="display:none;"></div></div>
+      </div>
+      <div class="cp" id="cp-tf">
+      <div class="cp-hero ck-g11"><button type="button" class="cp-back" onclick="cooTutup()"><span>‹</span> Dashboard</button><h2>Temuan Laporan FO</h2><p id="cp-tf-sub"></p><div class="cp-stats" id="cp-tf-stats"></div></div>
+        <div class="cp-bd"><div id="tf-coo" style="display:none;"></div></div>
       </div>
 
       <div class="cp" id="cp-lainnya">
@@ -7952,6 +7976,7 @@
       try { dfkMaybeShow(); } catch(e) { console.warn('dfk', e); }
       try { invMaybeShow(); } catch(e) { console.warn('inv', e); }
       try { naMaybeShow(); } catch(e) { console.warn('na', e); }
+      try { tfMaybeShow(); } catch(e) { console.warn('tf', e); }
       // Kandidat Unit (HM & HR)
       try { if (typeof kduMaybeShowHome === 'function') kduMaybeShowHome(); } catch(e) {}
 
@@ -28078,6 +28103,144 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     }
   }
 
+  // =============================================================
+  // TEMUAN LAPORAN TRANSAKSI FO — tindak lanjut (2 Des 2026)
+  // Temuan wajib Jurnal FO dari Apps Script (tabel temuan_fo). Koreksi di VHP -> tertutup otomatis besok.
+  // Tidak bisa dikoreksi (mis. FO mengganti / potong gaji) -> HM / FO SPV tandai + foto bukti -> COO setujui / tolak.
+  // =============================================================
+  const TF_PENDEK = Object.fromEntries(NA_UNITS);
+  let _tfRows = [];
+  function tfCara(t) {
+    t = String(t || ''); let A = '', B = 'Bila tidak bisa dikoreksi (mis. FO mengganti kerugian / potong gaji): tekan "Tandai sudah ditindaklanjuti" + foto bukti.';
+    if (/SALAH KETIK/.test(t)) { A = 'Di VHP: koreksi nomor booking pada posting ledger sesuai voucher.'; B = ''; }
+    else if (/TIDAK ADA VOUCHERNYA/.test(t)) A = 'Di VHP: ganti nomor booking ledger dengan nomor voucher yang benar / pindahkan ke OTA pengirim voucher.';
+    else if (/MILIK TAMU LAIN|SUDAH CANCEL/.test(t)) A = 'Di VHP: balik (void) ledger ini, posting ulang ke booking aktif milik tamu ini.';
+    else if (/OTA YANG SALAH/.test(t)) { A = 'Di VHP: pindahkan ledger ke OTA yang benar.'; B = ''; }
+    else if (/NOMINAL LEDGER BEDA/.test(t)) A = 'Di VHP: koreksi nominal ledger = harga voucher; kekurangan ditagih ke tamu.';
+    else if (/LEBIH DARI JUMLAH KAMAR/.test(t)) A = 'Di VHP: pindahkan kamar kelebihan ke booking / pembayaran yang benar.';
+    else if (/BELUM DIBAYAR/.test(t)) A = 'Di VHP: posting pembayaran tamu (cash / kartu / transfer) di bill ini.';
+    else if (/MINIBAR BELUM DIINPUT/.test(t)) { A = 'Di aplikasi minibar: input penjualan dengan No. Bill VHP.'; B = ''; }
+    else if (/BALANCING/.test(t)) A = 'Cari penyebab selisih, koreksi ledger / room charge di VHP.';
+    else A = 'Koreksi di VHP sesuai temuan.';
+    return `<div class="tf-cara"><b>Cara menyelesaikan:</b><br><b>A.</b> ${_arsEsc(A)} → tertutup otomatis besok.${B ? `<br><b>B.</b> ${_arsEsc(B)}` : ''}</div>`;
+  }
+  function tfTgl(s) { if (!s) return ''; const d = new Date(String(s).slice(0, 10) + 'T00:00:00Z'); return d.getUTCDate() + ' ' + NA_BLN[d.getUTCMonth()]; }
+  function tfRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  async function tfMaybeShow() {
+    const diCoo = currentRole === 'COO' || currentRole === 'CEO';
+    const semua = diCoo || ['Ops HR Manager','HR Officer','CRA Corporate'].includes(currentRole);
+    const hotel = semua ? '' : naHotelRole();
+    if (!diCoo) { const e = document.getElementById('tf-home'); if (e) { e.style.display = 'none'; e.innerHTML = ''; } }
+    if (!semua && !hotel) return;
+    let rows;
+    try { rows = await _rpc('temuan_list', {}); } catch(e) { return; }
+    if (!Array.isArray(rows)) return;
+    _tfRows = rows;
+    const buka = rows.filter(r => r.status === 'terbuka' || r.status === 'ditolak').length, tunggu = rows.filter(r => r.status === 'diajukan').length, selesai = rows.filter(r => r.status === 'selesai').length;
+    if (diCoo) { window._cooTf = { buka, tunggu, selesai }; try { cooKartu(); _ckHeroPanel(); } catch(e) {} }
+    const el = document.getElementById(diCoo ? 'tf-coo' : 'tf-home'); if (!el) return;
+    if (!diCoo && !rows.length) return;   // tidak ada temuan -> kartu tidak tampil di Beranda
+    const bolehTandai = r => diCoo || (!semua && r.hotel === hotel);
+    const lbl = { terbuka: 'Belum ditindaklanjuti', diajukan: '⏳ Menunggu COO', ditolak: '❌ Ditolak COO', selesai: '✅ Selesai' };
+    const item = r => {
+      const unit = semua ? `${_arsEsc(TF_PENDEK[r.hotel] || r.hotel)} · ` : '';
+      const foto = (Array.isArray(r.bukti) ? r.bukti : []).map(u => `<a href="${_arsEsc(u)}" target="_blank" rel="noopener"><img src="${_arsEsc(u)}" alt="bukti" loading="lazy"></a>`).join('');
+      const tl = r.cara ? `<div class="tf-info"><b>${_arsEsc(r.cara)}</b>${r.karyawan ? ' · ' + _arsEsc(r.karyawan) : ''}${r.nominal_ganti ? ' · ' + tfRp(r.nominal_ganti) : ''}${r.keterangan ? '<br>' + _arsEsc(r.keterangan) : ''}${r.diajukan_oleh ? `<br><small>Ditandai ${_arsEsc(r.diajukan_oleh)}${r.diajukan_at ? ' · ' + tfTgl(r.diajukan_at) : ''}${r.diputus_oleh ? ' · diputus ' + _arsEsc(r.diputus_oleh) + ' ' + tfTgl(r.diputus_at) : ''}</small>` : ''}${foto ? `<div class="tf-foto">${foto}</div>` : ''}</div>` : '';
+      const tolak = r.status === 'ditolak' && r.alasan_tolak ? `<div class="tf-info" style="background:#fef2f2;color:#7f1d1d"><b>Alasan ditolak:</b> ${_arsEsc(r.alasan_tolak)}</div>` : '';
+      let btn = '';
+      if ((r.status === 'terbuka' || r.status === 'ditolak') && bolehTandai(r)) btn = `<div class="tf-btns"><button type="button" class="tf-tandai" onclick="tfForm('${_arsEsc(r.kunci)}')">✔️ Tandai sudah ditindaklanjuti</button></div>`;
+      if (r.status === 'diajukan' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-ok" onclick="tfPutus('${_arsEsc(r.kunci)}', true)">✅ Setujui</button><button type="button" class="tf-no" onclick="tfTolakForm('${_arsEsc(r.kunci)}')">❌ Tolak</button></div>`;
+      return `<div class="tf-it"><div class="tf-top"><div class="tf-k">${unit}Kamar ${_arsEsc(r.kamar || '-')}<small> · ${tfTgl(r.tgl)}${r.bill && r.bill !== '-' ? ' · Bill ' + _arsEsc(r.bill) : ''}</small></div><span class="tf-bd tf-b-${r.status}">${lbl[r.status] || r.status}</span></div>` +
+        `<div class="tf-tx">${_arsEsc(r.teks)}</div>${r.status === 'terbuka' || r.status === 'ditolak' ? tfCara(r.teks) : ''}${tl}${tolak}${btn}</div>`;
+    };
+    const aktif = rows.filter(r => r.status !== 'selesai'), riw = rows.filter(r => r.status === 'selesai');
+    const sub = semua ? (tunggu ? tunggu + ' menunggu persetujuan · ' : '') + buka + ' terbuka' : (TF_PENDEK[hotel] || '') + ' · ' + (buka ? buka + ' belum ditindaklanjuti' : 'tidak ada temuan terbuka');
+    el.innerHTML = `<div class="na-card ${buka ? 'na-merah' : 'na-ok'}" id="tf-kartu"><div class="na-h"><div class="na-ic">🧾</div><div><div class="na-t">Temuan Laporan Transaksi FO</div><div class="na-s">${_arsEsc(sub)}</div></div></div>` +
+      (aktif.length ? aktif.map(item).join('') : '<div class="na-note">Tidak ada temuan terbuka. 👍</div>') +
+      (riw.length ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:800;color:#1a3a5c;cursor:pointer">Riwayat selesai 14 hari (${riw.length})</summary>${riw.map(item).join('')}</details>` : '') +
+      `<div class="na-note">Koreksi di VHP → temuan tertutup otomatis besok. Tidak bisa dikoreksi → tandai + foto bukti, ${diCoo ? 'Bapak setujui / tolak' : 'menunggu persetujuan COO'}. Yang disetujui tidak muncul lagi di laporan.</div></div>`;
+    el.style.display = 'block';
+  }
+  async function tfBuka() {
+    const diCoo = currentRole === 'COO' || currentRole === 'CEO';
+    if (diCoo) { go('coo'); cooBuka('tf'); return; }
+    go('home');
+    try { await tfMaybeShow(); } catch(e) {}
+    const el = document.getElementById('tf-home');
+    if (el && el.style.display !== 'none') setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }
+  function tfForm(kunci) {
+    const r = _tfRows.find(x => x.kunci === kunci); if (!r) return;
+    document.getElementById('tf-ov')?.remove();
+    const w = document.createElement('div'); w.id = 'tf-ov'; w.className = 'tf-ov';
+    w.onclick = e => { if (e.target === w) w.remove(); };
+    w.innerHTML = `<div class="tf-sh">
+      <div style="font-weight:800;font-size:16px;color:#0f172a">✔️ Tandai sudah ditindaklanjuti</div>
+      <div class="tf-info">Kamar ${_arsEsc(r.kamar || '-')} · ${tfTgl(r.tgl)}<br>${_arsEsc(r.teks)}</div>
+      <label>Cara penyelesaian</label>
+      <div class="tf-rd">
+        <label><input type="radio" name="tf-cara" value="FO bertanggung jawab" checked> FO bertanggung jawab (ganti / potong gaji)</label>
+        <label><input type="radio" name="tf-cara" value="Koreksi VHP"> Sudah dikoreksi di VHP</label>
+        <label><input type="radio" name="tf-cara" value="Lainnya"> Lainnya</label>
+      </div>
+      <div id="tf-fo"><label>Nama karyawan</label><input type="text" id="tf-kar" placeholder="Nama FO yang bertanggung jawab">
+        <label style="display:block;margin-top:8px">Nominal yang diganti (Rp)</label><input type="number" id="tf-nom" inputmode="numeric" placeholder="${r.nominal ? Number(r.nominal) : '0'}" value="${r.nominal ? Number(r.nominal) : ''}"></div>
+      <label>Keterangan</label><textarea id="tf-ket" rows="3" placeholder="Mis. memo potong gaji no. …, dipotong gaji Desember"></textarea>
+      <label>Foto bukti (memo / struk / layar VHP) — wajib</label><input type="file" id="tf-file" accept="image/*" multiple>
+      <div id="tf-st" style="font-size:12px;color:#64748b"></div>
+      <button type="button" id="tf-kirim" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px" onclick="tfAjukan('${_arsEsc(kunci)}')">Kirim ke COO untuk disetujui</button>
+      <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
+    document.body.appendChild(w);
+    w.querySelectorAll('input[name=tf-cara]').forEach(x => x.onchange = () => { document.getElementById('tf-fo').style.display = w.querySelector('input[name=tf-cara]:checked').value === 'FO bertanggung jawab' ? '' : 'none'; });
+  }
+  async function tfAjukan(kunci) {
+    const w = document.getElementById('tf-ov'); if (!w) return;
+    const cara = w.querySelector('input[name=tf-cara]:checked').value, kar = document.getElementById('tf-kar').value.trim(), nom = Number(document.getElementById('tf-nom').value) || 0;
+    const ket = document.getElementById('tf-ket').value.trim(), files = [...(document.getElementById('tf-file').files || [])];
+    const st = document.getElementById('tf-st'), b = document.getElementById('tf-kirim');
+    if (cara === 'FO bertanggung jawab' && (!kar || nom <= 0)) { showToast('Isi nama karyawan dan nominal'); return; }
+    if (!ket) { showToast('Keterangan wajib diisi'); return; }
+    if (!files.length) { showToast('Lampirkan foto bukti'); return; }
+    b.disabled = true; b.style.opacity = .6;
+    try {
+      const urls = [];
+      for (let i = 0; i < files.length; i++) {
+        st.textContent = `⏳ Upload foto ${i + 1} / ${files.length}…`;
+        let f = files[i]; try { f = await compressImage(f, 300, 1600); } catch(e) {}
+        const j = await uploadCloudinaryAman(f, 'temuan_fo/' + Date.now() + '_' + i, s => { st.textContent = s === 'sinyal' ? '📶 Menunggu sinyal…' : '🔁 Mengulang upload…'; });
+        urls.push(j.secure_url || j.url);
+      }
+      st.textContent = '⏳ Mengirim…';
+      await _rpc('temuan_ajukan', { p_kunci: kunci, p_cara: cara, p_karyawan: cara === 'FO bertanggung jawab' ? kar : (kar || null), p_nominal: cara === 'FO bertanggung jawab' ? nom : (nom || null), p_keterangan: ket, p_bukti: urls });
+      try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'temuan', kunci }) }).catch(() => {}); } catch(e) {}
+      w.remove(); showToast('✅ Terkirim — menunggu persetujuan COO');
+      tfMaybeShow();
+    } catch (e) {
+      st.textContent = '❌ ' + (e.message || e); b.disabled = false; b.style.opacity = 1;
+    }
+  }
+  function tfTolakForm(kunci) {
+    document.getElementById('tf-ov')?.remove();
+    const w = document.createElement('div'); w.id = 'tf-ov'; w.className = 'tf-ov';
+    w.onclick = e => { if (e.target === w) w.remove(); };
+    w.innerHTML = `<div class="tf-sh"><div style="font-weight:800;font-size:16px;color:#0f172a">❌ Tolak tindak lanjut</div>
+      <label>Alasan (dikirim ke HM &amp; FO Supervisor)</label><textarea id="tf-alasan" rows="3" placeholder="Mis. bukti memo belum ditandatangani"></textarea>
+      <button type="button" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px;background:#b91c1c" onclick="tfPutus('${_arsEsc(kunci)}', false)">Tolak</button>
+      <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
+    document.body.appendChild(w);
+  }
+  async function tfPutus(kunci, setuju) {
+    const alasan = setuju ? null : (document.getElementById('tf-alasan')?.value || '').trim();
+    if (!setuju && !alasan) { showToast('Tulis alasan penolakan'); return; }
+    try {
+      await _rpc('temuan_putus', { p_kunci: kunci, p_setuju: setuju, p_alasan: alasan });
+      try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'temuan', kunci }) }).catch(() => {}); } catch(e) {}
+      document.getElementById('tf-ov')?.remove();
+      showToast(setuju ? '✅ Disetujui — temuan tidak muncul lagi' : '❌ Ditolak — HM diberi tahu');
+      tfMaybeShow();
+    } catch (e) { showToast('❌ ' + (e.message || e)); }
+  }
+
   function invPilihUnit() {
     document.getElementById('inv-pick')?.remove();
     const w = document.createElement('div'); w.id = 'inv-pick';
@@ -28280,6 +28443,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (perlu) skorSub = perlu + ' perlu Bapak nilai';
       else if ((LSK.data.belum_menilai || []).length) skorSub = LSK.data.belum_menilai.length + ' HM belum menilai HOD';
     }
+    const T = window._cooTf;
     const O = window._cooOff, off = O && !O.gagal ? O.n : (O ? '—' : '…');
     const offSub = O && !O.gagal && O.n ? CK_UNIT.filter(u => O.per[u[0]]).map(u => u[1] + ' ' + O.per[u[0]]).join(' · ') : 'Off hari ini';
     const kartu = (cls, g, ik, judul, sub, isi, klik) => `<div role="button" tabindex="0" class="ck ${g} ${cls}" onclick="${klik}" onkeydown="if(event.key==='Enter')this.click()"><div class="ck-ic">${_ckSvg(ik)}</div><h4>${judul}</h4>${sub ? `<p>${sub}</p>` : ''}${isi || ''}</div>`;
@@ -28297,6 +28461,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('', 'ck-g8', 'minibar', 'Minibar &amp; Stok', 'Minibar · keycard · closing', '', 'invBuka()'),
       kartu('lebar', 'ck-g10', 'na', 'Night Audit', (N ? 'Upload In House · Rev · Jurnal FO · ' + N.label : 'Upload In House · Rev · Jurnal FO') + (N && N.err ? ' · ⚠️ ' + N.err + ' file bermasalah' : ''),
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : (N.telat ? N.telat + ' terlambat' : 'lengkap')) : '', "cooBuka('na')"),
+      kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
+        T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
       kartu('lebar', 'ck-g9', 'lain', 'Lainnya', 'Jadwal Visit · Export PDF · Intip · Manage User · Device · Broadcast', '', "cooBuka('lainnya')")
     ].join('');
     _ckHeroPanel();
@@ -28313,6 +28479,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     set('kamar', 'Room check HM bulan ini · 4 unit', R ? kotak(R.cek, 'Kamar dicek') + kotak(R.total, 'Total kamar') + kotak((R.total ? Math.round(100 * R.cek / R.total) : 0) + '%', 'Coverage') + kotak(R.fu || 0, 'Follow up') : '');
     const N = window._cooNa;
     set('na', N ? 'Tanggal bisnis ' + N.label + ' · batas 06.30' : 'Upload Night Audit', N ? kotak(N.ok, 'Tepat') + kotak(N.telat, 'Terlambat') + kotak(N.belum, 'Belum') + kotak(N.tunggu, 'Menunggu') : '');
+    const T = window._cooTf;
+    set('tf', 'Temuan Jurnal FO · 4 unit', T ? kotak(T.tunggu, 'Perlu disetujui') + kotak(T.buka, 'Terbuka') + kotak(T.selesai, 'Selesai 14 hari') : '');
     set('lainnya', 'Menu & admin', '');
   }
   function _lnxRender(){
@@ -28340,6 +28508,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (p === 'lainnya') _lnxRender();
     if (p === 'laporan') { const el = document.getElementById('lh-isi'); if (el && !el.innerHTML) arsMuat('lh-isi'); else lhRender(); }
     if (p === 'skor' && !LSK.data) lskMuat('lsk-coo');
+    if (p === 'tf') { try { tfMaybeShow(); } catch(e) {} }
     _ckHeroPanel();
     const sa = sc.querySelector('.scroll-area'); if (sa) sa.scrollTop = 0;
     if (baru) { try { history.pushState({ cooP: 1 }, ''); } catch(e) {} }
@@ -28595,7 +28764,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           ${submitted > 0 ? `<span style="font-size:12px;color:var(--gray-400);margin-left:8px;">${avgRolePct}%</span>` : ''}
         </div>`;
     });
-    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} } } catch(e) {}
+    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} try { tfMaybeShow(); } catch(e) {} } } catch(e) {}
     try { tbCooRingkas(roles, submittedReports); } catch(e) { console.warn('tbCooRingkas', e); }
     try { cooKartu(); _ckMuatOff(); } catch(e) { console.warn('cooKartu', e); }
     document.getElementById('coo-role-summary').innerHTML = roleSummaryHtml ||
@@ -29166,6 +29335,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     }
     if (!window._peekMode) {
       if (/Laporan Night Audit/i.test(t)) return { label: 'Buka Laporan Night Audit', run: () => naBukaKartu() };   // 26 Nov 2026
+      if (n.sender === 'Temuan Laporan Transaksi FO' || /^(📝|✅|❌) Temuan /.test(n.title || '')) return { label: 'Buka Temuan Laporan FO', run: () => tfBuka() };   // 2 Des 2026
       const rk = /Rekap laporan kemarin \((\d{2})\/(\d{2})\)/.exec(n.title || '');
       if (rk && dspBoleh()) { const y = new Date(new Date(n.created_at).getTime() + 7*3600000).getUTCFullYear(); return { label: 'Buka Kedisiplinan Laporan', run: () => dspBukaTanggal(`${y}-${rk[2]}-${rk[1]}`) }; }
       if (/Keanehan akses/i.test(n.title || '') && dspBoleh()) return { label: 'Buka Kedisiplinan Laporan', run: () => dspBukaTanggal() };
