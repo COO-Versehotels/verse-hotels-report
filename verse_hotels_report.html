@@ -30795,13 +30795,20 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   setInterval(updateTime, 1000);
 
-  // Auto refresh COO Dashboard setiap 30 detik
+  // Auto refresh COO Dashboard setiap 2 menit — hanya saat layar benar-benar dilihat
+  // (tab tersembunyi/diminimize tidak memanggil server → hemat kuota Supabase)
   setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
     const cooScreen = document.getElementById('screen-coo');
     if (cooScreen && cooScreen.classList.contains('active')) {
       populateCOO();
     }
-  }, 30000);
+  }, 120000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const cooScreen = document.getElementById('screen-coo');
+    if (cooScreen && cooScreen.classList.contains('active')) populateCOO();
+  });
 
   // === PUBLIC DETAIL VIEW ===
 
