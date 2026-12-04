@@ -19,6 +19,7 @@
 <style>
   html.pub-mode body > *:not(#screen-public-detail) { display:none !important; }
   html.pub-mode #screen-public-detail { display:block !important; }
+.tf-kur{margin:4px 0 2px 18px;padding:0}.tf-kur li{margin:3px 0;font-weight:700}.tf-cek label{align-items:flex-start}.tf-lama{position:relative;display:inline-block}.tf-lama input{position:absolute;top:4px;left:4px;width:18px;height:18px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28212,10 +28213,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const foto = (Array.isArray(r.bukti) ? r.bukti : []).map(u => { const pdf = /\.pdf(\?|$)/i.test(u), th = pdf && typeof thumbSrc_ === 'function' ? thumbSrc_(u) : u;
         return `<a href="${_arsEsc(u)}" target="_blank" rel="noopener">${pdf && th === u ? '<span style="display:inline-flex;width:64px;height:64px;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:800;color:#b91c1c">📄 PDF</span>' : `<img src="${_arsEsc(th)}" alt="bukti" loading="lazy">`}</a>`; }).join('');
       const tl = r.cara ? `<div class="tf-info"><b>${_arsEsc(r.cara)}</b>${r.karyawan ? ' · ' + _arsEsc(r.karyawan) : ''}${r.nominal_ganti ? ' · ' + tfRp(r.nominal_ganti) : ''}${r.keterangan ? '<br>' + _arsEsc(r.keterangan) : ''}${r.diajukan_oleh ? `<br><small>Ditandai ${_arsEsc(r.diajukan_oleh)}${r.diajukan_at ? ' · ' + tfTgl(r.diajukan_at) : ''}${r.diputus_oleh ? ' · diputus ' + _arsEsc(r.diputus_oleh) + ' ' + tfTgl(r.diputus_at) : ''}</small>` : ''}${foto ? `<div class="tf-foto">${foto}</div>` : ''}</div>` : '';
-      const tolak = r.status === 'ditolak' && r.alasan_tolak ? `<div class="tf-info" style="background:#fef2f2;color:#7f1d1d"><b>Alasan ditolak:</b> ${_arsEsc(r.alasan_tolak)}</div>` : '';
+      const tolak = r.status === 'ditolak' && r.alasan_tolak ? `<div class="tf-info" style="background:#fef2f2;color:#7f1d1d">${tfKurangHtml(r.alasan_tolak)}</div>` : '';
       let btn = '';
       if ((r.status === 'terbuka' || r.status === 'ditolak') && !semua && !bolehTandai(r)) btn = '<div class="na-note">Tindak lanjut ditandai oleh HM di aplikasi.</div>';
-      if ((r.status === 'terbuka' || r.status === 'ditolak') && bolehTandai(r)) btn = `<div class="tf-btns"><button type="button" class="tf-tandai" onclick="tfForm('${_arsEsc(r.kunci)}')">${r.sumber === 'voucher' ? '📝 Jelaskan' : '✔️ Tandai sudah ditindaklanjuti'}</button></div>`;
+      if ((r.status === 'terbuka' || r.status === 'ditolak') && bolehTandai(r)) btn = `<div class="tf-btns"><button type="button" class="tf-tandai" onclick="tfForm('${_arsEsc(r.kunci)}')">${r.status === 'ditolak' ? '📎 Lengkapi & kirim ulang' : r.sumber === 'voucher' ? '📝 Jelaskan' : '✔️ Tandai sudah ditindaklanjuti'}</button></div>`;
       if (r.status === 'diajukan' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-ok" onclick="tfPutus('${_arsEsc(r.kunci)}', true)">✅ Setujui</button><button type="button" class="tf-no" onclick="tfTolakForm('${_arsEsc(r.kunci)}')">❌ Tolak</button></div>`;
       return `<div class="tf-it"><div class="tf-top"><div class="tf-k">${unit}Kamar ${_arsEsc(r.kamar || '-')}<small> · ${tfTgl(r.tgl)}${r.bill && r.bill !== '-' ? ' · Bill ' + _arsEsc(r.bill) : ''}</small></div><span class="tf-bd tf-b-${r.status}">${r.sumber === 'voucher' && r.status === 'terbuka' ? 'Belum dijelaskan HM' : (lbl[r.status] || r.status)}</span></div>` +
         `<div class="tf-tx">${_arsEsc(r.teks)}</div>${r.status === 'terbuka' || r.status === 'ditolak' ? (r.sumber === 'voucher' ? tfCaraV(r) : tfCara(r.teks)) : ''}${tl}${tolak}${btn}</div>`;
@@ -28250,13 +28251,15 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfForm(kunci) {
     const r = _tfRows.find(x => x.kunci === kunci); if (!r) return;
-    const vch = r.sumber === 'voucher';
+    const vch = r.sumber === 'voucher', ulang = r.status === 'ditolak';
+    const lama = ulang && Array.isArray(r.bukti) ? r.bukti : [];
     document.getElementById('tf-ov')?.remove();
     const w = document.createElement('div'); w.id = 'tf-ov'; w.className = 'tf-ov';
     w.onclick = e => { if (e.target === w) w.remove(); };
     w.innerHTML = `<div class="tf-sh">
-      <div style="font-weight:800;font-size:16px;color:#0f172a">${vch ? '📝 Jelaskan temuan' : '✔️ Tandai sudah ditindaklanjuti'}</div>
+      <div style="font-weight:800;font-size:16px;color:#0f172a">${ulang ? '📎 Lengkapi temuan' : vch ? '📝 Jelaskan temuan' : '✔️ Tandai sudah ditindaklanjuti'}</div>
       <div class="tf-info">Kamar ${_arsEsc(r.kamar || '-')} · ${tfTgl(r.tgl)}<br>${_arsEsc(r.teks)}</div>
+      ${ulang ? `<div class="tf-info" style="background:#fef2f2;color:#7f1d1d">${tfKurangHtml(r.alasan_tolak)}</div>` : ''}
       <label>${vch ? 'Alasan / penjelasan' : 'Cara penyelesaian'}</label>
       <div class="tf-rd">${vch ? (TF_VCARA[r.jenis] || ['Lainnya']).map((c, i) => `<label><input type="radio" name="tf-cara" value="${_arsEsc(c)}" ${i ? '' : 'checked'}> ${_arsEsc(c)}</label>`).join('') : `
         <label><input type="radio" name="tf-cara" value="FO bertanggung jawab" checked> FO bertanggung jawab (ganti / potong gaji)</label>
@@ -28267,10 +28270,18 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         <label style="display:block;margin-top:8px">Nominal yang diganti (Rp)</label><input type="number" id="tf-nom" inputmode="numeric" placeholder="${r.nominal ? Number(r.nominal) : '0'}" value="${r.nominal ? Number(r.nominal) : ''}"></div>
       <label>Keterangan</label><textarea id="tf-ket" rows="3" placeholder="${vch ? 'Mis. upgrade gratis disetujui HM karena kamar Executive penuh / tamu langganan' : 'Mis. memo potong gaji no. …, dipotong gaji Desember'}"></textarea>
       <label>Bukti: foto atau PDF ${vch ? '(Guest Folio / bukti bayar / layar VHP) — wajib untuk upgrade berbayar' : '(memo / struk / layar VHP) — wajib'}</label><input type="file" id="tf-file" accept="image/*,application/pdf,.pdf" multiple>
+      ${lama.length ? `<div style="font-size:12px;color:#334155;font-weight:700">Bukti sebelumnya (tetap terkirim, tambahkan yang kurang di atas):</div><div class="tf-foto">${lama.map((u, i) => `<label class="tf-lama"><input type="checkbox" class="tf-lama-c" value="${i}" checked><img src="${_arsEsc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></label>`).join('')}</div><div style="font-size:11px;color:#64748b">Hilangkan centang untuk membuang bukti lama.</div>` : ''}
       <div id="tf-st" style="font-size:12px;color:#64748b"></div>
       <button type="button" id="tf-kirim" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px" onclick="tfAjukan('${_arsEsc(kunci)}')">Kirim ke COO untuk disetujui</button>
       <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
     document.body.appendChild(w);
+    if (ulang) {   // isian sebelumnya diisi ulang
+      const rd = [...w.querySelectorAll('input[name=tf-cara]')].find(x => x.value === r.cara); if (rd) rd.checked = true;
+      if (r.keterangan) document.getElementById('tf-ket').value = r.keterangan;
+      if (r.karyawan) document.getElementById('tf-kar').value = r.karyawan;
+      if (r.nominal_ganti) document.getElementById('tf-nom').value = Number(r.nominal_ganti);
+      document.getElementById('tf-fo').style.display = (!vch && w.querySelector('input[name=tf-cara]:checked').value === 'FO bertanggung jawab') ? '' : 'none';
+    }
     w.querySelectorAll('input[name=tf-cara]').forEach(x => x.onchange = () => { document.getElementById('tf-fo').style.display = w.querySelector('input[name=tf-cara]:checked').value === 'FO bertanggung jawab' ? '' : 'none'; });
   }
   async function tfAjukan(kunci) {
@@ -28281,10 +28292,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (cara === 'FO bertanggung jawab' && (!kar || nom <= 0)) { showToast('Isi nama karyawan dan nominal'); return; }
     if (!ket) { showToast('Keterangan wajib diisi'); return; }
     const rr = _tfRows.find(x => x.kunci === kunci) || {};
-    if (!files.length && (rr.sumber !== 'voucher' || cara === 'Upgrade berbayar')) { showToast('Lampirkan bukti (foto / PDF)'); return; }
+    const lamaUrl = [...w.querySelectorAll('.tf-lama-c:checked')].map(x => (rr.bukti || [])[+x.value]).filter(Boolean);
+    if (!files.length && !lamaUrl.length && (rr.sumber !== 'voucher' || cara === 'Upgrade berbayar')) { showToast('Lampirkan bukti (foto / PDF)'); return; }
     b.disabled = true; b.style.opacity = .6;
     try {
-      const urls = [];
+      const urls = lamaUrl.slice();
       for (let i = 0; i < files.length; i++) {
         st.textContent = `⏳ Upload bukti ${i + 1} / ${files.length}…`;
         let f = files[i]; try { f = await compressImage(f, 300, 1600); } catch(e) {}
@@ -28300,19 +28312,45 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       st.textContent = '❌ ' + (e.message || e); b.disabled = false; b.style.opacity = 1;
     }
   }
+  // 4 Des 2026: tolak = centang apa yang belum lengkap -> HM melihat daftar yang harus dilengkapi
+  function tfKurangOpsi(r) {
+    const j = (r && r.jenis) || '', t = (r && r.teks) || '';
+    let o;
+    if (/WALK-IN/.test(j) || /WALK-IN/.test(t)) o = ['Bukti transfer / bukti bayar tamu', 'Guest Folio', 'Bukti Guest Folio sudah di-upload ke folder tanggal ini (screenshot folder)', 'Bukti bayar sudah di-upload ke folder tanggal ini (screenshot folder)', 'Memo / persetujuan house use / complimentary'];
+    else if (/VOUCHER BELUM ADA/.test(j)) o = ['Voucher OTA', 'Bukti voucher sudah di-upload ke folder tanggal ini (screenshot folder)', 'Screenshot sumber booking di VHP'];
+    else if (/TIPE KAMAR/.test(j)) o = ['Guest Folio / bukti bayar upgrade', 'Bukti upgrade di-upload ke folder (screenshot folder)', 'Persetujuan HM untuk upgrade gratis'];
+    else if (/HARGA BEDA|KAMAR LEBIH/.test(j)) o = ['Bukti penagihan / pembayaran selisih', 'Screenshot koreksi di VHP'];
+    else if (/VOUCHER ADA|CANCEL/.test(j)) o = ['Bukti no-show / cancel dari OTA (extranet)', 'Screenshot reservasi di VHP', 'Voucher baru'];
+    else o = ['Memo / surat pernyataan FO', 'Tanda tangan karyawan & HM di memo', 'Bukti potong gaji / setoran penggantian', 'Screenshot koreksi di VHP'];
+    return o.concat(['Foto / PDF tidak jelas atau tidak terbaca', 'Keterangan kurang jelas']);
+  }
+  function tfKurangHtml(a) {   // alasan_tolak -> daftar centang yang mudah dibaca HM
+    const L = String(a || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const it = L.filter(x => /^•/.test(x)).map(x => x.replace(/^•\s*/, '')), lain = L.filter(x => !/^•/.test(x) && !/^Yang harus dilengkapi:?$/i.test(x));
+    return (it.length ? '<b>Yang harus dilengkapi HM:</b><ul class="tf-kur">' + it.map(x => `<li>${_arsEsc(x)}</li>`).join('') + '</ul>' : '<b>Alasan ditolak:</b> ') + (lain.length ? (it.length ? '<div><b>Catatan COO:</b> ' : '') + lain.map(_arsEsc).join('<br>') + (it.length ? '</div>' : '') : '');
+  }
   function tfTolakForm(kunci) {
+    const r = _tfRows.find(x => x.kunci === kunci) || {};
     document.getElementById('tf-ov')?.remove();
     const w = document.createElement('div'); w.id = 'tf-ov'; w.className = 'tf-ov';
     w.onclick = e => { if (e.target === w) w.remove(); };
-    w.innerHTML = `<div class="tf-sh"><div style="font-weight:800;font-size:16px;color:#0f172a">❌ Tolak tindak lanjut</div>
-      <label>Alasan (dikirim ke HM &amp; FO Supervisor)</label><textarea id="tf-alasan" rows="3" placeholder="Mis. bukti memo belum ditandatangani"></textarea>
+    w.innerHTML = `<div class="tf-sh"><div style="font-weight:800;font-size:16px;color:#0f172a">❌ Tolak — minta HM melengkapi</div>
+      <div class="tf-info">${_arsEsc(TF_PENDEK[r.hotel] || r.hotel || '')} · Kamar ${_arsEsc(r.kamar || '-')} · ${tfTgl(r.tgl)}</div>
+      <label>Centang yang belum lengkap</label>
+      <div class="tf-rd tf-cek">${tfKurangOpsi(r).map(x => `<label><input type="checkbox" name="tf-kurang" value="${_arsEsc(x)}"> ${_arsEsc(x)}</label>`).join('')}</div>
+      <label>Catatan tambahan (opsional)</label><textarea id="tf-alasan" rows="2" placeholder="Mis. transfer atas nama siapa, tanggal berapa"></textarea>
       <button type="button" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px;background:#b91c1c" onclick="tfPutus('${_arsEsc(kunci)}', false)">Tolak</button>
       <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
     document.body.appendChild(w);
   }
   async function tfPutus(kunci, setuju) {
-    const alasan = setuju ? null : (document.getElementById('tf-alasan')?.value || '').trim();
-    if (!setuju && !alasan) { showToast('Tulis alasan penolakan'); return; }
+    let alasan = null;
+    if (!setuju) {
+      const kur = [...document.querySelectorAll('input[name=tf-kurang]:checked')].map(x => x.value);
+      const cat = (document.getElementById('tf-alasan')?.value || '').trim();
+      alasan = (kur.length ? 'Yang harus dilengkapi:\n' + kur.map(x => '• ' + x).join('\n') : '') + (cat ? (kur.length ? '\n' : '') + cat : '');
+      if (!alasan) { showToast('Centang yang belum lengkap atau tulis catatan'); return; }
+    }
     try {
       await _rpc('temuan_putus', { p_kunci: kunci, p_setuju: setuju, p_alasan: alasan });
       try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'temuan', kunci }) }).catch(() => {}); } catch(e) {}
@@ -34083,7 +34121,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
 
   // ---- pengaturan akses (COO) ----
-  const JT_GRUP_NAMA = { HR: ['Corporate HR', 'Ops HR Manager + HR Officer · semua unit, semua dept'], CE: ['Corporate ENG', 'Chief Engineering · Engineering semua unit'], CRA: ['Corporate CRA', 'Front Office semua unit'], HM: ['HM', 'Unit sendiri · semua dept'], HOD: ['HOD', 'Unit sendiri · divisi sendiri'] };
+  const JT_GRUP_NAMA = { HR: ['Corporate HR', 'Ops HR Manager + HR Officer · semua unit, semua dept'], CE: ['Corporate ENG', 'Chief Engineering · Engineering semua unit'], CRA: ['Corporate CRA', 'Front Office semua unit'], EHK: ['Corporate EHK', 'Housekeeping semua unit'], HM: ['HM', 'Unit sendiri · semua dept'], HOD: ['HOD', 'Unit sendiri · divisi sendiri'] };
   async function jtOpenAkses() {
     const el = document.getElementById('jt-akses-in');
     el.innerHTML = '<div style="padding:20px;text-align:center;color:#5E5A73;">Memuat…</div>';
@@ -34093,7 +34131,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function jtRenderAkses(ak) {
     const el = document.getElementById('jt-akses-in');
-    const order = ['HM', 'HOD', 'CE', 'HR', 'CRA'];
+    const order = ['HM', 'HOD', 'CE', 'HR', 'CRA', 'EHK'];
     let h = '<div style="width:44px;height:5px;border-radius:99px;background:#D4D0E4;margin:0 auto 14px;"></div><div style="font-size:18px;font-weight:800;">Pengaturan Akses Jadwal</div><div style="font-size:12.5px;color:#5E5A73;margin:4px 0 14px;line-height:1.5;">Khusus COO. Berlaku langsung, tanpa update aplikasi. COO selalu bisa lihat dan ubah.</div>';
     h += '<div style="display:grid;grid-template-columns:1fr 54px 54px;gap:10px;align-items:center;font-size:11px;font-weight:800;color:#5E5A73;letter-spacing:.05em;padding:0 2px 6px;"><span>PERAN</span><span style="text-align:center;">LIHAT</span><span style="text-align:center;">UBAH</span></div>';
     order.forEach(g => { const a = ak.filter(x => x.grup === g)[0]; if (!a) return;
