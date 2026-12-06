@@ -28318,12 +28318,13 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     let o;
     if (/WALK-IN/.test(j) || /WALK-IN/.test(t)) o = ['Bukti transfer / bukti bayar tamu', 'Guest Folio', 'Bukti Guest Folio sudah di-upload ke folder tanggal ini (screenshot folder)', 'Bukti bayar sudah di-upload ke folder tanggal ini (screenshot folder)', 'Memo / persetujuan house use / complimentary'];
     else if (/VOUCHER BELUM ADA/.test(j)) o = ['Voucher OTA', 'Bukti voucher sudah di-upload ke folder tanggal ini (screenshot folder)', 'Screenshot sumber booking di VHP'];
-    else if (/TIPE KAMAR/.test(j)) o = ['Guest Folio / bukti bayar upgrade', 'Bukti upgrade di-upload ke folder (screenshot folder)', 'Persetujuan HM untuk upgrade gratis'];
-    else if (/HARGA BEDA|KAMAR LEBIH/.test(j)) o = ['Bukti penagihan / pembayaran selisih', 'Screenshot koreksi di VHP'];
-    else if (/VOUCHER ADA|CANCEL/.test(j)) o = ['Bukti no-show / cancel dari OTA (extranet)', 'Screenshot reservasi di VHP', 'Voucher baru'];
+    else if (/TIPE KAMAR/.test(j)) o = ['Tulis alasan upgrade di Comment VHP (alasan + siapa yang menyetujui)', 'Bukti kamar penuh / overbook (screenshot availability VHP atau extranet OTA)', 'Guest Folio / bukti bayar upgrade', 'Bukti upgrade di-upload ke folder (screenshot folder)', 'Persetujuan HM untuk upgrade gratis'];
+    else if (/HARGA BEDA|KAMAR LEBIH/.test(j)) o = ['Jelaskan ulang sesuai data voucher (nomor booking, nama tamu, tipe & jumlah kamar)', 'Bukti penagihan / pembayaran selisih', 'Screenshot koreksi rate / posting di VHP'];
+    else if (/VOUCHER ADA|CANCEL/.test(j)) o = ['Jelaskan ulang sesuai data voucher (nomor booking, nama tamu)', 'Bukti no-show / cancel dari OTA (extranet)', 'Screenshot reservasi di VHP', 'Voucher baru'];
     else o = ['Memo / surat pernyataan FO', 'Tanda tangan karyawan & HM di memo', 'Bukti potong gaji / setoran penggantian', 'Screenshot koreksi di VHP'];
     return o.concat(['Foto / PDF tidak jelas atau tidak terbaca', 'Keterangan kurang jelas']);
   }
+  function tfSaranAi(r) { return String((r && r.cek_ai_saran) || '').split('\n').map(x => x.trim()).filter(Boolean); }
   function tfKurangHtml(a) {   // alasan_tolak -> daftar centang yang mudah dibaca HM
     const L = String(a || '').split('\n').map(x => x.trim()).filter(Boolean);
     const it = L.filter(x => /^•/.test(x)).map(x => x.replace(/^•\s*/, '')), lain = L.filter(x => !/^•/.test(x) && !/^Yang harus dilengkapi:?$/i.test(x));
@@ -28336,8 +28337,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     w.onclick = e => { if (e.target === w) w.remove(); };
     w.innerHTML = `<div class="tf-sh"><div style="font-weight:800;font-size:16px;color:#0f172a">❌ Tolak — minta HM melengkapi</div>
       <div class="tf-info">${_arsEsc(TF_PENDEK[r.hotel] || r.hotel || '')} · Kamar ${_arsEsc(r.kamar || '-')} · ${tfTgl(r.tgl)}</div>
-      <label>Centang yang belum lengkap</label>
-      <div class="tf-rd tf-cek">${tfKurangOpsi(r).map(x => `<label><input type="checkbox" name="tf-kurang" value="${_arsEsc(x)}"> ${_arsEsc(x)}</label>`).join('')}</div>
+      ${tfSaranAi(r).length ? `<label>🤖 Saran Claude untuk HM</label><div class="tf-rd tf-cek" style="background:#fffbeb;border-radius:10px;padding:6px 8px">${tfSaranAi(r).map(x => `<label><input type="checkbox" name="tf-kurang" value="${_arsEsc(x)}" checked> ${_arsEsc(x)}</label>`).join('')}</div>` : ''}
+      <label>${tfSaranAi(r).length ? 'Pilihan lain' : 'Centang yang belum lengkap'}</label>
+      <div class="tf-rd tf-cek">${tfKurangOpsi(r).filter(x => tfSaranAi(r).indexOf(x) < 0).map(x => `<label><input type="checkbox" name="tf-kurang" value="${_arsEsc(x)}"> ${_arsEsc(x)}</label>`).join('')}</div>
       <label>Catatan tambahan (opsional)</label><textarea id="tf-alasan" rows="2" placeholder="Mis. transfer atas nama siapa, tanggal berapa"></textarea>
       <button type="button" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px;background:#b91c1c" onclick="tfPutus('${_arsEsc(kunci)}', false)">Tolak</button>
       <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
@@ -28345,7 +28347,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfCekAi(r) {
     if (r.status !== 'diajukan') return '';
-    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (3× sehari: pagi, siang, sore).</div>';
+    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (4× sehari: pagi, siang, sore, malam).</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
     return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
   }
