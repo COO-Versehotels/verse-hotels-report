@@ -28345,7 +28345,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfCekAi(r) {
     if (r.status !== 'diajukan') return '';
-    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (09.00 / 13.00 / 17.00).</div>';
+    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (3× sehari: pagi, siang, sore).</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
     return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
   }
