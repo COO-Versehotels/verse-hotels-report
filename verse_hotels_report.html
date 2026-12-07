@@ -28221,33 +28221,52 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return `<div class="tf-it"><div class="tf-top"><div class="tf-k">${unit}Kamar ${_arsEsc(r.kamar || '-')}<small> · ${tfTgl(r.tgl)}${r.bill && r.bill !== '-' ? ' · Bill ' + _arsEsc(r.bill) : ''}</small></div><span class="tf-bd tf-b-${r.status}">${r.sumber === 'voucher' && r.status === 'terbuka' ? 'Belum dijelaskan HM' : (lbl[r.status] || r.status)}</span></div>` +
         `<div class="tf-tx">${_arsEsc(r.teks)}</div>${r.status === 'terbuka' || r.status === 'ditolak' ? (r.sumber === 'voucher' ? tfCaraV(r) : tfCara(r.teks)) : ''}${tl}${tolak}${r.catatan_coo ? `<div class="tf-info" style="background:#f0fdf4;color:#14532d"><b>📝 Catatan COO (untuk ke depan):</b><br>${_arsEsc(r.catatan_coo).replace(/\n/g, '<br>')}</div>` : ''}${tfCekAi(r)}${btn}</div>`;
     };
-    // 7 Des 2026: ringkasan per unit (COO/Corp) + filter unit
-    const fu = semua && window._tfUnit && rows.some(r => r.hotel === window._tfUnit) ? window._tfUnit : '';
+    // 7 Des 2026: ringkasan per unit (COO/Corp). Klik angka -> langsung ke daftar unit + status itu; daftar dibungkus kartu per unit.
+    const fu = semua && window._tfUnit && NA_UNITS.some(u => u[0] === window._tfUnit) ? window._tfUnit : '';
+    const fs = semua ? (window._tfStat || '') : '';
+    const cocokS = r => !fs || (fs === 'tunggu' ? r.status === 'diajukan' : fs === 'buka' ? (r.status === 'terbuka' || r.status === 'ditolak') : r.status === 'selesai');
     const urutU = h => { const i = NA_UNITS.findIndex(u => u[0] === h); return i < 0 ? 99 : i; }, urutS = { diajukan: 0, ditolak: 1, terbuka: 2, selesai: 3 };
-    const tampil = rows.filter(r => !fu || r.hotel === fu).sort((a, b) => semua ? (urutU(a.hotel) - urutU(b.hotel)) || ((urutS[a.status] || 0) - (urutS[b.status] || 0)) || String(a.tgl).localeCompare(String(b.tgl)) : 0);
-    const aktif = tampil.filter(r => r.status !== 'selesai'), riw = tampil.filter(r => r.status === 'selesai');
+    const tampil = rows.filter(r => (!fu || r.hotel === fu) && cocokS(r)).sort((a, b) => semua ? (urutU(a.hotel) - urutU(b.hotel)) || ((urutS[a.status] || 0) - (urutS[b.status] || 0)) || String(a.tgl).localeCompare(String(b.tgl)) : 0);
+    const aktif = fs === 'selesai' ? tampil : tampil.filter(r => r.status !== 'selesai'), riw = fs ? [] : tampil.filter(r => r.status === 'selesai');
     const hitU = h => { const x = rows.filter(r => r.hotel === h); return { t: x.filter(r => r.status === 'diajukan').length, b: x.filter(r => r.status === 'terbuka' || r.status === 'ditolak').length, s: x.filter(r => r.status === 'selesai').length }; };
-    const sel = 'background:#1a3a5c;color:#fff', kotak = (n, w) => `<span style="display:inline-block;min-width:26px;padding:3px 7px;border-radius:8px;font-weight:800;text-align:center;${n ? w : 'background:#f1f5f9;color:#94a3b8'}">${n}</span>`;
-    const ringkas = !semua ? '' : `<div class="tf-info" style="margin:0 0 8px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Per unit</b>${fu ? `<button type="button" onclick="window._tfUnit='';tfMaybeShow()" style="border:none;border-radius:8px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;background:#e2e8f0;color:#334155;cursor:pointer">Tampilkan semua unit</button>` : '<span style="font-size:11px;color:#64748b">Klik unit untuk menyaring</span>'}</div>` +
+    const kotak = (h, st, n, w) => { const on = fu === h && fs === st;
+      return `<button type="button" onclick="tfLompat('${h}','${st}')" title="Lihat daftar" style="min-width:34px;padding:4px 9px;border-radius:8px;font:inherit;font-weight:800;text-align:center;cursor:pointer;border:${on ? '2px solid #1a3a5c' : '2px solid transparent'};${n ? w : 'background:#f1f5f9;color:#94a3b8'}">${n}</button>`; };
+    const LBL = { tunggu: '⏳ Perlu disetujui', buka: '🔴 Terbuka', selesai: '✅ Selesai 14 hari' };
+    const ringkas = !semua ? '' : `<div class="tf-info" style="margin:0 0 8px;padding:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Per unit</b><span style="font-size:11px;color:#64748b">Klik angka / nama unit untuk langsung ke daftarnya</span></div>` +
       `<div style="display:grid;grid-template-columns:1fr auto auto auto;gap:6px 10px;align-items:center;font-size:12px"><span></span><span style="font-size:10.5px;color:#64748b;text-align:center">⏳ Perlu<br>disetujui</span><span style="font-size:10.5px;color:#64748b;text-align:center">🔴 Terbuka</span><span style="font-size:10.5px;color:#64748b;text-align:center">✅ Selesai<br>14 hari</span>` +
-      NA_UNITS.map(u => { const c = hitU(u[0]), on = fu === u[0];
-        return `<button type="button" onclick="window._tfUnit='${on ? '' : u[0]}';tfMaybeShow()" style="text-align:left;border:none;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;${on ? sel : 'background:#fff;color:#0f172a'}">${_arsEsc(u[1])}</button>` +
-          `<span style="text-align:center">${kotak(c.t, 'background:#fef3c7;color:#92400e')}</span><span style="text-align:center">${kotak(c.b, 'background:#fee2e2;color:#991b1b')}</span><span style="text-align:center">${kotak(c.s, 'background:#dcfce7;color:#166534')}</span>`; }).join('') + '</div></div>';
-    let _grp = '';
-    const grpHead = r => { if (!semua || fu || r.hotel === _grp) return ''; _grp = r.hotel; const c = hitU(r.hotel); return `<div style="margin:12px 0 2px;padding:6px 10px;border-radius:8px;background:#1a3a5c;color:#fff;font-size:12.5px;font-weight:800">${_arsEsc(TF_PENDEK[r.hotel] || r.hotel)}<span style="font-weight:600;opacity:.85"> · ${c.t} perlu disetujui · ${c.b} terbuka</span></div>`; };
+      NA_UNITS.map(u => { const c = hitU(u[0]), on = fu === u[0] && !fs;
+        return `<button type="button" onclick="tfLompat('${u[0]}','')" style="text-align:left;border:none;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;${on ? 'background:#1a3a5c;color:#fff' : 'background:#fff;color:#0f172a'}">${_arsEsc(u[1])}</button>` +
+          `<span style="text-align:center">${kotak(u[0], 'tunggu', c.t, 'background:#fef3c7;color:#92400e')}</span><span style="text-align:center">${kotak(u[0], 'buka', c.b, 'background:#fee2e2;color:#991b1b')}</span><span style="text-align:center">${kotak(u[0], 'selesai', c.s, 'background:#dcfce7;color:#166534')}</span>`; }).join('') + '</div></div>';
+    const filterBar = !(fu || fs) ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#e0f2fe;color:#0c4a6e;font-size:12.5px"><span>Menampilkan: <b>${fu ? _arsEsc(TF_PENDEK[fu] || fu) : 'Semua unit'}</b>${fs ? ' · <b>' + LBL[fs] + '</b>' : ''} (${aktif.length})</span><button type="button" onclick="tfLompat('','')" style="border:none;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;background:#0c4a6e;color:#fff;cursor:pointer">✕ Tampilkan semua</button></div>`;
+    // daftar: COO/Corp -> satu kartu per unit; HM -> daftar biasa
+    const kartuUnit = (list, fn) => {
+      if (!semua) return list.map(fn).join('');
+      return NA_UNITS.map(u => u[0]).concat([...new Set(list.map(r => r.hotel))].filter(h => urutU(h) === 99)).map(h => {
+        const x = list.filter(r => r.hotel === h); if (!x.length) return '';
+        const c = hitU(h);
+        return `<div style="border:2px solid #cbd5e1;border-radius:16px;margin:14px 0;overflow:hidden;background:#fff"><div style="background:#1a3a5c;color:#fff;padding:9px 14px;font-size:13px;font-weight:800">${_arsEsc(TF_PENDEK[h] || h)}<span style="font-weight:600;opacity:.85"> · ${c.t} perlu disetujui · ${c.b} terbuka · ${c.s} selesai</span></div><div style="padding:2px 14px 10px">${x.map(fn).join('')}</div></div>`;
+      }).join('');
+    };
     const sub = semua ? (tunggu ? tunggu + ' menunggu persetujuan · ' : '') + buka + ' terbuka' : milik.map((h, i) => (TF_PENDEK[h] || h) + (i ? ' (rangkap)' : '')).join(' + ') + ' · ' + (buka ? buka + ' belum ditindaklanjuti' : 'tidak ada temuan terbuka');
     // COO: pengaturan HM merangkap (on / off kapan saja)
     const HM_ROLE = { 'Verse Lite Gajah Mada': 'HM Verse Lite', 'Verse Luxe Wahid Hasyim': 'HM Verse Luxe', 'Verse Hotel Cirebon': 'HM Verse Cirebon', 'Oak Tree Mahakam Blok M': 'HM Oak Tree' };
-    const atur = !diCoo ? '' : `<div class="tf-info" style="margin:0 0 8px"><b>HM merangkap</b> (unit yang HM-nya kosong)` + NA_UNITS.map(u => {
+    const rkOn = rk.filter(x => x.aktif).map(x => (TF_PENDEK[x.hotel] || x.hotel) + ' → ' + x.role).join(', ');
+    const atur = !diCoo ? '' : `<details class="tf-info" style="margin:0 0 8px"><summary style="cursor:pointer"><b>⚙️ HM merangkap</b> <span style="font-size:11.5px;color:#64748b">${rkOn ? '· ' + _arsEsc(rkOn) : '· tidak ada'}</span></summary>` + NA_UNITS.map(u => {
       const x = rk.find(y => y.hotel === u[0]); const opsi = NA_UNITS.filter(v => v[0] !== u[0]).map(v => `<option value="${HM_ROLE[v[0]]}" ${x && x.role === HM_ROLE[v[0]] ? 'selected' : ''}>HM ${_arsEsc(v[1])}</option>`).join('');
       return `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px"><span style="width:84px;font-weight:800">${_arsEsc(u[1])}</span><select id="tf-rk-${u[1].replace(/\W/g, '')}" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:5px;font:inherit;font-size:12px" ${x && x.aktif ? 'disabled' : ''}>${opsi}</select>` +
         `<button type="button" onclick="tfRangkap('${u[0]}', '${u[1].replace(/\W/g, '')}', ${!(x && x.aktif)})" style="border:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;${x && x.aktif ? 'background:#16a34a;color:#fff">ON' : 'background:#e2e8f0;color:#475569">OFF'}</button></div>`;
-    }).join('') + '<div style="font-size:11px;color:#64748b;margin-top:4px">ON = HM terpilih dapat menandai temuan unit itu. Matikan (OFF) saat HM unit tersebut sudah bergabung.</div></div>';
+    }).join('') + '<div style="font-size:11px;color:#64748b;margin-top:4px">ON = HM terpilih dapat menandai temuan unit itu. Matikan (OFF) saat HM unit tersebut sudah bergabung.</div></details>';
     el.innerHTML = `<div class="na-card ${buka ? 'na-merah' : 'na-ok'}" id="tf-kartu"><div class="na-h"><div class="na-ic">🧾</div><div><div class="na-t">Temuan Laporan Transaksi FO</div><div class="na-s">${_arsEsc(sub)}</div></div></div>` + ringkas + atur +
-      (aktif.length ? aktif.map(r => grpHead(r) + item(r)).join('') : '<div class="na-note">Tidak ada temuan terbuka' + (fu ? ' di ' + _arsEsc(TF_PENDEK[fu] || fu) : '') + '. 👍</div>') +
-      (riw.length ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:800;color:#1a3a5c;cursor:pointer">Riwayat selesai 14 hari (${riw.length})</summary>${riw.map(item).join('')}</details>` : '') +
+      '<div id="tf-daftar" style="scroll-margin-top:90px">' + filterBar +
+      (aktif.length ? kartuUnit(aktif, item) : '<div class="na-note">Tidak ada temuan' + (fs ? ' ' + LBL[fs].replace(/^\S+ /, '').toLowerCase() : ' terbuka') + (fu ? ' di ' + _arsEsc(TF_PENDEK[fu] || fu) : '') + '. 👍</div>') + '</div>' +
+      (riw.length ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:800;color:#1a3a5c;cursor:pointer">Riwayat selesai 14 hari (${riw.length})</summary>${kartuUnit(riw, item)}</details>` : '') +
       `<div class="na-note">Koreksi di VHP → temuan tertutup otomatis besok. Tidak bisa dikoreksi → tandai + foto bukti, ${diCoo ? 'Bapak setujui / tolak' : 'menunggu persetujuan COO'}. Yang disetujui tidak muncul lagi di laporan.</div></div>`;
     el.style.display = 'block';
+  }
+  async function tfLompat(h, st) {
+    window._tfUnit = h; window._tfStat = st;
+    await tfMaybeShow();
+    const d = document.getElementById(h || st ? 'tf-daftar' : 'tf-kartu'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   async function tfRangkap(hotel, idk, aktif) {
     const sel = document.getElementById('tf-rk-' + idk); if (!sel) return;
