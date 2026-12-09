@@ -1,5 +1,16 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/verse_hotels_report.html" }
+    { "source": "/", "destination": "/verse_hotels_report.html" },
+    { "source": "/f/:tgl(\\d{4}-\\d{2}-\\d{2})/:id([A-Za-z0-9_-]{20,80}).jpg", "destination": "https://lh3.googleusercontent.com/d/:id" }
+  ],
+  "headers": [
+    {
+      "source": "/f/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000, immutable" },
+        { "key": "CDN-Cache-Control", "value": "public, max-age=2592000" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    }
   ]
 }
