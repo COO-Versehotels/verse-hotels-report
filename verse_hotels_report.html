@@ -5445,7 +5445,7 @@
     if (!_peekOleh(s)) { showToast('Mode Intip hanya untuk COO/CEO & HR'); return; }
     document.getElementById('peek-picker')?.remove();
     const hod = (typeof HOD_HOTEL_MAP !== 'undefined') ? Object.keys(HOD_HOTEL_MAP) : [];
-    const groups = (PEEK_HR.includes(s.role) ? PEEK_GROUPS.filter(g => /HM Unit/.test(g[0])) : PEEK_GROUPS).concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
+    const groups = ((PEEK_HR.includes(s.role) || PEEK_HR.includes(currentRole)) ? PEEK_GROUPS.filter(g => /HM Unit/.test(g[0])) : PEEK_GROUPS).concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
     const ov = document.createElement('div');
     ov.id = 'peek-picker';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100000;display:flex;align-items:flex-end;justify-content:center;';
@@ -8032,7 +8032,7 @@
       // Show/hide Jadwal Visit Corp menu card based on role
       if (typeof jvMaybeShowHomeMenu === 'function') jvMaybeShowHomeMenu();
       try { if (typeof jtMaybeShowHome === 'function') jtMaybeShowHome(); } catch(e) {}
-      try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = (!window._peekMode && PEEK_HR.includes(currentRole)) ? 'flex' : 'none'; } catch(e) {}
+      try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = PEEK_HR.includes(currentRole) ? 'flex' : 'none'; /* juga tampil saat COO mengintip HR */ } catch(e) {}
 
       // Arsip Laporan semua role (HR Officer & Ops HR Manager)
       if (typeof arsMaybeShowHome === 'function') arsMaybeShowHome();
