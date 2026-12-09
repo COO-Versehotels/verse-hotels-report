@@ -28199,6 +28199,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     try { rows = await _rpc('temuan_list', {}); } catch(e) { return; }
     if (!Array.isArray(rows)) return;
     try { rk = await _rpc('temuan_rangkap_list', {}) || []; } catch(e) {}
+    let cs = null; if (diCoo) { try { cs = await _rpc('cek_claude_status', {}); } catch(e) {} }   // 9 Des 2026: status Cek Claude
     _tfRows = rows;
     // HM yang sedang merangkap unit lain (HM unit itu kosong) — diatur COO
     const rangkap = semua || !/^HM /.test(currentRole) ? [] : rk.filter(x => x.aktif && x.role === currentRole).map(x => x.hotel);
@@ -28238,6 +28239,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       NA_UNITS.map(u => { const c = hitU(u[0]), on = fu === u[0] && !fs;
         return `<button type="button" onclick="tfLompat('${u[0]}','')" style="text-align:left;border:none;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;${on ? 'background:#1a3a5c;color:#fff' : 'background:#fff;color:#0f172a'}">${_arsEsc(u[1])}</button>` +
           `<span style="text-align:center">${kotak(u[0], 'tunggu', c.t, 'background:#fef3c7;color:#92400e')}</span><span style="text-align:center">${kotak(u[0], 'buka', c.b, 'background:#fee2e2;color:#991b1b')}</span><span style="text-align:center">${kotak(u[0], 'selesai', c.s, 'background:#dcfce7;color:#166534')}</span>`; }).join('') + '</div></div>';
+    // status Cek Claude: tampil di halaman (tanpa notifikasi). Tertunda bila ada jawaban HM belum dicek > 4 jam dan tidak ada run > 4 jam.
+    const jamWib = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+    const csTelat = cs && cs.antre > 0 && cs.antre_sejak && (Date.now() - new Date(cs.antre_sejak) > 4 * 3600e3) && (!cs.terakhir || Date.now() - new Date(cs.terakhir) > 4 * 3600e3);
+    const csBar = !cs ? '' : `<div style="margin:0 0 8px;padding:7px 12px;border-radius:10px;font-size:12px;${csTelat ? 'background:#fef2f2;color:#991b1b' : 'background:#f1f5f9;color:#334155'}">${csTelat
+      ? `⚠️ <b>Cek Claude tertunda</b> – ${cs.antre} jawaban HM belum dicek sejak ${jamWib(cs.antre_sejak)}. Kemungkinan kuota Claude habis; putuskan manual dulu.`
+      : `🤖 Cek Claude terakhir jalan: <b>${jamWib(cs.terakhir)}</b>${cs.antre ? ` · ${cs.antre} jawaban HM menunggu jadwal berikutnya` : ' · semua jawaban HM sudah dicek'}`}</div>`;
     const filterBar = !(fu || fs) ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#e0f2fe;color:#0c4a6e;font-size:12.5px"><span>Menampilkan: <b>${fu ? _arsEsc(TF_PENDEK[fu] || fu) : 'Semua unit'}</b>${fs ? ' · <b>' + LBL[fs] + '</b>' : ''} (${aktif.length})</span><button type="button" onclick="tfLompat('','')" style="border:none;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;background:#0c4a6e;color:#fff;cursor:pointer">✕ Tampilkan semua</button></div>`;
     // daftar: COO/Corp -> satu kartu per unit; HM -> daftar biasa
     const kartuUnit = (list, fn) => {
@@ -28257,7 +28264,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px"><span style="width:84px;font-weight:800">${_arsEsc(u[1])}</span><select id="tf-rk-${u[1].replace(/\W/g, '')}" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:5px;font:inherit;font-size:12px" ${x && x.aktif ? 'disabled' : ''}>${opsi}</select>` +
         `<button type="button" onclick="tfRangkap('${u[0]}', '${u[1].replace(/\W/g, '')}', ${!(x && x.aktif)})" style="border:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;${x && x.aktif ? 'background:#16a34a;color:#fff">ON' : 'background:#e2e8f0;color:#475569">OFF'}</button></div>`;
     }).join('') + '<div style="font-size:11px;color:#64748b;margin-top:4px">ON = HM terpilih dapat menandai temuan unit itu. Matikan (OFF) saat HM unit tersebut sudah bergabung.</div></details>';
-    el.innerHTML = `<div class="na-card ${buka ? 'na-merah' : 'na-ok'}" id="tf-kartu"><div class="na-h"><div class="na-ic">🧾</div><div><div class="na-t">Temuan Laporan Transaksi FO</div><div class="na-s">${_arsEsc(sub)}</div></div></div>` + ringkas + atur +
+    el.innerHTML = `<div class="na-card ${buka ? 'na-merah' : 'na-ok'}" id="tf-kartu"><div class="na-h"><div class="na-ic">🧾</div><div><div class="na-t">Temuan Laporan Transaksi FO</div><div class="na-s">${_arsEsc(sub)}</div></div></div>` + csBar + ringkas + atur +
       '<div id="tf-daftar" style="scroll-margin-top:90px">' + filterBar +
       (aktif.length ? kartuUnit(aktif, item) : '<div class="na-note">Tidak ada temuan' + (fs ? ' ' + LBL[fs].replace(/^\S+ /, '').toLowerCase() : ' terbuka') + (fu ? ' di ' + _arsEsc(TF_PENDEK[fu] || fu) : '') + '. 👍</div>') + '</div>' +
       (riw.length ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:800;color:#1a3a5c;cursor:pointer">Riwayat selesai 14 hari (${riw.length})</summary>${kartuUnit(riw, item)}</details>` : '') +
@@ -28380,7 +28387,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfCekAi(r) {
     if (r.status !== 'diajukan') return '';
-    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (4× sehari: pagi, siang, sore, malam).</div>';
+    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (09.00, 10.00, 11.00, 14.00, 17.00, 20.00).</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
     return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
   }
