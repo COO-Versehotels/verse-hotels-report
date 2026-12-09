@@ -3567,6 +3567,15 @@
         <div class="rc-arrow">›</div>
       </div>
 
+      <div class="rc-menu-card" id="intip-home-card" style="display:none;background:linear-gradient(135deg,#6d28d9,#4f46e5);" onclick="openPeekPicker()">
+        <div class="rc-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="rc-text">
+          <div class="rc-title">Intip Tampilan HM &amp; HOD</div>
+          <div class="rc-sub">Untuk presentasi interview kandidat · hanya melihat</div>
+        </div>
+        <div class="rc-arrow">›</div>
+      </div>
+
       <div class="rc-menu-card" id="jt-home-card" style="display:none;background:linear-gradient(135deg,#4A3AA7,#7B5CFF);" onclick="jtOpen()">
         <div class="rc-icon">🗓️</div>
         <div class="rc-text">
@@ -5427,12 +5436,16 @@
     ['🍽️ F&B', ['F&B Manager', 'Team Kitchen Verse Luxe', 'Team Kitchen Oak Tree', 'F&B Attendant Verse Luxe', 'F&B Attendant Oak Tree']],
   ];
 
+  // 9 Des 2026: Ops HR Manager & HR Officer boleh mengintip HM + HOD (presentasi interview kandidat)
+  const PEEK_HR = ['Ops HR Manager', 'HR Officer'];
+  function _peekOleh(s) { return !!s && (s.role === 'COO' || s.role === 'CEO' || PEEK_HR.includes(s.role)); }
+  function _peekTargetBoleh(by, role) { return !PEEK_HR.includes(by) || /^HM /.test(role) || (typeof HOD_HOTEL_MAP !== 'undefined' && !!HOD_HOTEL_MAP[role]); }
   function openPeekPicker() {
     const s = loadSessionToday();
-    if (!s || (s.role !== 'COO' && s.role !== 'CEO')) { showToast('Mode Intip hanya untuk COO/CEO'); return; }
+    if (!_peekOleh(s)) { showToast('Mode Intip hanya untuk COO/CEO & HR'); return; }
     document.getElementById('peek-picker')?.remove();
     const hod = (typeof HOD_HOTEL_MAP !== 'undefined') ? Object.keys(HOD_HOTEL_MAP) : [];
-    const groups = PEEK_GROUPS.concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
+    const groups = (PEEK_HR.includes(s.role) ? PEEK_GROUPS.filter(g => /HM Unit/.test(g[0])) : PEEK_GROUPS).concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
     const ov = document.createElement('div');
     ov.id = 'peek-picker';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100000;display:flex;align-items:flex-end;justify-content:center;';
@@ -5441,7 +5454,7 @@
         <div style="font-size:17px;font-weight:800;color:var(--navy);">👁️ Intip sebagai…</div>
         <span style="cursor:pointer;font-size:20px;color:#94a3b8;" onclick="document.getElementById('peek-picker').remove()">✕</span>
       </div>
-      <div style="font-size:12px;color:#888;margin-bottom:12px;">Hanya melihat — GPS, notifikasi, submit & simpan dinonaktifkan. Login COO tetap aman.</div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px;">Hanya melihat — GPS, notifikasi, submit & simpan dinonaktifkan. Login ${escapeHtml(getDisplayRole(s.role))} tetap aman.</div>
       ${groups.map(([title, roles]) => `
         <div style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:1px;margin:10px 0 6px;">${escapeHtml(title)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -5454,7 +5467,7 @@
 
   function startPeekMode(role) {
     const s = loadSessionToday();
-    if (!s || (s.role !== 'COO' && s.role !== 'CEO')) return;
+    if (!_peekOleh(s) || !_peekTargetBoleh(s.role, role)) return;
     document.getElementById('peek-picker')?.remove();
     try { stopLiveRefresh(); } catch(e) {}
     // Catat di riwayat login sebagai COO yang mengintip (sebelum mode aktif)
@@ -5498,6 +5511,7 @@
     currentUserName = (s && s.name) || '';
     currentHotel = 'Corporate';
     cooOpenedFrom = 'splash';
+    if (PEEK_HR.includes(by)) { currentRole = by; doLogin(); return; }   // HR -> kembali ke Beranda HR
     if ((s && s.role) === 'CEO' || by === 'CEO') loginAsCEO(); else loginAsCOO();
   }
 
@@ -8018,6 +8032,7 @@
       // Show/hide Jadwal Visit Corp menu card based on role
       if (typeof jvMaybeShowHomeMenu === 'function') jvMaybeShowHomeMenu();
       try { if (typeof jtMaybeShowHome === 'function') jtMaybeShowHome(); } catch(e) {}
+      try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = (!window._peekMode && PEEK_HR.includes(currentRole)) ? 'flex' : 'none'; } catch(e) {}
 
       // Arsip Laporan semua role (HR Officer & Ops HR Manager)
       if (typeof arsMaybeShowHome === 'function') arsMaybeShowHome();
@@ -28033,7 +28048,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function dfkBoleh(r) {
     r = r || currentRole || '';
     return /^(HM |Housekeeping Supervisor |Engineering Supervisor |Front Office Supervisor )/.test(r)
-      || ['EHK Corporate','Chief Engineering Corporate','F&B Manager','COO','CEO'].includes(r);   // HR & CRA tidak punya akses Defect
+      || ['EHK Corporate','Chief Engineering Corporate','F&B Manager','COO','CEO','Ops HR Manager','HR Officer'].includes(r);   // 9 Des 2026: HR lihat (viewer) 4 unit; CRA tidak
   }
   async function dfkMaybeShow() {
     const coo = currentRole === 'COO' || currentRole === 'CEO';
@@ -29435,7 +29450,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const t = setInterval(() => {
       n++;
       const a = document.querySelector('.screen.active');
-      if (a && a.id === 'screen-coo') { clearInterval(t); try { startPeekMode(role); } catch (e) {} }
+      const ss = (typeof loadSessionToday === 'function') ? loadSessionToday() : null, hr = ss && PEEK_HR.includes(ss.role);
+      if (a && (a.id === 'screen-coo' || (hr && a.id === 'screen-home' && currentRole === ss.role))) { clearInterval(t); try { startPeekMode(role); } catch (e) {} }
       else if (n > 40) clearInterval(t);
     }, 500);
   })();
