@@ -10706,6 +10706,52 @@
     }
     throw galat || new Error('Upload gagal');
   }
+  // 9 Des 2026: FOTO TASKLIST → Google Drive akun kantor (Apps Script "Verse Foto Tasklist (Drive)").
+  // Alasan: tiap upload ke Cloudinary = 1 kredit transformasi; paket gratis (25/30 hari) sudah mepet.
+  // Ditampilkan lewat https://verse-hotels-report.vercel.app/f/<tgl>/<id>.jpg (vercel.json meneruskan ke Drive).
+  // Kalau Drive gagal → otomatis ke Cloudinary seperti dulu (tim tidak merasakan bedanya).
+  // Hanya foto (JPEG/PNG/WEBP) dari titik upload Tasklist; video, PDF, Room Check, Defect tetap Cloudinary.
+  const _FD_URL = 'https://script.google.com/macros/s/AKfycbzPmGATxxooYibplHhZwHfCaabwr7KNp5PwQ7tujU9z1D__3BSR43NOMWGUVAxLEIZl/exec';
+  const _FD_KUNCI = 'vft0560c4afb71464d8c355cf84';
+  const _FD_TAMPIL = 'https://verse-hotels-report.vercel.app/f/';
+  const _fdBoleh = (job) => !!(job && job.blob && /^image\/(jpeg|png|webp)$/i.test(job.blob.type || '') && /^\d{4}-\d{2}-\d{2}\//.test(job.publicId || '') && (job.blob.size || 0) < 4.5 * 1024 * 1024);
+  // Pengaman: 3x gagal berturut-turut → Drive dilewati 30 menit (langsung Cloudinary, tidak buang waktu tim)
+  function _fdIstirahat() { try { return Date.now() < Number(localStorage.getItem('fd_istirahat') || 0); } catch(e) { return false; } }
+  function _fdCatat(ok) {
+    try {
+      if (ok) { localStorage.removeItem('fd_gagal'); return; }
+      const n = Number(localStorage.getItem('fd_gagal') || 0) + 1;
+      localStorage.setItem('fd_gagal', String(n));
+      if (n >= 3) { localStorage.setItem('fd_istirahat', String(Date.now() + 30 * 60000)); localStorage.removeItem('fd_gagal'); }
+    } catch(e) {}
+  }
+  async function _fdKirimSekali(job, b64) {
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
+    try {
+      const tgl = job.publicId.slice(0, 10);
+      const nama = job.publicId.slice(11).replace(/\//g, '__');
+      const r = await fetch(_FD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ k: _FD_KUNCI, tgl, nama, b64 }), signal: ctrl ? ctrl.signal : undefined });
+      const j = await r.json();
+      if (j && j.ok && /^[A-Za-z0-9_-]{20,80}$/.test(j.id || '')) return _FD_TAMPIL + tgl + '/' + j.id + '.jpg';
+      throw new Error((j && j.err) || ('HTTP ' + r.status));
+    } finally { if (t) clearTimeout(t); }
+  }
+  // Coba Drive maks 2x. Hasil: URL tampil, atau null (→ pemanggil lanjut ke Cloudinary).
+  async function uploadFotoDrive(job, onStatus) {
+    if (!_fdBoleh(job) || _fdIstirahat() || navigator.onLine === false) return null;
+    let b64;
+    try { b64 = String(await _fileToDataUrl(job.blob)).split(',')[1]; } catch(e) { return null; }
+    if (!b64) return null;
+    for (let i = 0; i < 2; i++) {
+      try { const u = await _fdKirimSekali(job, b64); _fdCatat(true); return u; }
+      catch(e) { console.warn('Foto Drive gagal (' + (i + 1) + '/2):', e && e.message); }
+      if (i === 0) { if (onStatus) onStatus('ulang', 1); await _tidur(2000); if (navigator.onLine === false) break; }
+    }
+    _fdCatat(false);
+    return null;
+  }
   // --- penyimpanan antrean di HP (IndexedDB) ---
   let _antreanDB = null;
   function _antreanBuka() {
@@ -10756,8 +10802,14 @@
     job.status = 'proses'; job.pesan = ''; _segarkanJob(job);
     try {
       if (!job.url) {
-        const d = await uploadCloudinaryAman(job.blob, job.publicId, (st, n) => { job.status = st; job.coba = n; _segarkanJob(job); });
-        job.url = d.secure_url;
+        const st_ = (st, n) => { job.status = st; job.coba = n; _segarkanJob(job); };
+        const uDrive = await uploadFotoDrive(job, st_);
+        if (uDrive) job.url = uDrive;
+        else {
+          if (job.status !== 'proses') { job.status = 'proses'; _segarkanJob(job); }
+          const d = await uploadCloudinaryAman(job.blob, job.publicId, st_);
+          job.url = d.secure_url;
+        }
         await antreanSimpan(job); // URL dicatat dulu: kalau simpan draf gagal, foto tidak diupload ulang
       }
       job.status = 'simpan'; _segarkanJob(job);
