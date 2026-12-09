@@ -28240,6 +28240,16 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return `<div class="tf-cara"><b>Cara menyelesaikan:</b><br><b>A.</b> ${_arsEsc(A)} → tertutup otomatis saat dicek ulang.<br><b>B.</b> HM tekan "Jelaskan", pilih alasan + keterangan (+ bukti bila ada) → menunggu persetujuan COO.</div>`;
   }
   function tfTgl(s) { if (!s) return ''; const d = new Date(String(s).slice(0, 10) + 'T00:00:00Z'); return d.getUTCDate() + ' ' + NA_BLN[d.getUTCMonth()]; }
+  function tfJam(s) { if (!s) return ''; const d = new Date(s); if (isNaN(d)) return tfTgl(s); return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', ''); }
+  function tfRiwayat(r) {   // 9 Des 2026: urutan riwayat jelas (ditolak -> dijelaskan ulang -> menunggu)
+    const oleh = _arsEsc(r.diajukan_oleh), aj = r.diajukan_at ? new Date(r.diajukan_at) : null, dp = r.diputus_at ? new Date(r.diputus_at) : null;
+    if (r.status === 'diajukan') {
+      if (dp && aj && dp < aj) return `Ditolak ${_arsEsc(r.diputus_oleh || 'COO')} ${tfJam(r.diputus_at)} · ${oleh} jelaskan ulang ${tfJam(r.diajukan_at)} · <b>menunggu keputusan COO</b>`;
+      return `Ditandai ${oleh}${aj ? ' ' + tfJam(r.diajukan_at) : ''} · <b>menunggu keputusan COO</b>`;
+    }
+    const kata = r.status === 'ditolak' ? 'ditolak' : (r.status === 'selesai' ? (r.diputus_oleh === 'COO' ? 'disetujui' : 'ditutup') : 'diputus');
+    return `Ditandai ${oleh}${aj ? ' ' + tfJam(r.diajukan_at) : ''}${r.diputus_oleh ? ' · ' + kata + ' ' + _arsEsc(r.diputus_oleh) + ' ' + tfJam(r.diputus_at) : ''}`;
+  }
   function tfRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
   async function tfMaybeShow() {
     const diCoo = currentRole === 'COO' || currentRole === 'CEO';
@@ -28266,7 +28276,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const unit = multi ? `${_arsEsc(TF_PENDEK[r.hotel] || r.hotel)} · ` : '';
       const foto = (Array.isArray(r.bukti) ? r.bukti : []).map(u => { const pdf = /\.pdf(\?|$)/i.test(u), th = pdf && typeof thumbSrc_ === 'function' ? thumbSrc_(u) : u;
         return `<a href="${_arsEsc(u)}" target="_blank" rel="noopener">${pdf && th === u ? '<span style="display:inline-flex;width:64px;height:64px;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:800;color:#b91c1c">📄 PDF</span>' : `<img src="${_arsEsc(th)}" alt="bukti" loading="lazy">`}</a>`; }).join('');
-      const tl = r.cara ? `<div class="tf-info"><b>${_arsEsc(r.cara)}</b>${r.karyawan ? ' · ' + _arsEsc(r.karyawan) : ''}${r.nominal_ganti ? ' · ' + tfRp(r.nominal_ganti) : ''}${r.keterangan ? '<br>' + _arsEsc(r.keterangan) : ''}${r.diajukan_oleh ? `<br><small>Ditandai ${_arsEsc(r.diajukan_oleh)}${r.diajukan_at ? ' · ' + tfTgl(r.diajukan_at) : ''}${r.diputus_oleh ? ' · diputus ' + _arsEsc(r.diputus_oleh) + ' ' + tfTgl(r.diputus_at) : ''}</small>` : ''}${foto ? `<div class="tf-foto">${foto}</div>` : ''}</div>` : '';
+      const tl = r.cara ? `<div class="tf-info"><b>${_arsEsc(r.cara)}</b>${r.karyawan ? ' · ' + _arsEsc(r.karyawan) : ''}${r.nominal_ganti ? ' · ' + tfRp(r.nominal_ganti) : ''}${r.keterangan ? '<br>' + _arsEsc(r.keterangan) : ''}${r.diajukan_oleh ? `<br><small>${tfRiwayat(r)}</small>` : ''}${foto ? `<div class="tf-foto">${foto}</div>` : ''}</div>` : '';
       const tolak = r.status === 'ditolak' && r.alasan_tolak ? `<div class="tf-info" style="background:#fef2f2;color:#7f1d1d">${tfKurangHtml(r.alasan_tolak)}</div>` : '';
       let btn = '';
       if ((r.status === 'terbuka' || r.status === 'ditolak') && !semua && !bolehTandai(r)) btn = '<div class="na-note">Tindak lanjut ditandai oleh HM di aplikasi.</div>';
