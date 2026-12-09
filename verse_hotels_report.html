@@ -20,6 +20,7 @@
   html.pub-mode body > *:not(#screen-public-detail) { display:none !important; }
   html.pub-mode #screen-public-detail { display:block !important; }
 .tf-kur{margin:4px 0 2px 18px;padding:0}.tf-kur li{margin:3px 0;font-weight:700}.tf-cek label{align-items:flex-start}.tf-lama{position:relative;display:inline-block}.tf-lama input{position:absolute;top:4px;left:4px;width:18px;height:18px}
+#peek-picker .pk-prog{margin-top:6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-direction:column;gap:4px}#peek-picker .pk-bar{display:block;height:6px;border-radius:9px;background:#e2e8f0;overflow:hidden}#peek-picker .pk-bar i{display:block;height:100%;border-radius:9px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -5438,14 +5439,40 @@
 
   // 9 Des 2026: Ops HR Manager & HR Officer boleh mengintip HM + HOD (presentasi interview kandidat)
   const PEEK_HR = ['Ops HR Manager', 'HR Officer'];
-  function _peekOleh(s) { return !!s && (s.role === 'COO' || s.role === 'CEO' || PEEK_HR.includes(s.role)); }
-  function _peekTargetBoleh(by, role) { return !PEEK_HR.includes(by) || /^HM /.test(role) || (typeof HOD_HOTEL_MAP !== 'undefined' && !!HOD_HOTEL_MAP[role]); }
+  const PEEK_ENG = ['Chief Engineering Corporate'];   // 9 Des 2026: Chief Eng Corp intip ENG SPV 4 unit + lihat progresnya
+  const PEEK_STAF = PEEK_HR.concat(PEEK_ENG);
+  function _peekOleh(s) { return !!s && (s.role === 'COO' || s.role === 'CEO' || PEEK_STAF.includes(s.role)); }
+  function _peekTargetBoleh(by, role) {
+    if (PEEK_ENG.includes(by)) return /^Engineering Supervisor /.test(role);
+    return !PEEK_HR.includes(by) || /^HM /.test(role) || (typeof HOD_HOTEL_MAP !== 'undefined' && !!HOD_HOTEL_MAP[role]);
+  }
+  async function _peekProgres(ov, roles) {   // progres tasklist hari ini per jabatan (dari draft di server)
+    try {
+      const hari = new Date(Date.now() + 7*3600000).toISOString().split('T')[0];
+      const res = await fetch(SUPA_URL + '/rest/v1/draft_tasklist?tanggal=eq.' + hari + '&role=in.(' + roles.map(r => '"' + encodeURIComponent(r) + '"').join(',') + ')&select=role,task_id,status,updated_at',
+        { headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY } });
+      const rows = res.ok ? await res.json() : [];
+      roles.forEach(r => {
+        const el = ov.querySelector('[data-peek-role="' + CSS.escape(r) + '"] .pk-prog'); if (!el) return;
+        const my = Array.isArray(rows) ? rows.filter(x => x.role === r) : [];
+        const done = my.filter(x => x.status === 'done' && /^(hod_|task_)/.test(x.task_id || '')).length;
+        const tot = (typeof ROLE_TASKS !== 'undefined' && ROLE_TASKS[r] && ROLE_TASKS[r].count) || 0;
+        const jam = my.reduce((m, x) => (x.updated_at && x.updated_at > m ? x.updated_at : m), '');
+        const pct = tot ? Math.min(100, Math.round(done / tot * 100)) : 0;
+        el.innerHTML = my.length
+          ? `<span class="pk-bar"><i style="width:${pct}%;background:${pct >= 100 ? '#16a34a' : pct >= 50 ? '#f59e0b' : '#ef4444'}"></i></span><span>${done}${tot ? '/' + tot : ''} selesai${jam ? ' · ' + new Date(jam).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : ''}</span>`
+          : '<span style="color:#ef4444">Belum mulai hari ini</span>';
+      });
+    } catch (e) {}
+  }
   function openPeekPicker() {
     const s = loadSessionToday();
     if (!_peekOleh(s)) { showToast('Mode Intip hanya untuk COO/CEO & HR'); return; }
     document.getElementById('peek-picker')?.remove();
     const hod = (typeof HOD_HOTEL_MAP !== 'undefined') ? Object.keys(HOD_HOTEL_MAP) : [];
-    const groups = ((PEEK_HR.includes(s.role) || PEEK_HR.includes(currentRole)) ? PEEK_GROUPS.filter(g => /HM Unit/.test(g[0])) : PEEK_GROUPS).concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
+    const eng = PEEK_ENG.includes(s.role) || PEEK_ENG.includes(currentRole);
+    const groups = eng ? [['🔧 Engineering Supervisor — progres hari ini', hod.filter(r => /^Engineering Supervisor /.test(r))]]
+      : ((PEEK_HR.includes(s.role) || PEEK_HR.includes(currentRole)) ? PEEK_GROUPS.filter(g => /HM Unit/.test(g[0])) : PEEK_GROUPS).concat(hod.length ? [['🧑‍💼 Head of Department', hod]] : []);
     const ov = document.createElement('div');
     ov.id = 'peek-picker';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100000;display:flex;align-items:flex-end;justify-content:center;';
@@ -5458,11 +5485,12 @@
       ${groups.map(([title, roles]) => `
         <div style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:1px;margin:10px 0 6px;">${escapeHtml(title)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          ${roles.map(r => `<button data-peek-role="${escapeHtml(r)}" style="padding:10px 8px;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:10px;font-size:12px;font-weight:700;color:#1a3a5c;cursor:pointer;text-align:left;">${escapeHtml(getDisplayRole(r))}</button>`).join('')}
+          ${roles.map(r => `<button data-peek-role="${escapeHtml(r)}" style="padding:10px 8px;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:10px;font-size:12px;font-weight:700;color:#1a3a5c;cursor:pointer;text-align:left;">${escapeHtml(getDisplayRole(r))}${(typeof ROLE_TASKS !== 'undefined' && ROLE_TASKS[r]) ? '<div class="pk-prog">⏳</div>' : ''}</button>`).join('')}
         </div>`).join('')}
     </div>`;
     document.body.appendChild(ov);
     ov.querySelectorAll('[data-peek-role]').forEach(b => b.onclick = () => startPeekMode(b.getAttribute('data-peek-role')));
+    _peekProgres(ov, groups.flatMap(g => g[1]).filter(r => typeof ROLE_TASKS !== 'undefined' && ROLE_TASKS[r]));
   }
 
   function startPeekMode(role) {
@@ -5511,7 +5539,7 @@
     currentUserName = (s && s.name) || '';
     currentHotel = 'Corporate';
     cooOpenedFrom = 'splash';
-    if (PEEK_HR.includes(by)) { currentRole = by; doLogin(); return; }   // HR -> kembali ke Beranda HR
+    if (PEEK_STAF.includes(by)) { currentRole = by; doLogin(); return; }   // HR / Chief Eng -> kembali ke Berandanya
     if ((s && s.role) === 'CEO' || by === 'CEO') loginAsCEO(); else loginAsCOO();
   }
 
@@ -8032,7 +8060,8 @@
       // Show/hide Jadwal Visit Corp menu card based on role
       if (typeof jvMaybeShowHomeMenu === 'function') jvMaybeShowHomeMenu();
       try { if (typeof jtMaybeShowHome === 'function') jtMaybeShowHome(); } catch(e) {}
-      try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = PEEK_HR.includes(currentRole) ? 'flex' : 'none'; /* juga tampil saat COO mengintip HR */ } catch(e) {}
+      try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = PEEK_STAF.includes(currentRole) ? 'flex' : 'none'; /* juga tampil saat COO mengintip HR / Chief Eng */
+        if (ic) { const e = PEEK_ENG.includes(currentRole); ic.querySelector('.rc-title').textContent = e ? 'Intip Team ENG SPV' : 'Intip Tampilan HM & HOD'; ic.querySelector('.rc-sub').textContent = e ? 'Tampilan & progres tasklist ENG SPV 4 unit · hanya melihat' : 'Untuk presentasi interview kandidat · hanya melihat'; } } catch(e) {}
 
       // Arsip Laporan semua role (HR Officer & Ops HR Manager)
       if (typeof arsMaybeShowHome === 'function') arsMaybeShowHome();
@@ -29450,7 +29479,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const t = setInterval(() => {
       n++;
       const a = document.querySelector('.screen.active');
-      const ss = (typeof loadSessionToday === 'function') ? loadSessionToday() : null, hr = ss && PEEK_HR.includes(ss.role);
+      const ss = (typeof loadSessionToday === 'function') ? loadSessionToday() : null, hr = ss && PEEK_STAF.includes(ss.role);
       if (a && (a.id === 'screen-coo' || (hr && a.id === 'screen-home' && currentRole === ss.role))) { clearInterval(t); try { startPeekMode(role); } catch (e) {} }
       else if (n > 40) clearInterval(t);
     }, 500);
