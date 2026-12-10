@@ -14,7 +14,7 @@ var KALENDER = {
   'Ops HR Manager': 'hrm.versehotels@gmail.com',
   'EHK Corporate': 'ehk.versehotels@gmail.com',
   'CRA Corporate': '',
-  'HR Officer': ''
+  'HR Officer': 'hrm.versehotels@gmail.com' // sementara sama dengan HRM
 };
 
 function doGet(e) {
@@ -79,7 +79,7 @@ function ambil_(peran) {
 function interviewTim_() {
   var gabung = {};
   Object.keys(KALENDER).forEach(function (peran) {
-    if (peran === 'COO') return;
+    if (peran === 'COO' || peran === 'HR Officer') return; // HR Officer = kalender HRM, jangan tercatat dua kali
     (ambil_(peran) || []).forEach(function (m) {
       if (!/interview|wawancara/i.test(m.judul)) return;
       var k = m.link + '|' + m.mulai;
