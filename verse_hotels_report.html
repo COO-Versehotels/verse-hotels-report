@@ -2145,6 +2145,12 @@
   .mt-utama:disabled { opacity:.6; }
   .mt-wa { background:#16A34A; color:#fff; }
   .mt-batal { background:#F1F5F9; color:#334155; }
+  .mt-salin { display:flex; align-items:center; justify-content:center; min-height:48px; border:1px solid #CBD5E1; border-radius:14px; background:#fff; color:#1a3a5c; font:inherit; font-weight:800; font-size:15px; cursor:pointer; }
+  .mt-hero .mt-bagi { min-height:44px; border:1px solid rgba(255,255,255,.55); border-radius:15px; background:transparent; color:#fff; font:inherit; font-weight:800; font-size:14px; cursor:pointer; }
+  .mt-item .mt-aksi2 { display:flex; flex-direction:column; gap:6px; flex:none; }
+  .mt-item .mt-aksi2 > a, .mt-item .mt-aksi2 > .mt-kunci { justify-content:center; }
+  .mt-item .mt-bagi, .mt-tbl .mt-bagi { min-height:36px; padding:0 14px; border:1px solid #CBD5E1; border-radius:12px; background:#fff; color:#1a3a5c; font:inherit; font-weight:800; font-size:12.5px; cursor:pointer; }
+  .mt-tbl .mt-bagi { display:block; width:100%; margin-top:6px; }
   .mt-info { text-align:center; padding:24px 12px; font-size:13px; color:#55506B; }
   .mt-info button { margin-top:10px; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#1a3a5c; color:#fff; font:inherit; font-weight:800; cursor:pointer; }
   .mt-tab { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:420px; }
@@ -5056,7 +5062,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-09';
+  const APP_VERSION = '2026.12.10-10';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35342,7 +35348,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           + sel('Posisi', _arsEsc(i ? i.posisi : '—')) + sel('Penempatan', _arsEsc(i ? i.penempatan : '—'))
           + sel('Pewawancara', _arsEsc(i ? mtPewawancara(m) : (m.oleh || []).map(mtNama).join(', ') || '—'))
           + sel('Dibuat oleh', _arsEsc(i ? mtNama(i.dibuat) : '—'))
-          + sel('', mtTombol(m, 'Join'), 'mt-aksi') + '</tr>';
+          + sel('', mtTombol(m, 'Join') + mtTombolBagi(m), 'mt-aksi') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
   function mtRender() {
@@ -35364,11 +35370,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const m = list[0], w = mtWib(m.mulai);
     el.innerHTML = tab + '<div class="mt-hero"><small>' + (mtLive(m) ? '● BERLANGSUNG (SESUAI JADWAL)' : 'BERIKUTNYA') + '</small><b>' + _arsEsc(m.judul) + '</b>'
       + '<span>' + w.hari + ', ' + w.tgl + ' ' + w.bulan + ' · ' + w.jam + ' WIB</span>' + oleh(m)
-      + mtTombol(m, 'Join Google Meet') + (mtBisaJoin(m) ? '' : '<span class="mt-ket">Tombol aktif 15 menit sebelum mulai</span>') + '</div>'
+      + mtTombol(m, 'Join Google Meet') + (mtBisaJoin(m) ? '' : '<span class="mt-ket">Tombol aktif 15 menit sebelum mulai</span>') + mtTombolBagi(m) + '</div>'
       + '<div class="mt-list">' + (list.length > 1 ? '<h3>Jadwal berikutnya</h3>' : '') + list.slice(1).map(x => {
         const t = mtWib(x.mulai);
         return '<div class="mt-item"><div class="mt-tgl"><b>' + t.tgl + '</b>' + t.hari.slice(0, 3) + '</div><div class="mt-t">' + _arsEsc(x.judul) + '<span>' + t.jam + ' WIB</span>' + oleh(x) + lencana(x) + '</div>'
-          + mtTombol(x, 'Join') + '</div>';
+          + '<div class="mt-aksi2">' + mtTombol(x, 'Join') + mtTombolBagi(x) + '</div></div>';
       }).join('') + (mtGagal ? gagal : '') + '</div>';
   }
   function mtOpen() {
@@ -35478,20 +35484,63 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         pesan(/fetch|network|JSON/i.test(m) ? 'Koneksi terputus. Tekan lagi, jadwal tidak akan dobel.' : 'Gagal: ' + m);
       });
   }
+  // ===== Teks undangan standar & tombol bagikan =====
+  const mtHP = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  function mtTeks(m, untuk, tamu) {
+    const w = mtWib(m.mulai), i = m.info, tahun = new Date(Date.parse(m.mulai) + 7 * 3600000).getUTCFullYear();
+    const tgl = '📅 ' + w.hari + ', ' + w.tgl + ' ' + w.bulan + ' ' + tahun + '\n🕓 ' + w.jam + ' WIB';
+    const link = '🔗 ' + m.link, nomor = a => a.map((x, n) => (n + 1) + '. ' + x).join('\n');
+    if (untuk === 'kandidat') return '*UNDANGAN INTERVIEW - VERSE HOTELS*\n\nHalo ' + i.kandidat + ',\nAnda kami undang untuk interview online.\n\n💼 Posisi: ' + i.posisi
+      + '\n🏨 Penempatan: ' + i.penempatan + '\n' + tgl + '\n' + link + '\n\n*Persiapan:*\n' + nomor(['Bergabung 10 menit sebelum mulai.', 'Pastikan koneksi internet stabil dan baterai cukup.',
+        'Gunakan headset/earphone.', 'Berpakaian rapi dan nyalakan kamera.', 'Pilih tempat yang tenang dan cukup terang.'])
+      + '\n\nMohon balas pesan ini untuk konfirmasi kehadiran. Terima kasih.';
+    // Pesan untuk kandidat (di atas) tidak memuat nama pewawancara; yang di bawah khusus tim
+    const aturan = ['Bergabung 5 menit sebelum mulai.', 'Pastikan koneksi internet stabil.', 'Gunakan headset/earphone demi kenyamanan.',
+      'Nyalakan kamera, matikan mikrofon saat tidak berbicara.', 'Pilih tempat yang tenang dan cukup terang.'];
+    if (!i) aturan.push('Siapkan data atau laporan yang akan dibahas.');
+    return '*UNDANGAN ' + (i ? 'INTERVIEW' : 'MEETING') + ' - VERSE HOTELS*\n\n*' + m.judul + '*\n'
+      + (i ? '👤 Kandidat: ' + i.kandidat + '\n💼 Posisi: ' + i.posisi + '\n🏨 Penempatan: ' + i.penempatan + '\n🎙️ Pewawancara: ' + mtPewawancara(m) + '\n' : '')
+      + tgl + (!i && tamu && tamu.length ? '\n👥 ' + tamu.map(mtNama).join(', ') : '') + '\n' + link + '\n\n*Mohon diperhatikan:*\n' + nomor(aturan) + '\n\nTerima kasih.';
+  }
+  // Tombol bagikan: laptop bisa pilih WhatsApp Desktop / Web; HP cukup WhatsApp. Selalu ada Salin Teks.
+  function mtBagiHTML(teks, no, judul) {
+    const t = encodeURIComponent(teks);
+    const a = (href, label) => '<a class="mt-wa" href="' + _arsEsc(href) + '" target="_blank" rel="noopener">' + label + '</a>';
+    return (judul ? '<span class="mt-lb">' + judul + '</span>' : '')
+      + a('https://wa.me/' + (no || '') + '?text=' + t, mtHP() ? 'WhatsApp' : 'WhatsApp Desktop')
+      + (mtHP() ? '' : a('https://web.whatsapp.com/send?' + (no ? 'phone=' + no + '&' : '') + 'text=' + t, 'WhatsApp Web'))
+      + '<button type="button" class="mt-salin" data-teks="' + _arsEsc(t) + '" onclick="mtSalin(this)">Salin Teks</button>';
+  }
+  function mtSalin(btn) {
+    const teks = decodeURIComponent(btn.dataset.teks);
+    const hasil = ok => { btn.textContent = ok ? '✓ Teks disalin' : 'Gagal menyalin'; setTimeout(() => { btn.textContent = 'Salin Teks'; }, 2000); };
+    const cara2 = () => { const x = document.createElement('textarea'); x.value = teks; x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); hasil(ok); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(teks).then(() => hasil(true), cara2); else cara2();
+  }
+  const mtBagiSemua = (m, tamu, noKandidat) => m.info
+    ? mtBagiHTML(mtTeks(m, 'kandidat'), noKandidat, 'Kirim ke kandidat') + mtBagiHTML(mtTeks(m, 'tim'), '', 'Bagikan ke tim')
+    : mtBagiHTML(mtTeks(m, 'tim', tamu), '', 'Bagikan undangan');
+  const mtKunciJadwal = m => m.link + '|' + Date.parse(m.mulai);
+  const mtTombolBagi = m => mtBolehBuat() ? '<button type="button" class="mt-bagi" data-k="' + _arsEsc(mtKunciJadwal(m)) + '" onclick="mtBagi(this.dataset.k)">Bagikan</button>' : '';
+  // Kirim ulang dari daftar jadwal
+  function mtBagi(k) {
+    if (document.getElementById('mt-form-ov')) return;
+    const m = mtAkanDatang('saya').concat(mtAkanDatang('tim')).find(x => mtKunciJadwal(x) === k && x.info) || mtAkanDatang('saya').concat(mtAkanDatang('tim')).find(x => mtKunciJadwal(x) === k);
+    if (!m) return;
+    const o = document.createElement('div'); o.id = 'mt-form-ov';
+    o.innerHTML = '<div class="mt-form" role="dialog" aria-label="Bagikan undangan"><h3>Bagikan</h3><p><b>' + _arsEsc(m.judul) + '</b></p>' + mtBagiSemua(m)
+      + '<button type="button" class="mt-batal" onclick="mtBuatTutup()">Tutup</button></div>';
+    document.body.appendChild(o);
+  }
   function mtBuatHasil(m, tamu, waKandidat) {
     const o = document.getElementById('mt-form-ov'); if (!o) return;
     const w = mtWib(m.mulai), kapan = w.hari + ', ' + w.tgl + ' ' + w.bulan + ' · ' + w.jam + ' WIB', i = m.info;
     const baris = i ? [['Kandidat', i.kandidat], ['Posisi', i.posisi], ['Penempatan', i.penempatan], ['Pewawancara', mtPewawancara(m)]]
                     : [['Undangan', tamu.map(mtNama).join(', ')]];
-    const url = (no, t) => 'https://wa.me/' + no + '?text=' + encodeURIComponent(t);
-    const keTim = url('', '*' + m.judul + '*\n' + kapan + '\n' + baris.map(x => x[0] + ': ' + x[1]).join('\n') + '\n' + m.link);
-    const tombolWa = (href, t) => '<a class="mt-wa" href="' + _arsEsc(href) + '" target="_blank" rel="noopener">' + t + '</a>';
-    // Pesan untuk kandidat tidak memuat nama pewawancara
-    const keKandidat = i && waKandidat ? url(waKandidat, 'Halo ' + i.kandidat + ',\nAnda diundang interview Verse Hotels\nPosisi: ' + i.posisi + '\nPenempatan: ' + i.penempatan + '\nWaktu: ' + kapan + '\nLink Google Meet: ' + m.link) : '';
     o.querySelector('.mt-form').innerHTML = '<h3>✅ ' + (i ? 'Interview' : 'Meeting') + ' dibuat</h3><p><b>' + _arsEsc(m.judul) + '</b><br>' + kapan + '<br>'
       + baris.map(x => x[0] + ': ' + _arsEsc(x[1])).join('<br>') + '</p>'
-      + (m.link ? '<a class="mt-utama" href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">Join Google Meet</a>'
-                + (keKandidat ? tombolWa(keKandidat, 'Kirim WA ke kandidat') : '') + tombolWa(keTim, i ? 'Bagikan ke tim via WA' : 'Bagikan ke WA')
+      + (m.link ? '<a class="mt-utama" href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">Join Google Meet</a>' + mtBagiSemua(m, tamu, waKandidat)
               : '<p>Link Google Meet masih disiapkan. Cek daftar jadwal sebentar lagi.</p>')
       + '<button type="button" class="mt-batal" onclick="mtBuatTutup()">Tutup</button>';
   }
