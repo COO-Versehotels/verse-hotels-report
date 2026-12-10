@@ -4,6 +4,9 @@
 // Akses: hanya untuk sesi login Verse Apps yang sah (dicek ke database lewat app_sesi_peran).
 var SUPA_URL = 'https://hgbqecsmhrzlavsjwlwq.supabase.co';
 var SUPA_KEY = 'sb_publishable_KeAmOu9ex8r1PDRI1MRMsQ_40uiEkbM'; // kunci publik, sama dengan di app
+// App Verse Recruitment (project Supabase terpisah): hanya boleh membuat jadwal interview, tidak bisa membaca apa pun
+var REC_URL = 'https://bfqxsbyqaewdjstkrmsb.supabase.co';
+var REC_KEY = 'sb_publishable_d2HGQ_kntjoQC9G4XtIFWA_XT0_IDw1'; // kunci publik, sama dengan di app Recruitment
 var POLA = /meeting|weekend call|rapat|interview|wawancara/i;
 // nama jabatan di app -> Gmail kalender ('' = belum diketahui)
 var KALENDER = {
@@ -40,6 +43,33 @@ function peranSesi_(sesi) {
   return peran;
 }
 
+// Pemilik sesi login Recruitment {role_id, nama}; null = sesi tidak sah
+function penggunaRec_(sesi) {
+  if (!/^[A-Za-z0-9_-]{16,200}$/.test(sesi || '')) return null;
+  var cache = CacheService.getScriptCache();
+  var k = 'r:' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sesi));
+  var simpan = cache.get(k);
+  if (simpan) return JSON.parse(simpan);
+  var r = UrlFetchApp.fetch(REC_URL + '/rest/v1/rpc/rec_sesi_peran', {
+    method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true,
+    headers: { apikey: REC_KEY, Authorization: 'Bearer ' + REC_KEY, 'x-sesi': sesi }
+  });
+  if (r.getResponseCode() !== 200) throw new Error('database tidak terjangkau');
+  var u = JSON.parse(r.getContentText());
+  if (u) cache.put(k, JSON.stringify(u), 300);
+  return u;
+}
+
+// Interview dari Recruitment selalu masuk kalender HRM (HR Officer memakai kalender yang sama)
+function recruitment_(p) {
+  var u = penggunaRec_(p.sesi);
+  if (!u) return { success: false, error: 'sesi' };
+  if (u.role_id !== 'hr' && u.role_id !== 'coo') return { success: false, error: 'hanya akun HR dan COO yang bisa membuat interview' };
+  if (p.aksi !== 'buat' || p.jenis !== 'interview') return { success: false, error: 'permintaan tidak valid' };
+  var pembuat = u.nama === 'HR Officer' ? 'HR Officer' : 'Ops HR Manager';
+  return buat_(p, pembuat, u.role_id === 'coo' ? 'COO' : pembuat);
+}
+
 function doGet() {
   return jawab_({ success: false, error: 'perlu login lewat Verse Apps' });
 }
@@ -47,6 +77,7 @@ function doGet() {
 function doPost(e) {
   try {
     var p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (p.sumber === 'rec') return jawab_(recruitment_(p));
     var asli = peranSesi_(p.sesi);
     var peran = p.peran === 'CEO' ? 'COO' : p.peran;
     var pimpinan = asli === 'COO' || asli === 'CEO';
@@ -93,7 +124,7 @@ function baca_(id) {
 
 // Jadwal seseorang = isi kalendernya + undangan untuk emailnya di kalender tim lain
 // Meeting dari Verse Apps: dibuat di kalender pembuatnya (COO / HRM), tamu hanya akun jabatan yang terdaftar di KALENDER
-function buat_(p, pembuat) {
+function buat_(p, pembuat, dicatat) {
   var kalender = KALENDER[pembuat];
   var judul = String(p.judul || '').replace(/\s+/g, ' ').trim().slice(0, 100);
   if (!judul && p.jenis !== 'interview') throw new Error('judul wajib diisi');
@@ -103,7 +134,7 @@ function buat_(p, pembuat) {
     var bersih = function (v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); };
     info = { kandidat: bersih(d.kandidat, 60), posisi: bersih(d.posisi, 50), penempatan: bersih(d.penempatan, 30),
       pewawancara: (d.pewawancara || []).filter(function (r, i, a) { return KALENDER.hasOwnProperty(r) && a.indexOf(r) === i; }),
-      lain: bersih(d.lain, 80), catatan: bersih(d.catatan, 150), dibuat: pembuat };
+      lain: bersih(d.lain, 80), catatan: bersih(d.catatan, 150), dibuat: dicatat || pembuat };
     if (!info.kandidat || !info.posisi || !info.penempatan) throw new Error('nama kandidat, posisi, dan penempatan wajib diisi');
     if (!info.pewawancara.length && !info.lain) throw new Error('pewawancara wajib dipilih');
     judul = ('Interview - ' + info.kandidat + ' (' + info.posisi + ', ' + info.penempatan + ')').slice(0, 150);
