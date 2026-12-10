@@ -2881,6 +2881,8 @@
   .cm-head .tb-tt b { font-size:18px; }
   .coo-menu .tb-jam { margin:0 0 6px; }
   .cm-lbl { font-size:10.5px; font-weight:900; letter-spacing:.7px; text-transform:uppercase; color:#c9a227; margin:12px 10px 6px; }
+  .sb-tog, .pres-btn { display:none; }
+  @media (max-width:1023px) { .cm-pres { display:none !important; } }
   .cm-it { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; font-size:13.5px; font-weight:600; color:#cbd5e1; cursor:pointer; }
   .cm-it i { font-style:normal; width:22px; text-align:center; font-size:17px; }
   .cm-it b { font-weight:inherit; }
@@ -2898,6 +2900,28 @@
     #screen-coo .coo-tb .topbar-title h2 { font-size:22px; font-weight:900; }
     #screen-coo .coo-tb .topbar-title p { color:#e2e8f0; }
     #screen-coo .scroll-area { padding:0 14px 20px; }
+    /* 10 Des 2026: menu samping bisa diciutkan (ikon saja) & Mode Presentasi */
+    #screen-coo .sb-tog { display:flex; position:fixed; left:222px; top:86px; z-index:40; width:28px; height:28px; border-radius:50%; border:0; background:#c9a227; color:#1a1400; font:900 16px/1 sans-serif; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+    html.sb-ciut #screen-coo.screen { padding-left:76px !important; }
+    html.sb-ciut #screen-coo .coo-menu { width:76px !important; }
+    html.sb-ciut #screen-coo .coo-menu-in { padding:16px 10px !important; }
+    html.sb-ciut #screen-coo .cm-head .tb-tt, html.sb-ciut #screen-coo .coo-menu .tb-jam, html.sb-ciut #screen-coo .cm-lbl, html.sb-ciut #screen-coo .cm-it b { display:none !important; }
+    html.sb-ciut #screen-coo .cm-head { justify-content:center; }
+    html.sb-ciut #screen-coo .cm-it { justify-content:center; padding:12px 0; }
+    html.sb-ciut #screen-coo .sb-tog { left:62px; }
+    html.sb-pres #screen-coo.screen { padding-left:0 !important; }
+    html.sb-pres #screen-coo .coo-menu { display:none !important; }
+    html.sb-pres #screen-coo .coo-menu.buka-pres { display:block !important; width:236px !important; box-shadow:12px 0 40px rgba(0,0,0,.45); z-index:60; }
+    html.sb-pres #screen-coo .coo-menu.buka-pres .cm-head .tb-tt, html.sb-pres #screen-coo .coo-menu.buka-pres .tb-jam, html.sb-pres #screen-coo .coo-menu.buka-pres .cm-lbl, html.sb-pres #screen-coo .coo-menu.buka-pres .cm-it b { display:revert !important; }
+    html.sb-pres #screen-coo .coo-menu.buka-pres .cm-it { justify-content:flex-start; padding:10px 12px; }
+    html.sb-pres #screen-coo .sb-tog { display:none; }
+    html.sb-pres body #screen-coo.screen .coo-tb.topbar { padding-left:84px !important; }
+    html.sb-pres #screen-coo .scroll-area { zoom:1.12; padding:0 22px 24px !important; }
+    html.sb-pres #screen-coo .pres-btn { display:flex; }
+    #screen-coo .pres-btn { position:fixed; top:22px; z-index:61; border:1px solid #334155; background:#1e2638; color:#fff; border-radius:12px; cursor:pointer; align-items:center; justify-content:center; font:800 13px/1 inherit; }
+    #screen-coo #pres-menu { left:18px; width:42px; height:42px; font-size:20px; }
+    html.sb-pres-buka #screen-coo #pres-menu { left:250px; }
+    #screen-coo #pres-keluar { right:84px; height:40px; padding:0 14px; }
     .tb-coo-hotel { grid-template-columns:repeat(4,1fr) !important; }
     .tb-2kol { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:start; }
   }
@@ -4457,7 +4481,10 @@
         <button class="coo-hamb" onclick="cooMenu(1)" aria-label="Menu">☰</button>
       </div>
     </div>
-    <div class="coo-menu" id="coo-menu" onclick="if(event.target===this)cooMenu(0)">
+    <button type="button" id="sb-tog" class="sb-tog" onclick="sbCiut()" title="Ciutkan / lebarkan menu samping">‹</button>
+    <button type="button" id="pres-menu" class="pres-btn" onclick="presMenu()" title="Menu">☰</button>
+    <button type="button" id="pres-keluar" class="pres-btn" onclick="presMode(false)">✕ Keluar Presentasi</button>
+    <div class="coo-menu" id="coo-menu" onclick="if(event.target===this){cooMenu(0);presMenu(false)}">
       <div class="coo-menu-in" onclick="if(event.target.closest('.cm-it'))cooMenu(0)">
         <div class="cm-head"><div class="tb-logo"><img class="tb-logo-src" alt="Verse"></div><div class="tb-tt"><b>Tasklist</b><span>Verse Hotels Group</span></div></div>
         <div class="tb-jam" data-tb-jam><div><span class="tb-jd"></span><span class="tb-jj"><b class="tb-hm"></b><b class="tb-s"></b><small>WIB</small></span></div><span class="tb-live"><i></i><b>LIVE</b></span></div>
@@ -4469,6 +4496,7 @@
         <span class="cm-it" id="coo-loctrack-btn" style="display:none;" onclick="openLocationTracking()"><i>🗺️</i><b>Location Tracking</b></span>
         <span class="cm-it" onclick="exportDashboardPDF()"><i>📄</i><b>Export PDF Konsolidasi</b></span>
         <span class="cm-it" onclick="openPeekPicker()"><i>👁️</i><b>Intip tampilan user</b></span>
+        <span class="cm-it cm-pres" onclick="presMode(true)"><i>🖥️</i><b>Mode Presentasi</b></span>
         <div class="cm-lbl">Admin</div>
         <span class="cm-it" id="coo-user-btn" style="display:none;" onclick="openUserMgmtReport()"><i>👥</i><b>Manage User</b></span>
         <span class="cm-it" id="coo-loglog-btn" style="display:none;" onclick="openLoginHistory()"><i>📊</i><b>Login History</b></span>
@@ -29732,6 +29760,32 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
 
   // ===== TEMA B (4 Nov 2026): Dashboard COO — menu samping/☰ & ringkasan per hotel =====
+  // 10 Des 2026: ciutkan menu samping (diingat di laptop ini) & Mode Presentasi (tombol P, Esc untuk keluar)
+  function sbCiut(v) {
+    const on = (v === undefined) ? !document.documentElement.classList.contains('sb-ciut') : !!v;
+    document.documentElement.classList.toggle('sb-ciut', on);
+    const t = document.getElementById('sb-tog'); if (t) t.textContent = on ? '›' : '‹';
+    document.querySelectorAll('#coo-menu .cm-it').forEach(e => { const b = e.querySelector('b'); if (b) e.title = on ? b.textContent : ''; });
+    try { localStorage.setItem('sb_ciut', on ? '1' : '0'); } catch (e) {}
+  }
+  function presMenu(v) {
+    const m = document.getElementById('coo-menu'); if (!m) return;
+    m.classList.toggle('buka-pres', v === undefined ? !m.classList.contains('buka-pres') : !!v);
+    document.documentElement.classList.toggle('sb-pres-buka', m.classList.contains('buka-pres'));
+  }
+  function presMode(on) {
+    if (on && !window.matchMedia('(min-width:1024px)').matches) { showToast('Mode Presentasi untuk laptop / layar lebar'); return; }
+    document.documentElement.classList.toggle('sb-pres', !!on); presMenu(false);
+    if (on) showToast('🖥️ Mode Presentasi — tekan F11 untuk layar penuh, Esc untuk keluar');
+  }
+  try { if (localStorage.getItem('sb_ciut') === '1') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => sbCiut(true)); else setTimeout(() => sbCiut(true), 0); } } catch (e) {}
+  document.addEventListener('keydown', e => {
+    if (!document.querySelector('#screen-coo.active')) return;
+    const t = e.target, ketik = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    if (e.key === 'Escape' && document.documentElement.classList.contains('sb-pres')) { presMode(false); return; }
+    if (!ketik && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'p' || e.key === 'P')) presMode(!document.documentElement.classList.contains('sb-pres'));
+  });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#coo-menu .cm-it') && document.documentElement.classList.contains('sb-pres')) presMenu(false); });
   function cooMenu(buka) {
     const m = document.getElementById('coo-menu'); if (!m) return;
     if (window.matchMedia('(min-width:1024px)').matches) return;   // laptop: menu samping selalu tampil
