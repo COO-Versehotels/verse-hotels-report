@@ -21,6 +21,7 @@
   html.pub-mode #screen-public-detail { display:block !important; }
 .tf-kur{margin:4px 0 2px 18px;padding:0}.tf-kur li{margin:3px 0;font-weight:700}.tf-cek label{align-items:flex-start}.tf-lama{position:relative;display:inline-block}.tf-lama input{position:absolute;top:4px;left:4px;width:18px;height:18px}
 #peek-picker .pk-prog{margin-top:6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-direction:column;gap:4px}#peek-picker .pk-bar{display:block;height:6px;border-radius:9px;background:#e2e8f0;overflow:hidden}#peek-picker .pk-bar i{display:block;height:100%;border-radius:9px}
+.area-sec{margin:4px 0 10px;padding:10px 10px 2px;border:1px solid #ede9fe;border-radius:12px;background:#faf8ff}.area-sec-h{font-weight:800;font-size:12px;color:#6d28d9;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}.area-sec .task-upload-area{margin-bottom:10px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -6529,7 +6530,7 @@
           if (tempDiv) {
             const item = tempDiv.querySelector('#' + taskId);
             if (item) {
-              for (let i = 1; i <= 6; i++) {
+              for (let i = 1; i <= 9; i++) {
                 const el = item.querySelector('.task-q' + i);
                 if (el && el.parentElement) {
                   const labelEl = el.parentElement.querySelector('label');
@@ -6541,7 +6542,7 @@
         }
       } catch(e) {}
       const parts = [];
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 9; i++) {
         const v = data['q' + i];
         if (v && typeof v === 'string' && v.trim()) {
           const label = labels['q' + i] || (i + '. Pertanyaan ' + i);
@@ -6582,12 +6583,12 @@
         return JSON.stringify(data);
       }
       // Fallback single textarea untuk corporate role
-      const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+      const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
       return noteEl ? noteEl.value.trim() : '';
     }
 
     // STATUS = 'done' / 'progress' / other: collect Q1-Q5 normally
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 9; i++) {
       const el = item.querySelector('.task-q' + i);
       if (el) {
         const v = el.value.trim();
@@ -6618,7 +6619,7 @@
     }
 
     // Fallback: single textarea (task corporate tanpa Q1-Q5)
-    const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+    const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
     return noteEl ? noteEl.value.trim() : '';
   }
 
@@ -6633,7 +6634,7 @@
         let restored = false;
         // Restore Q1-Q5 (kalau task punya & data ada)
         if (q1) {
-          for (let i = 1; i <= 6; i++) {
+          for (let i = 1; i <= 9; i++) {
             const el = item.querySelector('.task-q' + i);
             if (el && typeof data['q' + i] === 'string') {
               el.value = data['q' + i];
@@ -6679,7 +6680,7 @@
       } catch(e) { /* fallback ke restore single */ }
     }
     // Restore ke textarea pertama (data lama / task non-terstruktur)
-    const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+    const noteEl = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
     if (noteEl) noteEl.value = keterangan;
   }
 
@@ -6703,7 +6704,7 @@
       // Coba ambil label pertanyaan dari item (kalau tersedia)
       const labels = {};
       if (item) {
-        for (let i = 1; i <= 6; i++) {
+        for (let i = 1; i <= 9; i++) {
           const el = item.querySelector('.task-q' + i);
           if (el && el.parentElement) {
             const labelEl = el.parentElement.querySelector('label');
@@ -6712,7 +6713,7 @@
         }
       }
       const parts = [];
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 9; i++) {
         const v = data['q' + i];
         if (v && typeof v === 'string' && v.trim()) {
           const label = labels['q' + i] || (i + '. Pertanyaan ' + i);
@@ -6773,7 +6774,7 @@
       // Ambil label ASLI dari DOM (kalau item tersedia) — sama seperti _formatKeterangan
       const labels = {};
       if (item) {
-        for (let i = 1; i <= 6; i++) {
+        for (let i = 1; i <= 9; i++) {
           const el = item.querySelector('.task-q' + i);
           if (el && el.parentElement) {
             const labelEl = el.parentElement.querySelector('label');
@@ -6785,7 +6786,7 @@
         }
       }
       const answers = [];
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 9; i++) {
         const v = data['q' + i];
         if (v && typeof v === 'string' && v.trim()) {
           const label = labels['q' + i];
@@ -7329,12 +7330,12 @@
     if (status === 'done') {
       if (btns[0]) btns[0].classList.add('selected-green');
       if (num) { num.dataset.origNum = origNum; num.innerHTML = `<span style="font-size:9px;display:block;line-height:1;">${origNum}</span><span style="font-size:10px;">✓</span>`; num.className = 'task-number done'; }
-      if (noteWrap) { noteWrap.classList.add('show'); const n = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6)'); if(n && !n.value) n.placeholder='Keterangan (opsional)...'; }
+      if (noteWrap) { noteWrap.classList.add('show'); const n = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9)'); if(n && !n.value) n.placeholder='Keterangan (opsional)...'; }
       if (needUpload || (taskId.startsWith('fu'))) { if(uploadWrap){ uploadWrap.classList.add('show'); } }
     } else if (status === 'not') {
       if (btns[1]) btns[1].classList.add('selected-red');
       if (num) { num.dataset.origNum = origNum; num.innerHTML = `<span style="font-size:9px;display:block;line-height:1;">${origNum}</span><span style="font-size:10px;">✗</span>`; num.className = 'task-number'; num.style.background='var(--red-soft)'; num.style.color='#c0392b'; }
-      if (noteWrap) { noteWrap.classList.add('show'); const n = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6)'); if(n && !n.value) n.placeholder='Wajib diisi — jelaskan alasan tidak dikerjakan...'; }
+      if (noteWrap) { noteWrap.classList.add('show'); const n = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9)'); if(n && !n.value) n.placeholder='Wajib diisi — jelaskan alasan tidak dikerjakan...'; }
       if (uploadWrap) { uploadWrap.style.display = ''; uploadWrap.classList.remove('show'); }
     }
   }
@@ -10628,17 +10629,19 @@
       // Keterangan OPSIONAL — tampilkan dengan placeholder opsional (skip pertanyaan terstruktur)
       if (noteWrap) {
         noteWrap.classList.add('show');
-        const note = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+        const note = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
         if (note && !note.value) note.placeholder = 'Keterangan (opsional)...';
         // Show Q1-Q5 wrappers (parent div of .task-qN) + banner, hide alasan-tidak-dikerjakan
-        const qElems = noteWrap.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6');
+        const qElems = noteWrap.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6, .task-q7, .task-q8, .task-q9');
         qElems.forEach(ta => { if (ta.parentElement) ta.parentElement.style.display = ''; });
         // Banner pertanyaan (yellow #fef3c7 background)
         const banner = noteWrap.querySelector('div[style*="fef3c7"]');
         if (banner) banner.style.display = '';
         const reasonWrap = noteWrap.querySelector('.task-not-reason-wrap');
         if (reasonWrap) reasonWrap.style.display = 'none';
+        noteWrap.querySelectorAll('.area-sec').forEach(x => x.style.display = '');
       }
+      if (uploadWrap && item.dataset.areaTask) uploadWrap.style.display = '';
     } else {
       // Tidak Dikerjakan (status === 'not')
       btns[1].classList.add('selected-red');
@@ -10650,11 +10653,12 @@
       if (noteWrap) {
         noteWrap.classList.add('show');
         // Hide Q1-Q5 wrappers (parent div of .task-qN) + banner (tidak relevan kalau tidak dikerjakan)
-        const qElems = noteWrap.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6');
+        const qElems = noteWrap.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6, .task-q7, .task-q8, .task-q9');
         qElems.forEach(ta => { if (ta.parentElement) ta.parentElement.style.display = 'none'; });
         // Banner pertanyaan (yellow #fef3c7 background)
         const banner = noteWrap.querySelector('div[style*="fef3c7"]');
         if (banner) banner.style.display = 'none';
+        noteWrap.querySelectorAll('.area-sec').forEach(x => x.style.display = 'none');
         // Show or create alasan textarea
         let reasonWrap = noteWrap.querySelector('.task-not-reason-wrap');
         if (!reasonWrap) {
@@ -10677,7 +10681,7 @@
           reasonWrap.style.display = '';
         }
         // Untuk task non-Q1-Q5 (single textarea), set placeholder
-        const note = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+        const note = noteWrap.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
         if (note && !note.value) note.placeholder = 'Wajib diisi — jelaskan alasan tidak dikerjakan...';
       }
       // Sembunyikan upload
@@ -10984,7 +10988,29 @@
   window.addEventListener('online', () => { Object.values(_uplJob).forEach(j => { if (!j.berjalan && j.status === 'gagal') _jadwalkanUpload(j); }); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Object.values(_uplJob).forEach(j => { if (!j.berjalan && j.status === 'gagal') _jadwalkanUpload(j); }); });
 
+  // 10 Des 2026: task "foto per area" (HM Cirebon no. 21-24) — tiap area wajib minimal 1 foto.
+  // Nama file diberi awalan "Foto <Area> — " supaya area tetap terbaca di draft, WA & link laporan.
+  function _lokSlots(item) { return item ? [...item.querySelectorAll('.area-slot[data-area]')] : []; }
+  function _lokPrefix(a) { return 'Foto ' + a + ' — '; }
+  function _lokJumlah(taskId, a) {
+    const p = _lokPrefix(a);
+    const n1 = (taskFileUrls[taskId] || []).filter(f => ((typeof f === 'string' ? '' : f.name) || '').indexOf(p) === 0).length;
+    const n2 = (typeof _jobTugasIni === 'function' ? _jobTugasIni(taskId) : []).filter(j => (j.name || '').indexOf(p) === 0).length;
+    return n1 + n2;
+  }
+  function _lokKurang(item) { return _lokSlots(item).map(x => x.dataset.area).filter(a => _lokJumlah(item.id, a) === 0); }
+  function _lokRefresh(taskId) {
+    const item = document.getElementById(taskId); if (!item) return;
+    _lokSlots(item).forEach(sl => {
+      const n = _lokJumlah(taskId, sl.dataset.area), st = sl.querySelector('.task-upload-text strong'), sp = sl.querySelector('.task-upload-text span');
+      sl.classList.toggle('has-file', n > 0); if (n > 0) sl.classList.remove('required-alert');
+      if (st) st.textContent = n > 0 ? ('✓ ' + n + ' foto ' + sl.dataset.area) : ('Foto ' + sl.dataset.area);
+      if (sp) sp.textContent = n > 0 ? 'Ketuk untuk tambah foto' : 'Wajib foto langsung dari kamera HP';
+    });
+  }
   async function handleFileUpload(input, taskId, isCamera) {
+    const _area = (input && input.dataset && input.dataset.area) || '';
+    const _namaF = f => _area ? (_lokPrefix(_area) + f.name) : f.name;
     const files = Array.from(input.files);
     if (!files.length) return;
     // Cuma auto-simpan ke HP kalau ini titik upload "Wajib Foto Langsung" (kamera dipaksa).
@@ -11001,7 +11027,7 @@
 
     if (window._peekMode) {
       if (!taskFileUrls[taskId]) taskFileUrls[taskId] = [];
-      toAdd.forEach(file => { taskFiles[taskId].push(file); taskFileUrls[taskId].push({ url: URL.createObjectURL(file), name: file.name, type: file.type || '' }); });
+      toAdd.forEach(file => { taskFiles[taskId].push(file); taskFileUrls[taskId].push({ url: URL.createObjectURL(file), name: _namaF(file), type: file.type || '' }); });
       try { renderFilePreview(taskId); } catch(e) {}
       try { _areaSesudahUpload(taskId); } catch(e) {}
       showToast('👁️ Mode Intip — foto hanya contoh, tidak diupload');
@@ -11022,7 +11048,7 @@
       const job = {
         qid: 'q' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         taskId, role: currentRole, hotel: currentHotel, tanggal: today,
-        name: file.name, type: file.type, publicId, blob: processedFile, url: null, dibuat: Date.now(),
+        name: _namaF(file), type: file.type, publicId, blob: processedFile, url: null, dibuat: Date.now(),
         status: 'proses',
         // Simpan ke galeri HP (khusus "Wajib Foto Langsung") dilakukan SESUDAH upload, supaya tidak berebut tenaga HP
         galeri: (isForcedCamera && (file.type || '').startsWith('video/')) ? file : null,
@@ -11099,6 +11125,7 @@
       if (strong) strong.textContent = _uploadAreaDoneText(area, totalFiles);
     }
     if (wrap && (totalFiles > 0 || antre.length > 0)) wrap.classList.add('show');
+    try { _lokRefresh(taskId); } catch (e) {}
   }
 
   function removeFile(taskId, idx) {
@@ -11258,9 +11285,18 @@
         }
       }
 
+      // Sudah → tiap area wajib punya foto (task foto per area)
+      if (status === 'done' && _lokSlots(item).length) {
+        const kurang = _lokKurang(item);
+        if (kurang.length) {
+          kurang.forEach(a => { const sl = item.querySelector('.area-slot[data-area="' + CSS.escape(a) + '"]'); if (sl) { sl.classList.add('required-alert'); setTimeout(() => sl.classList.remove('required-alert'), 2500); } });
+          const nwA = document.getElementById(id + '-note'); if (nwA) nwA.classList.add('show');
+          markError(item);
+        }
+      }
       // Sudah → pertanyaan terstruktur (task-q1..q6) WAJIB diisi
       if (status === 'done') {
-        const qFields = item.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6');
+        const qFields = item.querySelectorAll('.task-q1, .task-q2, .task-q3, .task-q4, .task-q5, .task-q6, .task-q7, .task-q8, .task-q9');
         if (qFields.length > 0) {
           let qHasError = false;
           qFields.forEach(qEl => {
@@ -11429,6 +11465,7 @@ function hodHasUploadForTask(item) {
         // Jika butuh upload tapi belum ada upload DAN tidak ada keterangan → belum lengkap
         if (!isNoUpload && !hasUpload) incomplete++;
         else if (isNoUpload && !hasNote) incomplete++;
+        else if (_lokSlots(item).length && _lokKurang(item).length) incomplete++;
       } else if (s === 'not') {
         const note = item.querySelector('.task-note');
         if (!note || !note.value.trim()) incomplete++;
@@ -11516,12 +11553,14 @@ function hodHasUploadForTask(item) {
       const uploadWrap = document.getElementById(item.id + '-upload');
       const isNoUpload = uploadWrap && uploadWrap.dataset.noUpload === '1';
       const hasUpload = item.classList.contains('hod-task-item') ? hodHasUploadForTask(item) : (taskFiles[item.id] && taskFiles[item.id].length > 0);
-      const note = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-not-reason)');
+      const note = item.querySelector('.task-note:not(.task-q1):not(.task-q2):not(.task-q3):not(.task-q4):not(.task-q5):not(.task-q6):not(.task-q7):not(.task-q8):not(.task-q9):not(.task-not-reason)');
       const hasNote = note && note.value.trim();
 
       // Lampiran wajib jika Sudah/Proses dan task butuh upload
       if ((status === 'done' || status === 'progress') && !isNoUpload && !hasUpload) {
         requiredItems.push('• No.' + taskNum + ' — <b>' + taskName + '</b> <i>(lampiran wajib diupload)</i>');
+      } else if (status === 'done' && _lokSlots(item).length && _lokKurang(item).length) {
+        requiredItems.push('• No.' + taskNum + ' — <b>' + taskName + '</b> <i>(foto belum ada: ' + _lokKurang(item).join(', ') + ')</i>');
       } else if (isNoUpload && !hasNote && status !== 'not') {
         // Task no-upload → keterangan wajib
         requiredItems.push('• No.' + taskNum + ' — <b>' + taskName + '</b> <i>(keterangan wajib diisi)</i>');
@@ -11603,7 +11642,7 @@ function hodHasUploadForTask(item) {
       if (!item.querySelector('.task-q1')) return;
       // Hitung Q yang ada (1-5) dan yang kosong
       const qEmpty = [];
-      for (let i = 1; i <= 6; i++) {
+      for (let i = 1; i <= 9; i++) {
         const q = item.querySelector('.task-q' + i);
         if (q && !q.value.trim()) qEmpty.push(i);
       }
@@ -15506,7 +15545,7 @@ const ROLE_TASKS = {
         </div>`
   },
   'HM Verse Cirebon': {
-    count: 20,
+    count: 24,
     html: `
         <div class="task-category">
           <div class="task-cat-header">
@@ -16277,6 +16316,347 @@ const ROLE_TASKS = {
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Defect Done?</label>
                 <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
               </div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏛️</span>
+            <span class="task-cat-title">Check Area Lantai 9</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_21" data-area-task="1" onclick="toggleTask('task_21')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_21-num" data-orig-num="21">21</div>
+              <span class="task-text">Ballroom, Foyer, Toilet &amp; Gudang / Kitchen Lantai 9 — cek kondisi &amp; kebersihan</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_21','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_21','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-note-wrap" id="task_21-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap area & isi semua keterangan</div>
+              <div class="area-sec" data-area="Ballroom">
+                <div class="area-sec-h">▸ Ballroom</div>
+                <div class="task-upload-area area-slot" data-area="Ballroom">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Ballroom" onchange="handleFileUpload(this,'task_21',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Ballroom</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Bagaimana kondisi kebersihan Ballroom?</label>
+                  <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Bagaimana kondisi lighting Ballroom, apakah ada yang mati?</label>
+                  <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Bagaimana kondisi AC Ballroom?</label>
+                  <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Foyer">
+                <div class="area-sec-h">▸ Foyer</div>
+                <div class="task-upload-area area-slot" data-area="Foyer">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Foyer" onchange="handleFileUpload(this,'task_21',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Foyer</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Bagaimana kondisi Foyer?</label>
+                  <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Toilet">
+                <div class="area-sec-h">▸ Toilet</div>
+                <div class="task-upload-area area-slot" data-area="Toilet">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Toilet" onchange="handleFileUpload(this,'task_21',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Toilet</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">5. Bagaimana kondisi Toilet?</label>
+                  <textarea class="task-note task-q5" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Gudang / Kitchen">
+                <div class="area-sec-h">▸ Gudang / Kitchen</div>
+                <div class="task-upload-area area-slot" data-area="Gudang / Kitchen">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Gudang / Kitchen" onchange="handleFileUpload(this,'task_21',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Gudang / Kitchen</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">6. Bagaimana kondisi Gudang / Kitchen?</label>
+                  <textarea class="task-note task-q6" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="task-upload-wrap" id="task_21-upload">
+              <div class="file-preview-list" id="task_21-filelist"></div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏢</span>
+            <span class="task-cat-title">Check Area Lantai 1</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_22" data-area-task="1" onclick="toggleTask('task_22')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_22-num" data-orig-num="22">22</div>
+              <span class="task-text">Foyer, Toilet, Gudang / Kitchen &amp; Musholla Lantai 1 — cek kondisi &amp; kebersihan</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_22','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_22','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-note-wrap" id="task_22-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap area & isi semua keterangan</div>
+              <div class="area-sec" data-area="Foyer">
+                <div class="area-sec-h">▸ Foyer</div>
+                <div class="task-upload-area area-slot" data-area="Foyer">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Foyer" onchange="handleFileUpload(this,'task_22',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Foyer</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Bagaimana kondisi Foyer?</label>
+                  <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Toilet">
+                <div class="area-sec-h">▸ Toilet</div>
+                <div class="task-upload-area area-slot" data-area="Toilet">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Toilet" onchange="handleFileUpload(this,'task_22',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Toilet</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Bagaimana kondisi Toilet?</label>
+                  <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Gudang / Kitchen">
+                <div class="area-sec-h">▸ Gudang / Kitchen</div>
+                <div class="task-upload-area area-slot" data-area="Gudang / Kitchen">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Gudang / Kitchen" onchange="handleFileUpload(this,'task_22',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Gudang / Kitchen</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Bagaimana kondisi Gudang / Kitchen?</label>
+                  <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Musholla">
+                <div class="area-sec-h">▸ Musholla</div>
+                <div class="task-upload-area area-slot" data-area="Musholla">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Musholla" onchange="handleFileUpload(this,'task_22',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Musholla</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Bagaimana kondisi Musholla?</label>
+                  <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="task-upload-wrap" id="task_22-upload">
+              <div class="file-preview-list" id="task_22-filelist"></div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🧑‍💼</span>
+            <span class="task-cat-title">Check Meeting Room</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_23" data-area-task="1" onclick="toggleTask('task_23')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_23-num" data-orig-num="23">23</div>
+              <span class="task-text">Meeting Room Bima, Rama, Shinta &amp; Arjuna — cek kondisi &amp; kebersihan</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_23','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_23','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-note-wrap" id="task_23-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap area & isi semua keterangan</div>
+              <div class="area-sec" data-area="Meeting Room Bima">
+                <div class="area-sec-h">▸ Meeting Room Bima</div>
+                <div class="task-upload-area area-slot" data-area="Meeting Room Bima">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Meeting Room Bima" onchange="handleFileUpload(this,'task_23',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Meeting Room Bima</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Bagaimana kondisi kebersihan &amp; setup Meeting Room Bima?</label>
+                  <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Apakah lighting &amp; AC Meeting Room Bima berfungsi normal?</label>
+                  <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Meeting Room Rama">
+                <div class="area-sec-h">▸ Meeting Room Rama</div>
+                <div class="task-upload-area area-slot" data-area="Meeting Room Rama">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Meeting Room Rama" onchange="handleFileUpload(this,'task_23',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Meeting Room Rama</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Bagaimana kondisi kebersihan &amp; setup Meeting Room Rama?</label>
+                  <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Apakah lighting &amp; AC Meeting Room Rama berfungsi normal?</label>
+                  <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Meeting Room Shinta">
+                <div class="area-sec-h">▸ Meeting Room Shinta</div>
+                <div class="task-upload-area area-slot" data-area="Meeting Room Shinta">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Meeting Room Shinta" onchange="handleFileUpload(this,'task_23',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Meeting Room Shinta</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">5. Bagaimana kondisi kebersihan &amp; setup Meeting Room Shinta?</label>
+                  <textarea class="task-note task-q5" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">6. Apakah lighting &amp; AC Meeting Room Shinta berfungsi normal?</label>
+                  <textarea class="task-note task-q6" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Meeting Room Arjuna">
+                <div class="area-sec-h">▸ Meeting Room Arjuna</div>
+                <div class="task-upload-area area-slot" data-area="Meeting Room Arjuna">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Meeting Room Arjuna" onchange="handleFileUpload(this,'task_23',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Meeting Room Arjuna</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">7. Bagaimana kondisi kebersihan &amp; setup Meeting Room Arjuna?</label>
+                  <textarea class="task-note task-q7" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">8. Apakah lighting &amp; AC Meeting Room Arjuna berfungsi normal?</label>
+                  <textarea class="task-note task-q8" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="task-upload-wrap" id="task_23-upload">
+              <div class="file-preview-list" id="task_23-filelist"></div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🅿️</span>
+            <span class="task-cat-title">Check Area Basement</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_24" data-area-task="1" onclick="toggleTask('task_24')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_24-num" data-orig-num="24">24</div>
+              <span class="task-text">Area Basement — cek kondisi, kebersihan &amp; keamanan</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_24','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_24','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-note-wrap" id="task_24-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap area & isi semua keterangan</div>
+              <div class="area-sec" data-area="Basement">
+                <div class="area-sec-h">▸ Basement</div>
+                <div class="task-upload-area area-slot" data-area="Basement">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Basement" onchange="handleFileUpload(this,'task_24',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Basement</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Bagaimana kondisi kebersihan &amp; lighting Basement?</label>
+                  <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+                <div style="margin-bottom:8px;">
+                  <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Apakah ada genangan air, kebocoran atau hal mencurigakan?</label>
+                  <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="task-upload-wrap" id="task_24-upload">
+              <div class="file-preview-list" id="task_24-filelist"></div>
             </div>
           </div>
         </div>`
@@ -30875,7 +31255,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           // Total task sesuai role — hardcode agar tidak tergantung DOM
           const roleTotals = {
             'HM Verse Lite': 23, 'HM Verse Luxe': 23,
-            'HM Verse Cirebon': 23, 'HM Oak Tree': 23,
+            'HM Verse Cirebon': 24, 'HM Oak Tree': 23,
             'Ops HR Manager': 15, 'HR Officer': 15,
             'Chief Engineering Corporate': 9,
             'EHK Corporate': 18, 'CRA Corporate': 9, 'F&B Manager': 12, 'Team Kitchen': 12, 'F&B Attendant': 12
@@ -31118,7 +31498,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             if (el.dataset.qkey) hodQuestionKeys.push(el.dataset.qkey);
           });
         } else {
-          for (let i = 1; i <= 6; i++) {
+          for (let i = 1; i <= 9; i++) {
             const q = taskItem.querySelector('.task-q' + i);
             if (q && q.parentElement) {
               const labelEl = q.parentElement.querySelector('label');
@@ -31140,7 +31520,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             }
           });
         }
-        tasks.push({ id, num, text, subPoints, questions, isHodTask, hodQuestionKeys, hodLayout });
+        const areaLayout = [];
+        if (!isHodTask) taskItem.querySelectorAll('.area-sec').forEach(sec => {
+          areaLayout.push({ t: 'H', v: sec.dataset.area }, { t: 'P', v: sec.dataset.area });
+          sec.querySelectorAll('textarea[class*="task-q"]').forEach(q => { const m = q.className.match(/task-q(\d+)/), lb = q.parentElement && q.parentElement.querySelector('label'); if (m) areaLayout.push({ t: 'Q', qi: +m[1], v: lb ? lb.textContent.trim() : '' }); });
+        });
+        tasks.push({ id, num, text, subPoints, questions, isHodTask, hodQuestionKeys, hodLayout, areaLayout });
       });
       sections.push({ icon, title, tasks });
     });
@@ -31242,6 +31627,39 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             if (rest.length) h += `<div style="margin-top:6px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">📷 Foto</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(rest)}</div></div>`;
             h += `</div>`;
             html += h;
+          }
+        }
+        // Task foto per area (HM Cirebon 21-24): foto & jawaban dikelompokkan per area
+        if (d && !_hodDone && t.areaLayout && t.areaLayout.length) {
+          let parsed = null;
+          try { if (d.keterangan && String(d.keterangan).charAt(0) === '{') parsed = JSON.parse(d.keterangan); } catch(e) {}
+          if (!(parsed && typeof parsed._alasan_tidak === 'string')) {
+            _hodDone = true;
+            let urls = [];
+            try { urls = Array.isArray(d.file_urls) ? d.file_urls : (typeof d.file_urls === 'string' && d.file_urls ? JSON.parse(d.file_urls) : []); } catch(e) {}
+            urls = urls.filter(f => { const u = typeof f === 'string' ? f : (f && f.url); return u && /^http/.test(u); });
+            const used = new Set();
+            const thumbs = list => list.map(f => { const u = typeof f === 'string' ? f : f.url; return `<a href="${u}" target="_blank" style="display:block;"><img src="${thumbSrc_(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;" loading="lazy" onerror="this.style.display='none'"></a>`; }).join('');
+            const pending = txt => `<div style="font-size:12px;color:#92400e;font-style:italic;padding:4px 0 4px 10px;border-left:2px solid #f59e0b;">⏳ ${txt}</div>`;
+            let h = `<div style="margin-top:10px;margin-left:38px;padding:12px;background:white;border-radius:8px;border:1px solid #e0e0e0;">`;
+            t.areaLayout.forEach(x => {
+              if (x.t === 'H') h += `<div style="font-size:12px;font-weight:800;color:#6d28d9;margin:12px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e7eb;">▸ ${escHtml(x.v)}</div>`;
+              else if (x.t === 'P') {
+                const mine = urls.filter(f => typeof f !== 'string' && (f.name || '').indexOf('Foto ' + x.v + ' — ') === 0);
+                mine.forEach(f => used.add(f));
+                h += `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">📷 Foto ${escHtml(x.v)}</div>`;
+                h += mine.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(mine)}</div>` : pending('Belum difoto');
+                h += `</div>`;
+              } else {
+                const v = parsed ? parsed['q' + x.qi] : undefined;
+                h += `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">${escHtml(x.v)}</div>`;
+                h += (v !== undefined && v !== null && String(v).trim()) ? `<div style="font-size:13px;color:#374151;line-height:1.5;padding:4px 0 4px 10px;border-left:2px solid #22c55e;white-space:pre-wrap;">${escHtml(String(v).trim())}</div>` : pending('Belum diisi');
+                h += `</div>`;
+              }
+            });
+            const rest = urls.filter(f => !used.has(f));
+            if (rest.length) h += `<div style="margin-top:6px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">📷 Foto lain</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(rest)}</div></div>`;
+            html += h + `</div>`;
           }
         }
         if (d && !_hodDone) {
