@@ -1772,6 +1772,7 @@
   .tf-sh>*{flex-shrink:0}.tf-sh textarea{min-height:96px;resize:vertical;line-height:1.45}   /* 7 Des: kolom catatan jangan menyusut */
   .tf-sh input[type=text],.tf-sh input[type=number],.tf-sh textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:14px}
   .tf-rd{display:flex;flex-direction:column;gap:6px}.tf-rd label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13.5px;border:1px solid #e2e8f0;border-radius:10px;padding:10px}
+  .ck-g12 { background:linear-gradient(135deg,#4338ca,#6d28d9); }
   .ck-g11 { background:linear-gradient(135deg,#f97316,#b91c1c); }
   .na-lnk{display:block;margin-top:3px;font-size:10.5px;font-weight:800;color:#1d4ed8;text-decoration:none}
   .na-ban{margin:12px 16px 4px;background:#fee2e2;border:1.5px solid #ef4444;border-radius:14px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
@@ -2076,6 +2077,32 @@
   .hod-qfield.required-alert { border-color:#dc2626 !important; background:#fef2f2; }
   .hod-reason-banner { background:#fee2e2; border-left:3px solid #dc2626; padding:8px 12px; border-radius:8px; margin-bottom:8px; font-size:12px; color:#991b1b; font-weight:600; }
   .hod-reason.required-alert { border-color:#dc2626 !important; }
+  /* ===== MEETING (jadwal Google Calendar + tombol Join Meet) ===== */
+  #screen-meeting { background:#F4F3FA; }
+  #screen-meeting .topbar.mt-top { background:#1a3a5c; border-radius:0 0 24px 24px; }
+  #mt-body { padding:14px 16px 28px; display:grid; gap:12px; align-content:start; color:#1E1B2E; }
+  .mt-hero { border-radius:22px; padding:20px; color:#fff; background:linear-gradient(135deg,#4338CA,#6D28D9); display:flex; flex-direction:column; gap:10px; }
+  .mt-hero small { font-size:12px; font-weight:800; letter-spacing:.6px; }
+  .mt-hero b { font-size:22px; font-weight:800; line-height:1.2; }
+  .mt-hero span { font-size:14px; font-weight:600; }
+  .mt-hero a { display:flex; align-items:center; justify-content:center; min-height:50px; border-radius:15px; background:#fff; color:#4338CA; font-weight:800; font-size:15px; text-decoration:none; }
+  .mt-list { display:flex; flex-direction:column; gap:10px; }
+  .mt-list h3 { margin:4px 2px 0; font-size:14px; font-weight:800; }
+  .mt-item { background:#fff; border-radius:18px; padding:14px; display:flex; align-items:center; gap:12px; box-shadow:0 6px 14px rgba(15,23,42,.08); }
+  .mt-tgl { width:58px; height:58px; flex:none; border-radius:15px; background:#1D4ED8; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+  .mt-tgl b { font-size:20px; line-height:1; }
+  .mt-item .mt-t { flex:1; min-width:0; font-size:14px; font-weight:800; line-height:1.3; }
+  .mt-item .mt-t span { display:block; font-size:12.5px; font-weight:600; color:#55506B; }
+  .mt-item a { display:flex; align-items:center; min-height:44px; padding:0 16px; border-radius:13px; background:#1a3a5c; color:#fff; font-weight:800; font-size:13px; text-decoration:none; }
+  .mt-info { text-align:center; padding:24px 12px; font-size:13px; color:#55506B; }
+  .mt-info button { margin-top:10px; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#1a3a5c; color:#fff; font:inherit; font-weight:800; cursor:pointer; }
+  .mt-tab { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:420px; }
+  .mt-tab button { min-height:44px; border:1px solid #D4D0E4; border-radius:14px; background:#fff; color:#1E1B2E; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+  .mt-tab button.on { background:#1a3a5c; border-color:#1a3a5c; color:#fff; }
+  .mt-hero em, .mt-item em { display:block; font-style:normal; font-size:12px; font-weight:700; }
+  .mt-live { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:99px; background:#DCFCE7; color:#166534; font-style:normal; font-size:11px; font-weight:800; }
+  @media (min-width:900px) { #mt-body { grid-template-columns:420px minmax(0,1fr); gap:28px; padding:24px 40px; align-items:start; } #mt-body .mt-info { grid-column:1/-1; } }
+
   /* ===== JADWAL TIM (Daily Update dari Google Sheet, via Supabase) ===== */
   #screen-jadwal-tim { background:#F3F1FC; }
   #screen-jadwal-tim .topbar.jt-top { background:linear-gradient(135deg,#2B1F7A 0%,#4A3AA7 55%,#7B5CFF 100%); border-radius:0 0 24px 24px; }
@@ -3598,6 +3625,15 @@
       <!-- Kandidat Unit (HM: unitnya; HR: semua unit) -->
       <div id="kdu-home" style="display:none;"></div>
 
+      <div class="rc-menu-card" id="mt-home-card" style="display:none;background:linear-gradient(135deg,#4338CA,#6D28D9);" onclick="mtOpen()">
+        <div class="rc-icon">📹</div>
+        <div class="rc-text">
+          <div class="rc-title">Google Meet</div>
+          <div class="rc-sub" id="mt-home-card-sub">Jadwal meeting &amp; interview</div>
+        </div>
+        <div class="rc-arrow">›</div>
+      </div>
+
       <div class="rc-menu-card" id="jv-home-card" style="display:none;background:linear-gradient(135deg,#c9973a,#a67a24);" onclick="jvOpen()">
         <div class="rc-icon">🧳</div>
         <div class="rc-text">
@@ -4003,6 +4039,18 @@
       </div>
       <button onclick="document.getElementById('fbm-hotel-modal').style.display='none';go('login')" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:var(--gray-100);font-family:inherit;font-size:14px;font-weight:600;color:var(--gray-600);cursor:pointer;">Batal</button>
     </div>
+  </div>
+
+  <!-- ===== MEETING ===== -->
+  <div class="screen tb lebar" id="screen-meeting">
+    <div class="topbar mt-top" style="padding:48px 16px 14px;">
+      <button class="topbar-back" onclick="mtGoBack()" style="color:white;background:rgba(255,255,255,0.15);" aria-label="Kembali">←</button>
+      <div class="topbar-title">
+        <h2 style="color:white;">Google Meet</h2>
+        <p style="color:rgba(255,255,255,0.8);">Jadwal meeting &amp; interview</p>
+      </div>
+    </div>
+    <div class="scroll-area"><div id="mt-body"></div></div>
   </div>
 
   <!-- ===== JADWAL VISIT CORP ===== -->
@@ -4957,7 +5005,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.09.29-04';
+  const APP_VERSION = '2026.12.10-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -8119,6 +8167,7 @@
       try { if (typeof kduMaybeShowHome === 'function') kduMaybeShowHome(); } catch(e) {}
 
       // Show/hide Jadwal Visit Corp menu card based on role
+      if (typeof mtMaybeShowHomeMenu === 'function') mtMaybeShowHomeMenu();
       if (typeof jvMaybeShowHomeMenu === 'function') jvMaybeShowHomeMenu();
       try { if (typeof jtMaybeShowHome === 'function') jtMaybeShowHome(); } catch(e) {}
       try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = PEEK_STAF.includes(currentRole) ? 'flex' : 'none'; /* juga tampil saat COO mengintip HR / Chief Eng */
@@ -29574,6 +29623,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const CK_IKON = {
     lap: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     skor: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    meeting: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/>',
     jadwal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
     defect: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     kand: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
@@ -29641,6 +29691,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
   function cooKartu(){
     const el = document.getElementById('ck-bento'); if (!el) return;
+    mtMuat();
     const esc = _arsEsc;
     const tg = document.getElementById('ck-tgl'); if (tg) tg.textContent = _arsTglLabel(_arsHariIni());
     const hl = document.getElementById('ck-halo'); if (hl) hl.textContent = _ckJam() + ', ' + (currentRole === 'CEO' ? 'CEO' : 'Pak Ian');
@@ -29665,6 +29716,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     el.innerHTML = [
       kartu('besar', 'ck-g1', 'lap', 'Laporan Harian', 'Hari ini · batas HOD 19.30 · HM, Corp &amp; FBM 20.00',
         ring + `<div class="ck-chips">${adaW ? `<span>${L.n}/${L.t} terkirim</span>` : '<span>⏳ Memuat data…</span>'}${L.belum ? `<span class="${L.lewat ? 'al' : ''}">${L.belum} belum</span>` : ''}${L.lib ? `<span>${L.lib} libur/kosong</span>` : ''}</div><div class="ck-unit">${unit}</div>`, "lhBukaUnit('semua')"),
+      kartu('lebar', 'ck-g12', 'meeting', 'Google Meet', esc(mtRingkas()), '', 'mtOpen()'),
       kartu('', 'ck-g2', 'skor', 'Live Score', esc(skorSub), num(skor == null ? '…' : skor, skor == null ? '' : 'rata-rata'), "cooBuka('skor')"),
       kartu('', 'ck-g3', 'jadwal', 'Jadwal Tim', esc(offSub), num(off, O && !O.gagal ? 'day off hari ini' : ''), 'jtOpen()'),
       kartu('', 'ck-g4', 'defect', 'Defect Tracker', D ? ((D.lama ? D.lama + ' lewat 3 hari' : '4 unit') + (window._cooDfk.pesan ? ' · ' + window._cooDfk.pesan + ' pesan' : '')) : '4 unit', num(D ? (D.open || 0) : dG ? '—' : '…', D ? 'open' : ''), 'dfkBuka()'),
@@ -35121,6 +35173,102 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       card.style.display = 'none';
     }
   }
+
+  // ======================================================
+  // GOOGLE MEET — jadwal meeting & interview Google Calendar COO lewat Apps Script Web App
+  // (tools/meeting/Kode.gs). Tampil untuk COO/CEO, HM & Corp; HOD tidak.
+  // Tiap jabatan membaca kalendernya sendiri; COO/CEO punya tab tambahan Interview Tim.
+  // ======================================================
+  const MT_API_URL = 'https://script.google.com/macros/s/AKfycbxo0dOnKF56_c0KWjh6uuj8bD18faaT8kNLNy8tzMRWbZ8LUKnTufW2oUBb64JcntO3/exec';
+  const MT_API_KEY = 'verse-meeting-2026';
+  const MT_CACHE = 'verse_meeting_v2:';   // cache per jabatan
+  let mtData = null, mtTim = null, mtSambung = true, mtPeran = '', mtTab = 'saya', mtWaktu = 0, mtGagal = false, mtJalan = null;
+
+  // Ganti jabatan di HP yang sama -> data jabatan lain tidak boleh ikut tampil
+  function mtSiap() {
+    if (mtPeran === currentRole) return;
+    mtPeran = currentRole; mtData = null; mtTim = null; mtSambung = true; mtTab = 'saya'; mtWaktu = 0; mtGagal = false; mtJalan = null;
+    try { const c = JSON.parse(localStorage.getItem(MT_CACHE + mtPeran) || 'null'); if (c) { mtData = c.meetings; mtTim = c.tim; mtSambung = c.tersambung; } } catch (e) {}
+  }
+  function mtBoleh() {
+    const r = String(currentRole || '');
+    return r === 'COO' || r === 'CEO' || /^HM\b/.test(r) || isCorporateTeamRole(r);
+  }
+  function mtAkanDatang(sumber) {
+    mtSiap();
+    const now = Date.now();
+    return ((sumber === 'tim' ? mtTim : mtData) || []).filter(m => Date.parse(m.selesai) > now && /^https:\/\/meet\.google\.com\//.test(m.link || ''))
+      .sort((a, b) => Date.parse(a.mulai) - Date.parse(b.mulai));
+  }
+  const mtLive = m => Date.parse(m.mulai) <= Date.now() && Date.parse(m.selesai) > Date.now();
+  function mtWib(iso) {
+    const d = new Date(Date.parse(iso) + 7 * 3600000);
+    const h = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getUTCDay()];
+    const b = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][d.getUTCMonth()];
+    return { hari: h, tgl: d.getUTCDate(), bulan: b, jam: String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0') };
+  }
+  function mtRingkas() {
+    const m = mtAkanDatang()[0];
+    if (!m) return 'Jadwal meeting & interview';
+    const w = mtWib(m.mulai);
+    return 'Berikutnya: ' + w.hari + ' ' + w.tgl + ' ' + w.bulan.slice(0, 3) + ' · ' + w.jam;
+  }
+  function mtMuat(paksa) {
+    mtSiap();
+    if (!mtBoleh()) return Promise.resolve();
+    if (mtJalan) return mtJalan;
+    if (!paksa && Date.now() - mtWaktu < 5 * 60000) return Promise.resolve();
+    const peran = mtPeran;
+    mtJalan = fetch(MT_API_URL + '?key=' + encodeURIComponent(MT_API_KEY) + '&peran=' + encodeURIComponent(peran))
+      .then(r => r.json())
+      .then(d => {
+        if (!d.success) throw new Error(d.error || 'gagal');
+        if (peran !== mtPeran) return;
+        mtData = d.meetings; mtTim = d.tim || null; mtSambung = d.tersambung; mtWaktu = Date.now(); mtGagal = false;
+        try { localStorage.setItem(MT_CACHE + peran, JSON.stringify(d)); } catch (e) {}
+      })
+      .catch(() => { if (peran === mtPeran) { mtGagal = true; mtWaktu = Date.now() - 4 * 60000; } })   // coba lagi otomatis setelah 1 menit
+      .then(() => {
+        if (peran !== mtPeran) return;
+        mtJalan = null;
+        const sub = document.getElementById('mt-home-card-sub'); if (sub) sub.textContent = mtRingkas();
+        if (document.getElementById('screen-meeting').classList.contains('active')) mtRender();
+        if (document.getElementById('screen-coo').classList.contains('active')) cooKartu();
+      });
+    return mtJalan;
+  }
+  function mtMaybeShowHomeMenu() {
+    const card = document.getElementById('mt-home-card'); if (!card) return;
+    const ok = mtBoleh();
+    card.style.display = ok ? 'flex' : 'none';
+    if (ok) { document.getElementById('mt-home-card-sub').textContent = mtRingkas(); mtMuat(); }
+  }
+  function mtRender() {
+    const el = document.getElementById('mt-body'); if (!el) return;
+    mtSiap();
+    const bos = currentRole === 'COO' || currentRole === 'CEO';
+    const tim = bos && mtTab === 'tim';
+    const tab = bos ? '<div class="mt-tab">' + [['saya','Jadwal Saya'],['tim','Interview Tim']].map(t => '<button type="button" class="' + (mtTab === t[0] ? 'on' : '') + '" onclick="mtTab=\'' + t[0] + '\';mtRender()">' + t[1] + '</button>').join('') + '</div>' : '';
+    const list = mtAkanDatang(tim ? 'tim' : 'saya');
+    const gagal = '<div class="mt-info">Jadwal belum bisa diperbarui. Cek koneksi internet.<br><button type="button" onclick="mtMuat(true)">Coba lagi</button></div>';
+    const oleh = m => m.oleh ? '<em>' + _arsEsc(m.oleh.join(', ')) + '</em>' : '';
+    const lencana = m => mtLive(m) ? '<i class="mt-live">Berlangsung (sesuai jadwal)</i>' : '';
+    if (!list.length) {
+      el.innerHTML = tab + (mtGagal ? gagal : '<div class="mt-info">' + (mtJalan ? 'Memuat jadwal...' : (!tim && !mtSambung) ? 'Kalender jabatan ini belum tersambung.' : tim ? 'Belum ada interview tim 3 minggu ke depan.' : 'Belum ada jadwal 3 minggu ke depan.') + '</div>');
+      return;
+    }
+    const m = list[0], w = mtWib(m.mulai);
+    el.innerHTML = tab + '<div class="mt-hero"><small>' + (mtLive(m) ? '● BERLANGSUNG (SESUAI JADWAL)' : 'BERIKUTNYA') + '</small><b>' + _arsEsc(m.judul) + '</b>'
+      + '<span>' + w.hari + ', ' + w.tgl + ' ' + w.bulan + ' · ' + w.jam + ' WIB</span>' + oleh(m)
+      + '<a href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">Join Google Meet</a></div>'
+      + '<div class="mt-list">' + (list.length > 1 ? '<h3>Jadwal berikutnya</h3>' : '') + list.slice(1).map(x => {
+        const t = mtWib(x.mulai);
+        return '<div class="mt-item"><div class="mt-tgl"><b>' + t.tgl + '</b>' + t.hari.slice(0, 3) + '</div><div class="mt-t">' + _arsEsc(x.judul) + '<span>' + t.jam + ' WIB</span>' + oleh(x) + lencana(x) + '</div>'
+          + '<a href="' + _arsEsc(x.link) + '" target="_blank" rel="noopener">Join</a></div>';
+      }).join('') + (mtGagal ? gagal : '') + '</div>';
+  }
+  function mtOpen() { if (!mtBoleh()) return; go('meeting'); mtMuat(true); mtRender(); }
+  function mtGoBack() { if (currentRole === 'COO' || currentRole === 'CEO') go('coo'); else goHome(); }
 
   // ======================================================
   // JADWAL VISIT CORP — terhubung ke Google Sheet via Apps Script Web App
