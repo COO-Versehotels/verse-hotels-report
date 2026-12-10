@@ -19,7 +19,7 @@ var KALENDER = {
   'Ops HR Manager': 'hrm.versehotels@gmail.com',
   'EHK Corporate': 'ehk.versehotels@gmail.com',
   'CRA Corporate': '',
-  'HR Officer': 'hrm.versehotels@gmail.com' // sementara sama dengan HRM
+  'HR Officer': 'hr.versehotels@gmail.com'
 };
 
 function jawab_(out) {
@@ -60,7 +60,7 @@ function penggunaRec_(sesi) {
   return u;
 }
 
-// Interview dari Recruitment selalu masuk kalender HRM (HR Officer memakai kalender yang sama)
+// Interview dari Recruitment: HR Officer -> kalender HR; HRM dan COO -> kalender HRM
 function recruitment_(p) {
   var u = penggunaRec_(p.sesi);
   if (!u) return { success: false, error: 'sesi' };
@@ -83,13 +83,13 @@ function doPost(e) {
     var pimpinan = asli === 'COO' || asli === 'CEO';
     if (!asli || (!pimpinan && peran !== asli)) return jawab_({ success: false, error: 'sesi' });
     if (p.aksi === 'buat') {
-      if (asli !== 'COO' && asli !== 'Ops HR Manager') return jawab_({ success: false, error: 'hanya akun COO dan HRM yang bisa membuat meeting' });
+      if (asli !== 'COO' && asli !== 'Ops HR Manager' && asli !== 'HR Officer') return jawab_({ success: false, error: 'hanya akun COO, HRM, dan HR Officer yang bisa membuat meeting' });
       return jawab_(buat_(p, asli));
     }
     if (!KALENDER.hasOwnProperty(peran)) throw new Error('jabatan tidak dikenal');
     var saya = ambil_(peran);
     var out = { success: true, tersambung: saya !== null, meetings: saya || [] };
-    if (peran === 'COO' || peran === 'Ops HR Manager') out.tim = interviewTim_();
+    if (peran === 'COO' || peran === 'Ops HR Manager' || peran === 'HR Officer') out.tim = interviewTim_();
     return jawab_(out);
   } catch (err) {
     return jawab_({ success: false, error: String(err.message || err) });
@@ -202,7 +202,6 @@ function ambil_(peran) {
 function interviewTim_() {
   var gabung = {};
   Object.keys(KALENDER).forEach(function (peran) {
-    if (peran === 'HR Officer') return; // HR Officer = kalender HRM, jangan tercatat dua kali
     (ambil_(peran) || []).forEach(function (m) {
       if (!/interview|wawancara/i.test(m.judul)) return;
       var k = m.link + '|' + Date.parse(m.mulai);
