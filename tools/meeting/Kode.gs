@@ -52,13 +52,13 @@ function doPost(e) {
     var pimpinan = asli === 'COO' || asli === 'CEO';
     if (!asli || (!pimpinan && peran !== asli)) return jawab_({ success: false, error: 'sesi' });
     if (p.aksi === 'buat') {
-      if (asli !== 'COO') return jawab_({ success: false, error: 'hanya akun COO yang bisa membuat meeting' });
-      return jawab_(buat_(p));
+      if (asli !== 'COO' && asli !== 'Ops HR Manager') return jawab_({ success: false, error: 'hanya akun COO dan HRM yang bisa membuat meeting' });
+      return jawab_(buat_(p, asli));
     }
     if (!KALENDER.hasOwnProperty(peran)) throw new Error('jabatan tidak dikenal');
     var saya = ambil_(peran);
     var out = { success: true, tersambung: saya !== null, meetings: saya || [] };
-    if (peran === 'COO') out.tim = interviewTim_();
+    if (peran === 'COO' || peran === 'Ops HR Manager') out.tim = interviewTim_();
     return jawab_(out);
   } catch (err) {
     return jawab_({ success: false, error: String(err.message || err) });
@@ -81,7 +81,9 @@ function baca_(id) {
   var list = (res.items || []).filter(function (ev) {
     return ev.status !== 'cancelled' && ev.hangoutLink && ev.start.dateTime && POLA.test(ev.summary || '');
   }).map(function (ev) {
-    return { judul: ev.summary, mulai: ev.start.dateTime, selesai: ev.end.dateTime, link: ev.hangoutLink,
+    var info = null;
+    try { info = JSON.parse(ev.extendedProperties.shared.va); } catch (e) {}
+    return { judul: ev.summary, mulai: ev.start.dateTime, selesai: ev.end.dateTime, link: ev.hangoutLink, info: info,
       tamu: (ev.attendees || []).map(function (a) { return [a.email, a.responseStatus === 'declined' ? 0 : 1]; }) };
   });
   cache.put('k:' + id, JSON.stringify(list), 60);
@@ -89,17 +91,30 @@ function baca_(id) {
 }
 
 // Jadwal seseorang = isi kalendernya + undangan untuk emailnya di kalender tim lain
-// Meeting dadakan dari Verse Apps: dibuat di kalender COO, tamu hanya akun jabatan yang terdaftar di KALENDER
-function buat_(p) {
+// Meeting dari Verse Apps: dibuat di kalender pembuatnya (COO / HRM), tamu hanya akun jabatan yang terdaftar di KALENDER
+function buat_(p, pembuat) {
+  var kalender = KALENDER[pembuat];
   var judul = String(p.judul || '').replace(/\s+/g, ' ').trim().slice(0, 100);
-  if (!judul) throw new Error('judul wajib diisi');
+  if (!judul && p.jenis !== 'interview') throw new Error('judul wajib diisi');
   if (!POLA.test(judul)) judul = 'Meeting ' + judul; // supaya tampil di menu Google Meet
+  var info = null, dipilih = p.tamu || [];
+  if (p.jenis === 'interview') {
+    var d = p.data || {};
+    var bersih = function (v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); };
+    info = { kandidat: bersih(d.kandidat, 60), posisi: bersih(d.posisi, 50), penempatan: bersih(d.penempatan, 30),
+      pewawancara: (d.pewawancara || []).filter(function (r, i, a) { return KALENDER.hasOwnProperty(r) && a.indexOf(r) === i; }),
+      lain: bersih(d.lain, 80), catatan: bersih(d.catatan, 150), dibuat: pembuat };
+    if (!info.kandidat || !info.posisi || !info.penempatan) throw new Error('nama kandidat, posisi, dan penempatan wajib diisi');
+    if (!info.pewawancara.length && !info.lain) throw new Error('pewawancara wajib dipilih');
+    judul = ('Interview - ' + info.kandidat + ' (' + info.posisi + ', ' + info.penempatan + ')').slice(0, 150);
+    dipilih = info.pewawancara; // yang diundang = para pewawancara
+  }
   var tamu = [];
-  (p.tamu || []).forEach(function (r) {
-    if (r === 'COO' || !KALENDER.hasOwnProperty(r) || !KALENDER[r]) return;
+  dipilih.forEach(function (r) {
+    if (!KALENDER.hasOwnProperty(r) || !KALENDER[r] || KALENDER[r] === kalender) return;
     if (tamu.indexOf(KALENDER[r]) < 0) tamu.push(KALENDER[r]);
   });
-  if (!tamu.length) throw new Error('pilih minimal satu tim');
+  if (!tamu.length && !info) throw new Error('pilih minimal satu tim'); // interview: pewawancara bisa pembuatnya sendiri
   if (!/^[A-Za-z0-9-]{8,64}$/.test(p.reqId || '')) throw new Error('permintaan tidak valid');
   var now = Date.now();
   var mulai = p.mulai ? Date.parse(p.mulai) : Math.floor(now / 60000) * 60000;
@@ -107,19 +122,26 @@ function buat_(p) {
   var kunci = LockService.getScriptLock();
   kunci.waitLock(20000);
   try {
-    var cache = CacheService.getScriptCache(), sudah = cache.get('b:' + p.reqId);
+    var cache = CacheService.getScriptCache(), sudah = cache.get('b:' + pembuat + p.reqId);
     if (sudah) return JSON.parse(sudah); // dikirim ulang -> jangan dibuat dua kali
     var iso = function (t) { return new Date(t).toISOString(); };
-    var ev = Calendar.Events.insert({
+    var isi = {
       summary: judul,
       start: { dateTime: iso(mulai), timeZone: 'Asia/Jakarta' },
       end: { dateTime: iso(mulai + 3600000), timeZone: 'Asia/Jakarta' },
       attendees: tamu.map(function (e) { return { email: e }; }),
       conferenceData: { createRequest: { requestId: p.reqId, conferenceSolutionKey: { type: 'hangoutsMeet' } } }
-    }, KALENDER.COO, { conferenceDataVersion: 1, sendUpdates: 'all' });
-    for (var i = 0; i < 4 && !ev.hangoutLink; i++) { Utilities.sleep(1000); ev = Calendar.Events.get(KALENDER.COO, ev.id); }
-    var out = { success: true, meeting: { judul: judul, mulai: iso(mulai), selesai: iso(mulai + 3600000), link: ev.hangoutLink || '' } };
-    cache.put('b:' + p.reqId, JSON.stringify(out), 600);
+    };
+    if (info) {
+      // Disimpan di jadwal itu sendiri (ikut terbaca di kalender para tamu)
+      isi.extendedProperties = { shared: { va: JSON.stringify(info) } };
+      isi.description = 'Kandidat: ' + info.kandidat + '\nPosisi: ' + info.posisi + '\nPenempatan: ' + info.penempatan
+        + '\nPewawancara: ' + info.pewawancara.concat(info.lain ? [info.lain] : []).join(', ') + (info.catatan ? '\nCatatan: ' + info.catatan : '');
+    }
+    var ev = Calendar.Events.insert(isi, kalender, { conferenceDataVersion: 1, sendUpdates: 'all' });
+    for (var i = 0; i < 4 && !ev.hangoutLink; i++) { Utilities.sleep(1000); ev = Calendar.Events.get(kalender, ev.id); }
+    var out = { success: true, meeting: { judul: judul, mulai: iso(mulai), selesai: iso(mulai + 3600000), link: ev.hangoutLink || '', info: info } };
+    cache.put('b:' + pembuat + p.reqId, JSON.stringify(out), 600);
     Object.keys(KALENDER).forEach(function (r) { if (KALENDER[r]) cache.remove('k:' + KALENDER[r]); });
     return out;
   } finally {
@@ -137,7 +159,7 @@ function ambil_(peran) {
     list.forEach(function (m) {
       var saya = m.tamu.filter(function (t) { return t[0] === email; })[0];
       if (saya ? !saya[1] : id !== email) return;
-      hasil[m.link + '|' + Date.parse(m.mulai)] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link };
+      hasil[m.link + '|' + Date.parse(m.mulai)] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info };
     });
   });
   var out = Object.keys(hasil).map(function (k) { return hasil[k]; });
@@ -148,11 +170,11 @@ function ambil_(peran) {
 function interviewTim_() {
   var gabung = {};
   Object.keys(KALENDER).forEach(function (peran) {
-    if (peran === 'COO' || peran === 'HR Officer') return; // HR Officer = kalender HRM, jangan tercatat dua kali
+    if (peran === 'HR Officer') return; // HR Officer = kalender HRM, jangan tercatat dua kali
     (ambil_(peran) || []).forEach(function (m) {
       if (!/interview|wawancara/i.test(m.judul)) return;
       var k = m.link + '|' + Date.parse(m.mulai);
-      if (!gabung[k]) gabung[k] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, oleh: [] };
+      if (!gabung[k]) gabung[k] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info, oleh: [] };
       gabung[k].oleh.push(peran);
     });
   });
