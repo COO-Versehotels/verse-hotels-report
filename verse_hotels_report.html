@@ -5695,6 +5695,7 @@
   function _videoHtml(u) { return `<video src="${u}" controls preload="metadata" playsinline style="width:180px;max-width:100%;height:120px;border-radius:8px;border:1px solid #e0e0e0;background:#000;display:block;"></video>`; }
   function thumbSrc_(u) {
     if (typeof u !== 'string') return u;
+    { const id = _drvPdfId(u); if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w300'; }
     if (/res\.cloudinary\.com\/[^/]+\/image\/upload\/.+\.pdf(\?|$)/i.test(u)) return u.replace('/image/upload/', '/image/upload/pg_1,w_300,c_limit/').replace(/\.pdf(\?|$)/i, '.jpg$1');
     return u;
   }
@@ -5716,11 +5717,22 @@
   // 2 Des 2026: lampiran PDF (Cloudinary) di viewer -> tampil sebagai gambar per halaman (sebelumnya layar hitam / blank)
   const _pvPdfRe = /res\.cloudinary\.com\/[^/]+\/image\/upload\/.+\.pdf(\?|$)/i;
   function _pvPdfHal(u, n) { return u.replace('/image/upload/', '/image/upload/pg_' + n + ',w_1600,c_limit/').replace(/\.pdf(\?|$)/i, '.jpg$1'); }
+  function _bukaPdfDrive(id, cap) {
+    closePhotoViewer();
+    const ov = document.createElement('div'); ov.id = 'photo-viewer';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,0.95);display:flex;flex-direction:column;';
+    ov.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 8px;color:#fff;font-size:13px;font-weight:700;"><span>' + (cap ? escapeHtml(cap) + ' · ' : '') + 'PDF</span><span style="display:flex;gap:8px;"><a href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener" style="height:40px;line-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,0.18);color:#fff;text-decoration:none;font-size:13px;">Buka</a><button id="pv-close" style="width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:20px;cursor:pointer;">✕</button></span></div>' +
+      '<iframe src="https://drive.google.com/file/d/' + id + '/preview" style="flex:1;border:0;background:#fff;width:100%;" allow="autoplay"></iframe>';
+    document.body.appendChild(ov);
+    ov.querySelector('#pv-close').onclick = closePhotoViewer;
+  }
   function openPhotoViewer(url, daftar, idx) {
+    { const id = _drvPdfId(url); if (id) { const it = Array.isArray(daftar) ? daftar.find(x => x && x.url === url) : null; return _bukaPdfDrive(id, it && it.cap); } }
     closePhotoViewer();
     _pvDaftar = (Array.isArray(daftar) && daftar.length) ? daftar : [{ url, cap: '' }];
     _pvIdx = Math.max(0, Math.min(_pvDaftar.length - 1, idx != null ? idx : _pvDaftar.findIndex(x => x.url === url)));
     const adaPdf = _pvDaftar.some(x => _pvPdfRe.test(x.url));
+    _pvDaftar = _pvDaftar.map(x => _drvPdfId(x.url) ? { url: 'https://drive.google.com/thumbnail?id=' + _drvPdfId(x.url) + '&sz=w1600', cap: (x.cap ? x.cap + ' · ' : '') + 'PDF hal. 1 (ketuk ✕ lalu buka PDF untuk semua halaman)' } : x);
     _pvDaftar = _pvDaftar.map(x => _pvPdfRe.test(x.url) ? { url: _pvPdfHal(x.url, 1), cap: (x.cap ? x.cap + ' · ' : '') + 'PDF hal. 1', pdf: x.url, hal: 1, capAsli: x.cap || '' } : x);
     const banyak = _pvDaftar.length > 1 || adaPdf;
     const ov = document.createElement('div');
@@ -10848,6 +10860,53 @@
     _fdCatat(false);
     return null;
   }
+  // 10 Des 2026: SEMUA dokumentasi (foto & PDF) → Google Drive kantor, disimpan 60 hari.
+  // Dipakai Tasklist, Cek Kamar, Temuan FO, Audit HM. Pengganti uploadCloudinaryAman (hasil sama: {secure_url}).
+  // TIDAK ada cadangan Cloudinary: gagal = tunggu sinyal & coba ulang; kalau tetap gagal, pemanggil mengulang nanti.
+  const _drvPdfRe = /\/f\/\d{4}-\d{2}-\d{2}\/([A-Za-z0-9_-]{20,80})\.pdf(\?|$)/;
+  function _drvPdfId(u) { const m = typeof u === 'string' && u.match(_drvPdfRe); return m ? m[1] : null; }
+  function _tglJkt() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+  async function uploadDriveAman(file, publicId, onStatus) {
+    const salah = (m) => { const e = new Error(m); e.permanen = true; return e; };
+    if (!file) throw salah('File kosong');
+    if (typeof file.arrayBuffer === 'function' && !file.__diSalin) {
+      try { const buf = await file.arrayBuffer(); const c = new File([buf], file.name || 'bukti', { type: file.type || '' }); c.__diSalin = true; file = c; }
+      catch (e) { throw salah('File tidak bisa dibaca dari HP. Simpan dulu file ke HP (folder Download), lalu pilih ulang.'); }
+      if (!file.size) throw salah('File kosong (0 KB). Pilih ulang file yang benar.');
+    }
+    const pdf = /pdf/i.test(file.type || '') || /\.pdf$/i.test(file.name || '');
+    if (pdf) { if (file.size > 19.5 * 1024 * 1024) throw salah('PDF terlalu besar (maks 20 MB)'); }
+    else {
+      if (!/^image\//i.test(file.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '')) throw salah('Hanya foto atau PDF');
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type || '') || file.size > 4.5 * 1024 * 1024) {
+        try { const k = await compressImage(new File([file], (file.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: file.type || 'image/jpeg' }), 900, 2000); if (k && k.size) file = k; } catch (e) {}
+      }
+    }
+    let b64; try { b64 = String(await _fileToDataUrl(file)).split(',')[1]; } catch (e) { throw salah('File tidak bisa dibaca'); }
+    if (!b64) throw salah('File kosong');
+    const pid = String(publicId || 'foto');
+    const tgl = /^\d{4}-\d{2}-\d{2}\//.test(pid) ? pid.slice(0, 10) : _tglJkt();
+    const nama = (/^\d{4}-\d{2}-\d{2}\//.test(pid) ? pid.slice(11) : pid).replace(/\//g, '__');
+    const JEDA = window.__uplJeda || [2000, 5000, 10000, 20000, 30000];
+    let galat = null;
+    for (let i = 0; i < 6; i++) {
+      if (navigator.onLine === false) { if (onStatus) onStatus('sinyal', i); await _tungguOnline(60000); }
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const t = ctrl ? setTimeout(() => ctrl.abort(), Math.max(60000, Math.round(file.size / 20000) * 1000)) : null;
+      try {
+        const r = await fetch(_FD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ k: _FD_KUNCI, tgl, nama, b64 }), signal: ctrl ? ctrl.signal : undefined });
+        const j = await r.json();
+        if (j && j.ok && /^[A-Za-z0-9_-]{20,80}$/.test(j.id || '')) return { secure_url: _FD_TAMPIL + tgl + '/' + j.id + (pdf ? '.pdf' : '.jpg') };
+        const m = (j && j.err) || ('HTTP ' + r.status);
+        if (/bukan file|terlalu besar|tidak valid|ditolak/.test(m)) throw salah(m === 'bukan file foto' ? 'Hanya foto atau PDF' : m);
+        galat = new Error(m);
+      } catch (e) { if (e && e.permanen) throw e; galat = e; }
+      finally { if (t) clearTimeout(t); }
+      if (i < 5) { if (onStatus) onStatus(navigator.onLine === false ? 'sinyal' : 'ulang', i + 1); await _tidur(JEDA[Math.min(i, JEDA.length - 1)]); }
+    }
+    throw galat || new Error('Upload gagal');
+  }
   // 10 Des 2026: VIDEO TASKLIST → Google Drive kantor ("Verse Video Tasklist/<tgl>/"), dikirim per potongan 4 MB
   // lewat Apps Script yang sama (resumable upload). Sinyal putus → lanjut dari potongan terakhir.
   // TIDAK ada cadangan ke Cloudinary (kuota): kalau gagal, video tetap di antrean HP dan dicoba lagi otomatis.
@@ -10957,7 +11016,7 @@
         else if (_vdBoleh(job)) throw new Error('Video belum terkirim');
         else {
           if (job.status !== 'proses') { job.status = 'proses'; _segarkanJob(job); }
-          const d = await uploadCloudinaryAman(job.blob, job.publicId, st_);
+          const d = await uploadDriveAman(job.blob, job.publicId, st_);   // 10 Des 2026: tidak lagi ke Cloudinary
           job.url = d.secure_url;
         }
         await antreanSimpan(job); // URL dicatat dulu: kalau simpan draf gagal, foto tidak diupload ulang
@@ -28423,7 +28482,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       try {
         if (_hmaContoh()) { bukti.push(URL.createObjectURL(f)); continue; }
         const kecil = await _hmaKompres(f);
-        const r = await uploadCloudinaryAman(kecil, tgl + '/Audit_HM/' + u.unit + '/' + key + '/' + Date.now());
+        const r = await uploadDriveAman(kecil, tgl + '/Audit_HM/' + u.unit + '/' + key + '/' + Date.now());
         if (r && r.secure_url) bukti.push(r.secure_url); else gagal++;
       } catch (e) { gagal++; }
     }
@@ -29306,7 +29365,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       for (let i = 0; i < files.length; i++) {
         st.textContent = `⏳ Upload bukti ${i + 1} / ${files.length}…`;
         let f = files[i]; try { f = await compressImage(f, 300, 1600); } catch(e) {}
-        const j = await uploadCloudinaryAman(f, 'temuan_fo/' + Date.now() + '_' + i, s => { st.textContent = s === 'sinyal' ? '📶 Menunggu sinyal…' : '🔁 Mengulang upload…'; });
+        const j = await uploadDriveAman(f, 'temuan_fo/' + Date.now() + '_' + i, s => { st.textContent = s === 'sinyal' ? '📶 Menunggu sinyal…' : '🔁 Mengulang upload…'; });
         urls.push(j.secure_url || j.url);
       }
       st.textContent = '⏳ Mengirim…';
@@ -33799,7 +33858,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const up = async (p, nama) => {
       if (!p.url) {
         if (!p.publicId) p.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/' + nama + '_' + Date.now();
-        const data = await uploadCloudinaryAman(p.file, p.publicId, st => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
+        const data = await uploadDriveAman(p.file, p.publicId, st => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
         p.url = data.secure_url;
       }
       return p.url;
@@ -33894,7 +33953,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           if (!p.url) {
             if (!p.publicId) p.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/verif_' + s.k + '_' + i + '_' + Date.now();
             btn.textContent = '⏳ Upload foto...';
-            p.url = (await uploadCloudinaryAman(p.file, p.publicId)).secure_url;
+            p.url = (await uploadDriveAman(p.file, p.publicId)).secure_url;
           }
           photos.push({ url: p.url, area: s.area, slot: s.k, label: s.l, temuan: true });
         }
@@ -34096,7 +34155,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             if (!p.publicId) p.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/rc_' + area + '_' + Date.now() + '_' + i;
             saveBtn.textContent = '⏳ Upload foto ' + area + '...';
             try {
-              const data = await uploadCloudinaryAman(p.file, p.publicId, (st) => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
+              const data = await uploadDriveAman(p.file, p.publicId, (st) => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
               p.url = data.secure_url;
             } catch (upErr) {
               throw new Error('Upload foto gagal (' + (upErr.message || 'koneksi') + '). Foto masih ada di form — ketuk Simpan lagi.');
@@ -34122,7 +34181,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
               if (!ph.publicId) ph.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/defect_' + Date.now() + '_' + pi;
               saveBtn.textContent = '⏳ Upload foto defect...';
               try {
-                const data = await uploadCloudinaryAman(ph.file, ph.publicId, (st) => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
+                const data = await uploadDriveAman(ph.file, ph.publicId, (st) => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
                 ph.url = data.secure_url;
               } catch (upErr) {
                 throw new Error('Upload foto defect gagal (' + (upErr.message || 'koneksi') + '). Foto masih ada di form — ketuk Simpan lagi.');
