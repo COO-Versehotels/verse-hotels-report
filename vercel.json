@@ -7,6 +7,10 @@
     {
       "source": "/f/:tgl(\\d{4}-\\d{2}-\\d{2})/:id([A-Za-z0-9_-]{20,80}).jpg",
       "destination": "https://lh3.googleusercontent.com/d/:id"
+    },
+    {
+      "source": "/v/:tgl(\\d{4}-\\d{2}-\\d{2})/:id([A-Za-z0-9_-]{20,80}).mp4",
+      "destination": "https://drive.usercontent.google.com/download?id=:id&export=download&confirm=t"
     }
   ],
   "headers": [
@@ -26,13 +30,19 @@
           "value": "*"
         }
       ]
-    }
-  ],
-  "redirects": [
+    },
     {
-      "source": "/v/:tgl(\\d{4}-\\d{2}-\\d{2})/:id([A-Za-z0-9_-]{20,80}).mp4",
-      "destination": "https://drive.usercontent.google.com/download?id=:id&export=download&confirm=t",
-      "permanent": false
+      "source": "/v/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, immutable"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
     }
   ]
 }
