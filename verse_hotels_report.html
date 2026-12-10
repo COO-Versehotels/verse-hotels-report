@@ -2107,7 +2107,11 @@
   .mt-form p { margin:0; font-size:14px; line-height:1.5; }
   .mt-lb { font-size:13px; font-weight:800; display:flex; justify-content:space-between; align-items:center; }
   .mt-lb button { border:0; background:none; color:#4338CA; font:inherit; font-weight:800; min-height:32px; cursor:pointer; }
-  .mt-form input[type=text], .mt-form input[type=datetime-local] { width:100%; box-sizing:border-box; min-height:46px; padding:0 12px; border:1px solid #CBD5E1; border-radius:12px; background:#fff; color:#1f1b2e; font:inherit; font-size:16px; }
+  .mt-form input[type=text] { width:100%; box-sizing:border-box; min-height:46px; padding:0 12px; border:1px solid #CBD5E1; border-radius:12px; background:#fff; color:#1f1b2e; font:inherit; font-size:16px; }
+  #mt-jadwal { display:flex; flex-direction:column; gap:8px; }
+  #mt-jadwal[hidden] { display:none; }
+  .mt-jam2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mt-jam2 label { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:700; color:#6B6680; }
   .mt-cek { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .mt-cek label { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 10px; border:1px solid #E2E8F0; border-radius:12px; font-size:13.5px; font-weight:700; }
   .mt-cek input { width:18px; height:18px; flex:none; margin:0; }
@@ -5052,7 +5056,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-08';
+  const APP_VERSION = '2026.12.10-09';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35380,6 +35384,16 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const MT_PEWAWANCARA = ['Ops HR Manager','HR Officer','COO','HM Verse Lite','HM Verse Luxe','HM Verse Cirebon','HM Oak Tree','Chief Engineering Corporate','EHK Corporate'];
   const MT_TEMPAT = ['Verse Lite','Verse Luxe','Verse Cirebon','Oak Tree','Corporate'];
   let mtKirimId = '', mtKirimIsi = '', mtMengirim = false;
+  // Tanggal & jam dipilih dari daftar (24 jam, WIB), tidak tergantung setelan browser
+  function mtPilihanTanggal() {
+    const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    return Array.from({ length: 30 }, (_, n) => {
+      const d = new Date(Date.now() + 7 * 3600000 + n * 86400000);
+      return '<option value="' + d.toISOString().slice(0, 10) + '">' + HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + '</option>';
+    }).join('');
+  }
+  const mtAngka = (batas, langkah) => Array.from({ length: batas / langkah }, (_, n) => String(n * langkah).padStart(2, '0')).map(x => '<option>' + x + '</option>').join('');
   function mtBuatTutup() { const o = document.getElementById('mt-form-ov'); if (o && !mtMengirim) o.remove(); }
   function mtBuatBuka() {
     if (!mtBolehBuat() || document.getElementById('mt-form-ov')) return;
@@ -35399,7 +35413,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         + teks('mt-catatan', 'Catatan (opsional)', 'Contoh: interview user ke-2', 150) + '</div>'
       + '<div class="mt-bagian" id="mt-b-umum" hidden><span class="mt-lb">Waktu</span><div class="mt-cek"><label><input type="radio" name="mt-kapan" value="kini" checked> Sekarang</label>'
         + '<label><input type="radio" name="mt-kapan" value="jadwal"> Pilih jam</label></div>'
-        + '<input type="datetime-local" id="mt-jam" style="display:none;" aria-label="Tanggal dan jam">'
+        + '<div id="mt-jadwal" hidden><label class="mt-lb" for="mt-tgl">Tanggal</label><select id="mt-tgl">' + mtPilihanTanggal() + '</select>'
+        + '<div class="mt-jam2"><label>Jam<select id="mt-jj">' + mtAngka(24, 1) + '</select></label><label>Menit<select id="mt-mm">' + mtAngka(60, 5) + '</select></label></div></div>'
         + '<p id="mt-pesan" role="alert"></p><button type="button" class="mt-utama" id="mt-kirim">Buat &amp; Undang</button></div>'
       + '<button type="button" class="mt-batal" onclick="mtBuatTutup()">Batal</button></div>';
     document.body.appendChild(o);
@@ -35408,7 +35423,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       o.querySelector('#mt-b-interview').hidden = r.value !== 'interview';
       o.querySelector('#mt-b-umum').hidden = false; o.querySelector('#mt-pesan').textContent = '';
     });
-    o.querySelectorAll('input[name="mt-kapan"]').forEach(r => r.onchange = () => { o.querySelector('#mt-jam').style.display = r.value === 'jadwal' ? 'block' : 'none'; });
+    // Pilihan awal = kelipatan 5 menit terdekat berikutnya (WIB)
+    const awal = new Date(Math.ceil((Date.now() + 60000) / 300000) * 300000 + 7 * 3600000).toISOString();
+    o.querySelector('#mt-tgl').value = awal.slice(0, 10); o.querySelector('#mt-jj').value = awal.slice(11, 13); o.querySelector('#mt-mm').value = awal.slice(14, 16);
+    o.querySelectorAll('input[name="mt-kapan"]').forEach(r => r.onchange = () => { o.querySelector('#mt-jadwal').hidden = r.value !== 'jadwal'; });
     o.querySelector('#mt-semua').onclick = () => o.querySelectorAll('input[name="mt-tamu"]').forEach(c => c.checked = true);
     o.querySelector('#mt-kirim').onclick = mtBuatKirim;
   }
@@ -35434,9 +35452,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (val('mt-wa') && !/^62\d{8,13}$/.test(wa)) return pesan('No. WA kandidat belum benar.');
     }
     const terjadwal = o.querySelector('input[name="mt-kapan"]:checked').value === 'jadwal';
-    const jam = o.querySelector('#mt-jam').value;
-    if (terjadwal && !jam) return pesan('Tanggal dan jam belum dipilih.');
-    const mulai = terjadwal ? new Date(jam + ':00+07:00').toISOString() : '';
+    const mulai = terjadwal ? new Date(val('mt-tgl') + 'T' + val('mt-jj') + ':' + val('mt-mm') + ':00+07:00').toISOString() : '';
+    if (terjadwal && Date.parse(mulai) < Date.now() - 5 * 60000) return pesan('Jam itu sudah lewat. Pilih jam berikutnya.');
     const isi = JSON.stringify([jenis, judul, tamu, data, mulai]);
     // Kirim ulang isi yang sama memakai nomor yang sama, supaya tidak tercipta dua jadwal
     if (isi !== mtKirimIsi) { mtKirimIsi = isi; mtKirimId = 'va-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }

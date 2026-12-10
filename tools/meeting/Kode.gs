@@ -79,7 +79,8 @@ function baca_(id) {
     });
   } catch (err) { return null; }
   var list = (res.items || []).filter(function (ev) {
-    return ev.status !== 'cancelled' && ev.hangoutLink && ev.start.dateTime && POLA.test(ev.summary || '');
+    var dariApp = ev.extendedProperties && ev.extendedProperties.shared && ev.extendedProperties.shared.vaApp;
+    return ev.status !== 'cancelled' && ev.hangoutLink && ev.start.dateTime && (dariApp || POLA.test(ev.summary || ''));
   }).map(function (ev) {
     var info = null;
     try { info = JSON.parse(ev.extendedProperties.shared.va); } catch (e) {}
@@ -96,7 +97,6 @@ function buat_(p, pembuat) {
   var kalender = KALENDER[pembuat];
   var judul = String(p.judul || '').replace(/\s+/g, ' ').trim().slice(0, 100);
   if (!judul && p.jenis !== 'interview') throw new Error('judul wajib diisi');
-  if (!POLA.test(judul)) judul = 'Meeting ' + judul; // supaya tampil di menu Google Meet
   var info = null, dipilih = p.tamu || [];
   if (p.jenis === 'interview') {
     var d = p.data || {};
@@ -130,11 +130,12 @@ function buat_(p, pembuat) {
       start: { dateTime: iso(mulai), timeZone: 'Asia/Jakarta' },
       end: { dateTime: iso(mulai + 3600000), timeZone: 'Asia/Jakarta' },
       attendees: tamu.map(function (e) { return { email: e }; }),
+      extendedProperties: { shared: { vaApp: '1' } }, // tanda dibuat dari app: tampil walau judulnya bebas
       conferenceData: { createRequest: { requestId: p.reqId, conferenceSolutionKey: { type: 'hangoutsMeet' } } }
     };
     if (info) {
       // Disimpan di jadwal itu sendiri (ikut terbaca di kalender para tamu)
-      isi.extendedProperties = { shared: { va: JSON.stringify(info) } };
+      isi.extendedProperties.shared.va = JSON.stringify(info);
       isi.description = 'Kandidat: ' + info.kandidat + '\nPosisi: ' + info.posisi + '\nPenempatan: ' + info.penempatan
         + '\nPewawancara: ' + info.pewawancara.concat(info.lain ? [info.lain] : []).join(', ') + (info.catatan ? '\nCatatan: ' + info.catatan : '');
     }
