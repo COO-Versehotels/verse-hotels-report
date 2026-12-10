@@ -5005,7 +5005,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-01';
+  const APP_VERSION = '2026.12.10-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35180,7 +35180,6 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Tiap jabatan membaca kalendernya sendiri; COO/CEO punya tab tambahan Interview Tim.
   // ======================================================
   const MT_API_URL = 'https://script.google.com/macros/s/AKfycbxo0dOnKF56_c0KWjh6uuj8bD18faaT8kNLNy8tzMRWbZ8LUKnTufW2oUBb64JcntO3/exec';
-  const MT_API_KEY = 'verse-meeting-2026';
   const MT_CACHE = 'verse_meeting_v2:';   // cache per jabatan
   let mtData = null, mtTim = null, mtSambung = true, mtPeran = '', mtTab = 'saya', mtWaktu = 0, mtGagal = false, mtJalan = null;
 
@@ -35219,8 +35218,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (mtJalan) return mtJalan;
     if (!paksa && Date.now() - mtWaktu < 5 * 60000) return Promise.resolve();
     const peran = mtPeran;
-    mtJalan = fetch(MT_API_URL + '?key=' + encodeURIComponent(MT_API_KEY) + '&peran=' + encodeURIComponent(peran))
-      .then(r => r.json())
+    // Jadwal hanya diberikan untuk sesi login yang sah. POST text/plain supaya kartu akses tidak masuk URL.
+    const kirim = () => fetch(MT_API_URL, { method: 'POST', body: JSON.stringify({ sesi: SESI_VA || '', peran: peran }) }).then(r => r.json());
+    mtJalan = (SESI_VA ? Promise.resolve() : _ambilSesiVA(window.fetch))
+      .then(kirim)
+      .then(d => (!d.success && d.error === 'sesi') ? _ambilSesiVA(window.fetch).then(kirim) : d)   // sesi jabatan lain/kedaluwarsa -> minta baru
       .then(d => {
         if (!d.success) throw new Error(d.error || 'gagal');
         if (peran !== mtPeran) return;

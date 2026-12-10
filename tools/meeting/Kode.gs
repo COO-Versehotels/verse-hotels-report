@@ -1,7 +1,9 @@
 // Verse Apps - menu Google Meet. Membaca kalender tiap akun (read-only).
 // Tiap akun membagikan kalendernya ke coo.versehotels@gmail.com ("Lihat semua detail acara").
 // Layanan: Google Calendar API (Calendar v3). Deploy: Web app, Execute as Me, Anyone.
-var KUNCI = 'verse-meeting-2026';
+// Akses: hanya untuk sesi login Verse Apps yang sah (dicek ke database lewat app_sesi_peran).
+var SUPA_URL = 'https://hgbqecsmhrzlavsjwlwq.supabase.co';
+var SUPA_KEY = 'sb_publishable_KeAmOu9ex8r1PDRI1MRMsQ_40uiEkbM'; // kunci publik, sama dengan di app
 var POLA = /meeting|weekend call|rapat|interview|wawancara/i;
 // nama jabatan di app -> Gmail kalender ('' = belum diketahui)
 var KALENDER = {
@@ -17,20 +19,46 @@ var KALENDER = {
   'HR Officer': 'hrm.versehotels@gmail.com' // sementara sama dengan HRM
 };
 
-function doGet(e) {
-  var out;
+function jawab_(out) {
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Jabatan pemilik sesi login; '' = sesi tidak sah
+function peranSesi_(sesi) {
+  if (!/^[A-Za-z0-9_-]{16,200}$/.test(sesi || '')) return '';
+  var cache = CacheService.getScriptCache();
+  var k = 's:' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sesi));
+  var simpan = cache.get(k);
+  if (simpan) return simpan;
+  var r = UrlFetchApp.fetch(SUPA_URL + '/rest/v1/rpc/app_sesi_peran', {
+    method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true,
+    headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'x-sesi': sesi }
+  });
+  if (r.getResponseCode() !== 200) throw new Error('database tidak terjangkau');
+  var peran = JSON.parse(r.getContentText()) || '';
+  if (peran) cache.put(k, peran, 300);
+  return peran;
+}
+
+function doGet() {
+  return jawab_({ success: false, error: 'perlu login lewat Verse Apps' });
+}
+
+function doPost(e) {
   try {
-    var p = (e && e.parameter) || {};
-    if (p.key !== KUNCI) throw new Error('akses ditolak');
+    var p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var asli = peranSesi_(p.sesi);
     var peran = p.peran === 'CEO' ? 'COO' : p.peran;
+    var pimpinan = asli === 'COO' || asli === 'CEO';
+    if (!asli || (!pimpinan && peran !== asli)) return jawab_({ success: false, error: 'sesi' });
     if (!KALENDER.hasOwnProperty(peran)) throw new Error('jabatan tidak dikenal');
     var saya = ambil_(peran);
-    out = { success: true, tersambung: saya !== null, meetings: saya || [] };
+    var out = { success: true, tersambung: saya !== null, meetings: saya || [] };
     if (peran === 'COO') out.tim = interviewTim_();
+    return jawab_(out);
   } catch (err) {
-    out = { success: false, error: String(err.message || err) };
+    return jawab_({ success: false, error: String(err.message || err) });
   }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // null = kalender belum dibagikan / belum diketahui
