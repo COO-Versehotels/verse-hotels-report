@@ -5235,6 +5235,8 @@
   document.addEventListener('click', async function (e) {
     const inp = e.target && e.target.closest ? e.target.closest('input[type="file"][capture]') : null;
     if (!inp || inp.disabled) return;
+    // 10 Des 2026: slot VIDEO (Breakfast) → biarkan perekam video bawaan HP. Plugin kamera native hanya bisa FOTO.
+    if (/video/i.test(inp.getAttribute('accept') || '') && !/image/i.test(inp.getAttribute('accept') || '')) return;
     const Cam = _kameraNative(); if (!Cam) return;            // browser biasa: tetap cara lama
     e.preventDefault(); e.stopPropagation();
     if (inp._kameraJalan) return; inp._kameraJalan = true;
