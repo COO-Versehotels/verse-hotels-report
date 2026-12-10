@@ -5005,7 +5005,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-03';
+  const APP_VERSION = '2026.12.10-04';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35199,7 +35199,13 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function mtAkanDatang(sumber) {
     mtSiap();
     const now = Date.now();
-    return ((sumber === 'tim' ? mtTim : mtData) || []).filter(m => Date.parse(m.selesai) > now && /^https:\/\/meet\.google\.com\//.test(m.link || ''))
+    let semua = (sumber === 'tim' ? mtTim : mtData) || [];
+    // COO/CEO: interview tim ikut tampil di jadwal sendiri (versi tim menang karena memuat nama pesertanya)
+    if (sumber !== 'tim' && (currentRole === 'COO' || currentRole === 'CEO') && mtTim && mtTim.length) {
+      const kunci = m => m.link + '|' + Date.parse(m.mulai), ada = new Set(mtTim.map(kunci));
+      semua = semua.filter(m => !ada.has(kunci(m))).concat(mtTim);
+    }
+    return semua.filter(m => Date.parse(m.selesai) > now && /^https:\/\/meet\.google\.com\//.test(m.link || ''))
       .sort((a, b) => Date.parse(a.mulai) - Date.parse(b.mulai));
   }
   const mtLive = m => Date.parse(m.mulai) <= Date.now() && Date.parse(m.selesai) > Date.now();
@@ -35210,10 +35216,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return { hari: h, tgl: d.getUTCDate(), bulan: b, jam: String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0') };
   }
   function mtRingkas() {
-    const m = mtAkanDatang()[0];
-    if (!m) return 'Jadwal meeting & interview';
-    const w = mtWib(m.mulai);
-    return 'Berikutnya: ' + w.hari + ' ' + w.tgl + ' ' + w.bulan.slice(0, 3) + ' · ' + w.jam;
+    const list = mtAkanDatang();
+    if (!list.length) return 'Jadwal meeting & interview';
+    const teks = m => { const w = mtWib(m.mulai); return w.hari + ' ' + w.tgl + ' ' + w.bulan.slice(0, 3) + ' · ' + w.jam; };
+    const iv = list.find(m => /interview|wawancara/i.test(m.judul || ''));
+    if (iv === list[0]) return 'Interview: ' + teks(iv);
+    return 'Berikutnya: ' + teks(list[0]) + (iv ? ' · Interview: ' + teks(iv) : '');
   }
   function mtMuat(paksa) {
     mtSiap();
