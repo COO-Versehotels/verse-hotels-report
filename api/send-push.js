@@ -170,6 +170,12 @@ export default async function handler(req, res) {
         if (/NOT_AUTHORIZED/.test(e.message)) return res.status(401).json({ success: false, error: 'NOT_AUTHORIZED' });
         throw e;
       }
+    } else if (reqBody.type === 'rc_verif') {
+      // 10 Des 2026: verifikasi Pengecekan Kamar (COO / CE Corp / HR) menemukan bagian terlewat -> HM unit (sekali per verifikasi)
+      const r = await supaRpc('push_rc_verif', { p_id: Number(reqBody.id) || 0 });
+      tokens = (r && r.tokens) || [];
+      title = (r && r.title) || '';
+      body = (r && r.body) || '';
     } else if (reqBody.type === 'temuan') {
       // 2 Des 2026: tindak lanjut temuan Laporan Transaksi FO (ajukan -> COO, putus -> HM + FO SPV), sekali per perubahan (push_pending)
       const r = await supaRpc('push_temuan', { p_kunci: String(reqBody.kunci || '') });

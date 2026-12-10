@@ -22,6 +22,20 @@
 .tf-kur{margin:4px 0 2px 18px;padding:0}.tf-kur li{margin:3px 0;font-weight:700}.tf-cek label{align-items:flex-start}.tf-lama{position:relative;display:inline-block}.tf-lama input{position:absolute;top:4px;left:4px;width:18px;height:18px}
 #peek-picker .pk-prog{margin-top:6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-direction:column;gap:4px}#peek-picker .pk-bar{display:block;height:6px;border-radius:9px;background:#e2e8f0;overflow:hidden}#peek-picker .pk-bar i{display:block;height:100%;border-radius:9px}
 .area-sec{margin:4px 0 10px;padding:10px 10px 2px;border:1px solid #ede9fe;border-radius:12px;background:#faf8ff}.area-sec-h{font-weight:800;font-size:12px;color:#6d28d9;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}.area-sec .task-upload-area{margin-bottom:10px}
+.rc2-g{font:800 11px/1 inherit;letter-spacing:.6px;color:#0f766e;margin:12px 2px 6px;text-transform:uppercase}
+.rc2-sl{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:8px}.rc2-sl.ok{border-color:#86efac}.rc2-sl.no{border-color:#fca5a5;background:#fffafa}.rc2-sl.mati{opacity:.6}
+.rc2-nm{font-weight:800;font-size:13px;color:#0f172a}.rc2-sub{font-size:11px;color:#64748b;margin:1px 0 6px}
+.rc2-btn{display:flex;gap:6px;margin-top:6px}.rc2-btn span{flex:1;text-align:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 6px;font-size:12px;font-weight:800;color:#475569;cursor:pointer;background:#fff}
+.rc2-ok.on{background:#dcfce7 !important;border-color:#22c55e !important;color:#15803d !important}.rc2-no.on{background:#fee2e2 !important;border-color:#ef4444 !important;color:#b91c1c !important}.rc2-tk.on{background:#f59e0b !important;border-color:#f59e0b !important;color:#fff !important}.rc2-tk.b.on{background:#dc2626 !important;border-color:#dc2626 !important}
+.rc2-temuan{margin-top:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px}
+.rc2-cek{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#334155;margin:2px 0 6px}
+.rc2-hasil{background:#fff7ed;border:1.5px solid #fb923c;border-radius:12px;padding:10px;font-size:12px;font-weight:700;color:#9a3412;margin:6px 0 10px}
+.rc2-hist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rc2-hist span{font-size:10.5px;font-weight:700;background:#f0fdf4;color:#166534;border-radius:6px;padding:2px 6px}.rc2-hist span.bad{background:#fee2e2;color:#991b1b}
+.rc-room-cell.rc-terlewat{border-color:#a855f7 !important;background:#f3e8ff !important}
+#rc-ver-modal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#rc-ver-modal.show{display:flex}
+#rc-ver-modal .rc-modal-content{max-height:92vh;overflow-y:auto}
+:is(.tb,.tbo) .rc2-sl{background:#1c2438;border-color:#2a3145}:is(.tb,.tbo) .rc2-nm{color:#fff}:is(.tb,.tbo) .rc2-btn span{background:#141a2a;color:#cbd5e1;border-color:#334155}
+:is(.tb,.tbo) .rc2-temuan{background:#2a1212;border-color:#7f1d1d}:is(.tb,.tbo) .rc2-cek{color:#cbd5e1}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -4538,7 +4552,8 @@
         <div id="rc-coo-section-body">
           <div style="text-align:center;padding:14px;color:#9ca3af;font-size:12px;">Memuat...</div>
         </div>
-        <button class="rc-btn-primary" onclick="rcOpenMonthlyReport()" style="margin-top:12px;background:#1a3a5c;">📤 Buat & Kirim Laporan Bulan Lalu</button>
+        <button class="rc-btn-primary" onclick="rcEnter()" style="margin-top:12px;background:#1d4ed8;">🔎 Buka Grid Kamar & Verifikasi Cek HM</button>
+        <button class="rc-btn-primary" onclick="rcOpenMonthlyReport()" style="margin-top:8px;background:#1a3a5c;">📤 Buat & Kirim Laporan Bulan Lalu</button>
       </div>
         </div>
       </div>
@@ -4798,7 +4813,8 @@
       <div id="rc-history-list">
         <!-- diisi JS -->
       </div>
-      <button class="rc-btn-primary" onclick="rcOpenForm()">+ Buat Check Baru</button>
+      <button class="rc-btn-primary" id="rc-ver-btn" onclick="rcVerOpen()" style="display:none;background:#1d4ed8;">🔎 Verifikasi Cek HM</button>
+      <button class="rc-btn-primary" id="rc-baru-btn" onclick="rcOpenForm()">+ Buat Check Baru</button>
       <button class="rc-btn-ghost" onclick="rcCloseModal()">Tutup</button>
     </div>
   </div>
@@ -4828,7 +4844,7 @@
         </div>
       </div>
 
-      <div class="rc-field">
+      <div class="rc-field" id="rc-old-clean">
         <label class="rc-label">Cleanliness *</label>
         <div class="rc-seg" id="rc-form-clean">
           <div class="rc-seg-opt s-baik" data-v="Baik" onclick="rcPickClean(this)">✅ Baik</div>
@@ -4837,7 +4853,9 @@
         </div>
       </div>
 
-      <div class="rc-field">
+      <div class="rc-field" id="rc-v2-wrap" style="display:none;"></div>
+
+      <div class="rc-field" id="rc-old-foto">
         <label class="rc-label">Foto Area Kamar * <span style="font-weight:400;color:#6b7280;font-size:11px;">(min. 1 foto per area)</span></label>
         <div style="margin-bottom:10px;">
           <div style="font-size:12px;color:#1a3a5c;font-weight:600;margin-bottom:4px;">🚪 Entrance Room</div>
@@ -32980,6 +32998,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (currentRole === 'EHK Corporate') return true;
     if (currentRole === 'Chief Engineering Corporate') return true;
     if (currentRole.startsWith('Housekeeping Supervisor ')) return true;
+    if (currentRole === 'COO' || currentRole === 'Ops HR Manager' || currentRole === 'HR Officer') return true;   // 10 Des 2026: verifikasi
     return false;
   }
 
@@ -32990,6 +33009,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (currentRole === 'EHK Corporate') return 'EHK';
     if (currentRole === 'Chief Engineering Corporate') return 'CE';
     if (currentRole.startsWith('Housekeeping Supervisor ')) return 'HK';
+    if (currentRole === 'COO') return 'COO';
+    if (currentRole === 'Ops HR Manager' || currentRole === 'HR Officer') return 'HR';
     return null;
   }
   function rcHotelUnit() { return rcUserRoleType === 'HK' ? currentRole.replace('Housekeeping Supervisor ', '') : RC_HM_HOTEL_MAP[currentRole]; }
@@ -33011,7 +33032,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       ? `${currentRole} · Tanggung jawab kamar`
       : rcUserRoleType === 'HK'
       ? `HK SPV · ${currentRole.replace('Housekeeping Supervisor ', '')} · Cek harian`
-      : `${currentRole} · Unit Visit`;
+      : (rcUserRoleType === 'COO' || rcUserRoleType === 'HR')
+      ? `${getDisplayRole ? getDisplayRole(currentRole) : currentRole} · Verifikasi cek kamar HM`
+      : `${currentRole} · Unit Visit & verifikasi cek HM`;
     document.getElementById('rc-subtitle').textContent = subtitle;
 
     // Show hotel tabs only for Corporate roles
@@ -33048,6 +33071,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
 
   function rcBack() {
+    if (rcUserRoleType === 'COO') { go('coo'); try { cooBuka('kamar'); } catch (e) {} return; }
     go('home');
   }
 
@@ -33241,6 +33265,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           if (sla && elapsed !== null && elapsed > sla) isOverdue = true;
         }
         let cls = 'rc-room-cell';
+        if (needsFollowup && latest.detail && latest.detail.verif_of) cls += ' rc-terlewat';
         if (isOverdue) cls += ' needs-followup overdue';
         else if (needsFollowup) cls += ' needs-followup';
         else if (cnt >= 2) cls += ' multi';
@@ -33298,7 +33323,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const bg = isOverdue ? '#fecaca' : (isBuruk ? '#fee2e2' : '#ffedd5');
         const border = isOverdue ? '#dc2626' : (isBuruk ? '#fca5a5' : '#fdba74');
         const isRecurring = (recurCountMap[rn] || 0) >= 3;
-        const note = c.followup_notes ? escHtml2(c.followup_notes) : '<i style="color:#9ca3af;">(catatan follow up tidak diisi)</i>';
+        const note = (c.detail && c.detail.verif_of ? '<b style="color:#7e22ce">🟪 Terlewat HM (ditemukan ' + escHtml2(c.checker_name || c.user_role) + ')</b> ' : '') + (c.followup_notes ? escHtml2(c.followup_notes) : '<i style="color:#9ca3af;">(catatan follow up tidak diisi)</i>');
         const assetNote = c.asset_notes ? '<div style="margin-top:3px;font-size:11px;color:#78350f;">📦 Asset: ' + escHtml2(c.asset_notes) + '</div>' : '';
         const slaLine = '<div style="margin-top:3px;font-size:10px;font-weight:700;color:' + color + ';">' + (isOverdue ? '⏰ TERLAMBAT — sudah ' : '🕐 Sudah ') + rcFmtHours(elapsed) + ' belum di-follow up' + (isOverdue ? '!' : '') + '</div>';
         const recurLine = isRecurring ? '<div style="margin-top:2px;font-size:10px;font-weight:700;color:#7c3aed;">🔁 Recurring — sudah ' + recurCountMap[rn] + 'x bermasalah bulan ini</div>' : '';
@@ -33359,7 +33384,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const detailText = Object.entries(byUser)
       .map(([n, c]) => n + ' ' + c)
       .join(' · ') || 'Belum ada cek';
-    document.getElementById('rc-progress-detail').textContent = detailText;
+    const ak = rcRingkasAkurasi(rcChecks, total);
+    document.getElementById('rc-progress-detail').textContent = detailText + ' · Beres ' + ak.beres + '/' + total + ' · 🎯 Akurasi cek HM ' + (ak.akurasi == null ? '— (belum diverifikasi)' : ak.akurasi + '% (' + ak.ver + ' diverifikasi, ' + ak.terlewat + ' terlewat)');
 
     rcRenderEHKDailyTarget();
     rcRenderHMDailyTarget();
@@ -33473,10 +33499,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         let photosHtml = '';
         if (c.cleanliness_photos && c.cleanliness_photos.length > 0) {
           // Group photos by area (support both legacy string[] and new {url,area}[])
-          const byArea = { entrance: [], bedroom: [], bathroom: [], lainnya: [] };
+          const byArea = { entrance: [], bedroom: [], bathroom: [], temuan: [], lainnya: [] };
           c.cleanliness_photos.forEach(p => {
             if (typeof p === 'string') {
               byArea.lainnya.push(p); // legacy format
+            } else if (p && p.url && p.temuan) {
+              byArea.temuan.push(p.url);
             } else if (p && p.url) {
               const a = p.area || 'lainnya';
               if (byArea[a]) byArea[a].push(p.url);
@@ -33487,6 +33515,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             { key: 'entrance', label: '🚪 Entrance' },
             { key: 'bedroom', label: '🛏️ Bedroom' },
             { key: 'bathroom', label: '🚿 Bathroom' },
+            { key: 'temuan', label: '🔎 Foto Temuan' },
             { key: 'lainnya', label: '📷 Foto' }
           ];
           let parts = [];
@@ -33520,18 +33549,41 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const statusBadge = c.room_status
           ? '<span style="background:' + sc.bg + ';color:' + sc.fg + ';padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">' + c.room_status + '</span>'
           : '';
+        // 10 Des 2026: hasil per bagian (cek HM v2 / verifikasi)
+        let bagianHtml = '';
+        if (c.detail && c.detail.slot) {
+          const ver = !!c.detail.verif_of;
+          const tl = Object.values(c.detail.slot).filter(x => x && (x.st === 'no' || x.st === 'terlewat'));
+          bagianHtml = (ver ? '<div style="margin-top:6px;font-size:12px;font-weight:800;color:' + (tl.length ? '#7e22ce' : '#15803d') + ';">🔎 Verifikasi cek HM ' + _rcEsc(c.detail.verif_hm || '') + ' (' + new Date(c.detail.verif_tgl).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + '): ' + (tl.length ? tl.length + ' bagian TERLEWAT' : 'semua sesuai') + '</div>' : '') +
+            '<div class="rc2-hist">' + Object.values(c.detail.slot).map(x => {
+              const bad = x.st === 'no' || x.st === 'terlewat';
+              return '<span class="' + (bad ? 'bad' : '') + '">' + (bad ? '✗ ' : '✓ ') + _rcEsc(x.label) + (bad && x.note ? ' — ' + _rcEsc(x.note) : '') + '</span>';
+            }).join('') + (c.detail.v === 2 && !ver && c.detail.bathtub === false ? '<span style="opacity:.7">— tanpa bathtub</span>' : '') + '</div>';
+        }
+        let verTag = '';
+        if (!(c.detail && c.detail.verif_of)) {
+          const vv = rcChecks.find(x => x.detail && x.detail.verif_of === c.id);
+          if (vv) { const tlv = Object.values(vv.detail.slot || {}).some(x => x && x.st === 'terlewat'); verTag = ' <span style="background:' + (tlv ? '#f3e8ff;color:#7e22ce' : '#dcfce7;color:#15803d') + ';padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800;">' + (tlv ? '🟪 TERLEWAT' : '🔎 Terverifikasi') + '</span>'; }
+        }
         return '<div class="rc-history-item">' +
-          '<div class="rc-history-meta"><span><b>' + name + '</b> ' + roleTag + '</span><span>' + dStr + '</span></div>' +
+          '<div class="rc-history-meta"><span><b>' + name + '</b> ' + roleTag + verTag + '</span><span>' + dStr + '</span></div>' +
           (statusBadge ? '<div style="margin-top:4px;">📍 Status: ' + statusBadge + '</div>' : '') +
           '<div class="rc-history-clean ' + cleanCls + '">' + cleanIcon + ' Cleanliness: <b>' + (c.cleanliness || '-') + '</b></div>' +
           (c.asset_notes ? '<div class="rc-history-notes">📦 Asset: ' + escapeHtml(c.asset_notes) + '</div>' : '') +
           (c.followup_notes ? '<div class="rc-history-notes">📌 Follow Up: ' + escapeHtml(c.followup_notes) + '</div>' : '') +
+          bagianHtml +
           defectsHtml +
           photosHtml +
         '</div>';
       }).join('');
     }
 
+    try {
+      const vb = document.getElementById('rc-ver-btn'), nb = document.getElementById('rc-baru-btn');
+      const tgt = rcIsVerifier() ? rcVerTarget(roomNo) : null;
+      if (vb) { vb.style.display = tgt ? '' : 'none'; if (tgt) vb.textContent = '🔎 Verifikasi Cek HM (' + new Date(tgt.checked_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ')'; }
+      if (nb) nb.style.display = (rcUserRoleType === 'COO' || rcUserRoleType === 'HR') ? 'none' : '';
+    } catch (e) {}
     document.getElementById('rc-modal').classList.add('show');
   }
 
@@ -33557,12 +33609,19 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     rcFormDefects = [];
     rcRenderFormPhotos();
     rcRenderFormDefects();
+    const pakaiV2 = rcUserRoleType === 'HM';
+    document.getElementById('rc-old-clean').style.display = pakaiV2 ? 'none' : '';
+    document.getElementById('rc-old-foto').style.display = pakaiV2 ? 'none' : '';
+    document.getElementById('rc-v2-wrap').style.display = pakaiV2 ? '' : 'none';
+    if (pakaiV2) rcV2Mulai(); else rcV2 = null;
+    if (followupLabel && pakaiV2) followupLabel.textContent = 'Catatan Tambahan (opsional)';
     document.getElementById('rc-form-modal').classList.add('show');
     blockCameraOnlyInputsOnDesktop();
   }
 
   function rcCloseForm() {
     document.getElementById('rc-form-modal').classList.remove('show');
+    rcV2 = null;
     rcFormPhotos = { entrance: [], bedroom: [], bathroom: [] };
     rcFormDefects = [];
   }
@@ -33633,6 +33692,237 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       ).join('') + addBtn;
     });
     blockCameraOnlyInputsOnDesktop();
+  }
+
+  // =====================================================================
+  // 10 Des 2026: PENGECEKAN KAMAR HM v2 — 10 foto wajib (per bagian) + OK / Masalah per bagian,
+  // foto temuan close-up wajib kalau Masalah; hasil Baik/Sedang/Buruk otomatis.
+  // VERIFIKASI oleh COO / Chief Engineering Corp / HR: cek HM "Baik" ≤ 7 hari bisa diverifikasi per bagian;
+  // bagian yang ternyata bermasalah = TERLEWAT → kamar kembali perlu follow up + notifikasi ke HM.
+  // Data lama (sebelum 10 Des) tetap tersimpan & tampil seperti biasa.
+  // =====================================================================
+  const RC_SLOT2 = [
+    { k:'sign', l:'Room Number Sign', sub:'Nomor kamar terbaca jelas', area:'entrance', g:'🔢 Depan & Entrance' },
+    { k:'entrance', l:'Entrance Room', sub:'Pintu, lantai & lampu entrance', area:'entrance' },
+    { k:'toilet', l:'Toilet Bowl', sub:'Foto dari atas, sampai lubang pembuangan terlihat', area:'bathroom', g:'🛁 Bathroom' },
+    { k:'wastafel', l:'Wastafel', sub:'Wastafel, kran & cermin', area:'bathroom' },
+    { k:'shower', l:'Shower Room', sub:'Shower, kran, lantai & nat', area:'bathroom' },
+    { k:'bathtub', l:'Bathtub / Jacuzzi', sub:'Kran & sudut', area:'bathroom', opsi:true },
+    { k:'ranjang', l:'Ranjang', sub:'Linen, bantal & bed runner', area:'bedroom', g:'🛏️ Bedroom' },
+    { k:'ac', l:'AC Indoor', sub:'Unit, sensor & remote', area:'bedroom' },
+    { k:'telepon', l:'Telepon', sub:'Pesawat & kabel rapi', area:'bedroom' },
+    { k:'tv', l:'Televisi', sub:'TV & kabel rapi (tidak terlihat)', area:'bedroom' }
+  ];
+  const RC_VERIFIER = ['COO', 'HR', 'CE'];
+  let rcV2 = null;
+  const _rcEsc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  function rcV2Aktif() { return rcV2 && rcV2.on; }
+  function rcV2Slots(tanpaBathtub) { return RC_SLOT2.filter(s => !(s.opsi && tanpaBathtub)); }
+  function rcV2Mulai() {
+    // Bathtub: ingat jawaban cek v2 terakhir kamar ini
+    const lalu = rcChecks.find(c => c.room_no === rcCurrentRoom && c.detail && c.detail.v === 2 && !c.detail.verif_of);
+    const slot = {};
+    RC_SLOT2.forEach(s => { slot[s.k] = { foto: [], st: null, note: '', temuan: [] }; });
+    rcV2 = { on: true, slot, tanpaBathtub: lalu ? lalu.detail.bathtub === false : false, tingkat: null };
+    rcV2Render();
+  }
+  function _rcThumbs(list, k, jenis) {
+    return list.map((p, i) => '<div class="rc-photo-thumb"><img src="' + p.dataUrl + '"><button class="rc-photo-del" onclick="rcV2Hapus(\'' + k + '\',\'' + jenis + '\',' + i + ')">×</button></div>').join('') +
+      '<label class="rc-photo-add"><span>+</span>' + (jenis === 'temuan' ? 'Temuan' : 'Foto') + '<input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="rcV2Foto(event,\'' + k + '\',\'' + jenis + '\')"></label>';
+  }
+  function rcV2Render() {
+    const w = document.getElementById('rc-v2-wrap'); if (!w || !rcV2) return;
+    let h = '<label class="rc-label">Foto & Pengecekan per Bagian * <span style="font-weight:400;color:#6b7280;font-size:11px;">(foto wajib setiap bagian, langsung dari kamera)</span></label>';
+    RC_SLOT2.forEach(s => {
+      const d = rcV2.slot[s.k];
+      if (s.g) h += '<div class="rc2-g">' + s.g + '</div>';
+      const mati = s.opsi && rcV2.tanpaBathtub;
+      h += '<div class="rc2-sl' + (d.st === 'no' ? ' no' : d.st === 'ok' ? ' ok' : '') + (mati ? ' mati' : '') + '" data-k="' + s.k + '">' +
+        '<div class="rc2-nm">' + s.l + '</div><div class="rc2-sub">' + s.sub + '</div>';
+      if (s.opsi) h += '<label class="rc2-cek"><input type="checkbox" ' + (rcV2.tanpaBathtub ? 'checked' : '') + ' onchange="rcV2Bathtub(this.checked)"> Kamar ini tidak ada bathtub / jacuzzi</label>';
+      if (!mati) {
+        h += '<div class="rc-photo-grid">' + _rcThumbs(d.foto, s.k, 'foto') + '</div>' +
+          '<div class="rc2-btn"><span class="rc2-ok' + (d.st === 'ok' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'ok\')">✓ OK</span><span class="rc2-no' + (d.st === 'no' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'no\')">✗ Masalah</span></div>';
+        if (d.st === 'no') h += '<div class="rc2-temuan"><textarea class="rc-textarea" rows="2" placeholder="Catatan temuan (wajib)..." oninput="rcV2.slot[\'' + s.k + '\'].note=this.value">' + _rcEsc(d.note) + '</textarea>' +
+          '<div style="font-size:11px;font-weight:700;color:#991b1b;margin:6px 0 4px;">📷 Foto temuan close-up (wajib)</div><div class="rc-photo-grid">' + _rcThumbs(d.temuan, s.k, 'temuan') + '</div></div>';
+      }
+      h += '</div>';
+    });
+    const masalah = rcV2Slots(rcV2.tanpaBathtub).filter(s => rcV2.slot[s.k].st === 'no');
+    if (masalah.length) {
+      h += '<div class="rc2-hasil">' + masalah.length + ' bagian bermasalah → kamar <b>Perlu Follow Up</b>. Pilih tingkat:' +
+        '<div class="rc2-btn" style="margin-top:6px"><span class="rc2-tk' + (rcV2.tingkat === 'Sedang' ? ' on' : '') + '" onclick="rcV2.tingkat=\'Sedang\';rcV2Render()">⚠️ Sedang · 72 jam</span><span class="rc2-tk b' + (rcV2.tingkat === 'Buruk' ? ' on' : '') + '" onclick="rcV2.tingkat=\'Buruk\';rcV2Render()">❌ Buruk · 24 jam</span></div></div>';
+    }
+    w.innerHTML = h;
+    try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
+  }
+  function rcV2St(k, st) { if (!rcV2) return; rcV2.slot[k].st = st; rcV2Render(); }
+  function rcV2Bathtub(v) { if (!rcV2) return; rcV2.tanpaBathtub = !!v; rcV2Render(); }
+  function rcV2Hapus(k, jenis, i) { if (!rcV2) return; rcV2.slot[k][jenis].splice(i, 1); rcV2Render(); }
+  async function rcV2Foto(event, k, jenis) {
+    const files = Array.from(event.target.files || []); event.target.value = '';
+    for (const f of files) {
+      if (!(f.type || '').startsWith('image/')) continue;
+      try {
+        const waktu = Date.now();
+        const compressed = await prosesFotoUpload(f, 200, 1280, waktu);
+        setTimeout(() => { stampImageTimestamp(f, waktu).then(st => { if (st !== f) triggerAutoDownload(st); }).catch(() => {}); }, 1200);
+        const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(compressed); });
+        (jenis === 'temuan' ? rcV2.slot[k].temuan : rcV2.slot[k].foto).push({ file: compressed, dataUrl });
+      } catch (e) { console.error('rcV2Foto', e); }
+    }
+    rcV2Render();
+  }
+  // Validasi; hasil {ok, pesan, cleanliness, followup}
+  function rcV2Cek() {
+    const slots = rcV2Slots(rcV2.tanpaBathtub), kurang = [];
+    for (const s of slots) {
+      const d = rcV2.slot[s.k];
+      if (!d.foto.length) kurang.push('foto ' + s.l);
+      else if (!d.st) kurang.push('OK/Masalah ' + s.l);
+      else if (d.st === 'no' && !d.note.trim()) kurang.push('catatan temuan ' + s.l);
+      else if (d.st === 'no' && !d.temuan.length) kurang.push('foto temuan ' + s.l);
+    }
+    if (kurang.length) return { ok: false, pesan: '⚠️ Belum lengkap: ' + kurang.slice(0, 3).join(', ') + (kurang.length > 3 ? ' (+' + (kurang.length - 3) + ' lagi)' : '') };
+    const masalah = slots.filter(s => rcV2.slot[s.k].st === 'no');
+    if (masalah.length && !rcV2.tingkat) return { ok: false, pesan: '⚠️ Pilih tingkat: Sedang atau Buruk' };
+    return { ok: true, cleanliness: masalah.length ? rcV2.tingkat : 'Baik',
+      followup: masalah.map(s => s.l + ': ' + rcV2.slot[s.k].note.trim()).join(' · ') };
+  }
+  function rcV2Detail() {
+    const slot = {};
+    rcV2Slots(rcV2.tanpaBathtub).forEach(s => { const d = rcV2.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'no' ? d.note.trim() : '' }; });
+    return { v: 2, bathtub: !rcV2.tanpaBathtub, slot };
+  }
+  async function rcV2Upload(saveBtn) {
+    const out = [];
+    const up = async (p, nama) => {
+      if (!p.url) {
+        if (!p.publicId) p.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/' + nama + '_' + Date.now();
+        const data = await uploadCloudinaryAman(p.file, p.publicId, st => { saveBtn.textContent = st === 'sinyal' ? '📶 Menunggu sinyal...' : '🔁 Mencoba lagi...'; });
+        p.url = data.secure_url;
+      }
+      return p.url;
+    };
+    let n = 0;
+    for (const s of rcV2Slots(rcV2.tanpaBathtub)) {
+      const d = rcV2.slot[s.k];
+      for (let i = 0; i < d.foto.length; i++) { saveBtn.textContent = '⏳ Upload foto ' + (++n) + '...'; out.push({ url: await up(d.foto[i], 'rc_' + s.k + '_' + i), area: s.area, slot: s.k, label: s.l }); }
+      if (d.st === 'no') for (let i = 0; i < d.temuan.length; i++) { saveBtn.textContent = '⏳ Upload foto ' + (++n) + '...'; out.push({ url: await up(d.temuan[i], 'rc_' + s.k + '_temuan_' + i), area: s.area, slot: s.k, label: s.l, temuan: true }); }
+    }
+    return out;
+  }
+
+  // ---------- VERIFIKASI (COO / CE Corp / HR) ----------
+  function rcIsVerifier() { return RC_VERIFIER.includes(rcUserRoleType); }
+  function rcVerTarget(roomNo) {   // cek HM "Baik" terbaru ≤ 7 hari yang belum diverifikasi
+    const hm = rcChecks.filter(c => c.room_no === roomNo && (c.user_role || 'HM') === 'HM').sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at))[0];
+    if (!hm || hm.cleanliness !== 'Baik') return null;
+    if ((Date.now() - new Date(hm.checked_at).getTime()) > 7 * 86400000) return null;
+    if (rcChecks.some(c => c.detail && c.detail.verif_of === hm.id)) return null;
+    const lebihBaru = rcChecks.some(c => c.room_no === roomNo && new Date(c.checked_at) > new Date(hm.checked_at) && (c.user_role || 'HM') === 'HM');
+    return lebihBaru ? null : hm;
+  }
+  let rcVer = null;
+  function rcVerOpen() {
+    const hm = rcVerTarget(rcCurrentRoom); if (!hm) return;
+    const v2 = hm.detail && hm.detail.v === 2 && hm.detail.slot;
+    const slots = v2 ? RC_SLOT2.filter(s => hm.detail.slot[s.k]) : RC_SLOT2.filter(s => !s.opsi);
+    const slot = {}; slots.forEach(s => { slot[s.k] = { st: null, note: '', temuan: [] }; });
+    rcVer = { hm, slots, slot, tingkat: null };
+    let m = document.getElementById('rc-ver-modal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'rc-ver-modal';
+      m.onclick = e => { if (e.target.id === 'rc-ver-modal') rcVerClose(); };
+      document.body.appendChild(m);
+    }
+    document.getElementById('rc-modal').classList.remove('show');
+    m.classList.add('show'); rcVerRender();
+  }
+  function rcVerClose() { const m = document.getElementById('rc-ver-modal'); if (m) m.classList.remove('show'); rcVer = null; }
+  function rcVerRender() {
+    const m = document.getElementById('rc-ver-modal'); if (!m || !rcVer) return;
+    const hm = rcVer.hm, dt = new Date(hm.checked_at);
+    let h = '<div class="rc-modal-content"><div class="rc-modal-head"><div><div class="rc-modal-title">🔎 Verifikasi Kamar ' + _rcEsc(rcCurrentRoom) + '</div>' +
+      '<div style="font-size:11px;color:#6b7280;">Cek HM ' + _rcEsc(hm.checker_name || '') + ' · ' + dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' + dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' · ✅ Baik</div></div>' +
+      '<button class="rc-modal-close" onclick="rcVerClose()">×</button></div>' +
+      '<div style="font-size:12px;color:#334155;margin-bottom:8px;line-height:1.5;">Cek setiap bagian di kamar. Tandai <b>Terlewat</b> kalau ternyata ada masalah yang tidak dilaporkan HM (wajib catatan + foto).</div>';
+    rcVer.slots.forEach(s => {
+      const d = rcVer.slot[s.k];
+      h += '<div class="rc2-sl' + (d.st === 'terlewat' ? ' no' : d.st === 'sesuai' ? ' ok' : '') + '"><div class="rc2-nm">' + s.l + '</div>' +
+        '<div class="rc2-btn"><span class="rc2-ok' + (d.st === 'sesuai' ? ' on' : '') + '" onclick="rcVerSt(\'' + s.k + '\',\'sesuai\')">✓ Sesuai</span><span class="rc2-no' + (d.st === 'terlewat' ? ' on' : '') + '" onclick="rcVerSt(\'' + s.k + '\',\'terlewat\')">✗ Terlewat</span></div>';
+      if (d.st === 'terlewat') h += '<div class="rc2-temuan"><textarea class="rc-textarea" rows="2" placeholder="Masalah yang ditemukan (wajib)..." oninput="rcVer.slot[\'' + s.k + '\'].note=this.value">' + _rcEsc(d.note) + '</textarea>' +
+        '<div class="rc-photo-grid" style="margin-top:6px">' + d.temuan.map((p, i) => '<div class="rc-photo-thumb"><img src="' + p.dataUrl + '"><button class="rc-photo-del" onclick="rcVer.slot[\'' + s.k + '\'].temuan.splice(' + i + ',1);rcVerRender()">×</button></div>').join('') +
+        '<label class="rc-photo-add"><span>+</span>Foto<input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="rcVerFoto(event,\'' + s.k + '\')"></label></div></div>';
+      h += '</div>';
+    });
+    const tl = rcVer.slots.filter(s => rcVer.slot[s.k].st === 'terlewat');
+    if (tl.length) h += '<div class="rc2-hasil">' + tl.length + ' bagian terlewat → cek HM ditandai <b>TERLEWAT</b>, kamar kembali perlu follow up & HM mendapat notifikasi. Tingkat:' +
+      '<div class="rc2-btn" style="margin-top:6px"><span class="rc2-tk' + (rcVer.tingkat === 'Sedang' ? ' on' : '') + '" onclick="rcVer.tingkat=\'Sedang\';rcVerRender()">⚠️ Sedang · 72 jam</span><span class="rc2-tk b' + (rcVer.tingkat === 'Buruk' ? ' on' : '') + '" onclick="rcVer.tingkat=\'Buruk\';rcVerRender()">❌ Buruk · 24 jam</span></div></div>';
+    h += '<button class="rc-btn-primary" id="rc-ver-save" onclick="rcVerSave()" style="background:#1d4ed8">Kirim Verifikasi</button><button class="rc-btn-ghost" onclick="rcVerClose()">Batal</button></div>';
+    m.innerHTML = h;
+    try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
+  }
+  function rcVerSt(k, st) { if (!rcVer) return; rcVer.slot[k].st = st; rcVerRender(); }
+  async function rcVerFoto(event, k) {
+    const files = Array.from(event.target.files || []); event.target.value = '';
+    for (const f of files) {
+      if (!(f.type || '').startsWith('image/')) continue;
+      try {
+        const compressed = await prosesFotoUpload(f, 200, 1280, Date.now());
+        const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(compressed); });
+        rcVer.slot[k].temuan.push({ file: compressed, dataUrl });
+      } catch (e) {}
+    }
+    rcVerRender();
+  }
+  async function rcVerSave() {
+    if (!rcVer) return;
+    if (window._peekMode) { showToast('👁️ Mode Intip — tidak disimpan'); return; }
+    const kurang = [];
+    rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; if (!d.st) kurang.push(s.l); else if (d.st === 'terlewat' && (!d.note.trim() || !d.temuan.length)) kurang.push(s.l + ' (catatan + foto)'); });
+    if (kurang.length) { showToast('⚠️ Belum lengkap: ' + kurang.slice(0, 3).join(', ') + (kurang.length > 3 ? '…' : '')); return; }
+    const tl = rcVer.slots.filter(s => rcVer.slot[s.k].st === 'terlewat');
+    if (tl.length && !rcVer.tingkat) { showToast('⚠️ Pilih tingkat: Sedang atau Buruk'); return; }
+    const btn = document.getElementById('rc-ver-save'); btn.disabled = true; btn.textContent = '⏳ Menyimpan...';
+    try {
+      const photos = [];
+      for (const s of tl) {
+        const d = rcVer.slot[s.k];
+        for (let i = 0; i < d.temuan.length; i++) {
+          const p = d.temuan[i];
+          if (!p.url) {
+            if (!p.publicId) p.publicId = 'room-check/' + rcCurrentHotel.replace(/[^a-zA-Z0-9]/g, '_') + '/' + rcCurrentMonthKey + '/verif_' + s.k + '_' + i + '_' + Date.now();
+            btn.textContent = '⏳ Upload foto...';
+            p.url = (await uploadCloudinaryAman(p.file, p.publicId)).secure_url;
+          }
+          photos.push({ url: p.url, area: s.area, slot: s.k, label: s.l, temuan: true });
+        }
+      }
+      const slot = {}; rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'terlewat' ? d.note.trim() : '' }; });
+      const row = {
+        hotel: rcCurrentHotel, room_no: rcCurrentRoom, checked_by: rcGetUserEmail(), checker_name: currentUserName || currentRole,
+        user_role: rcUserRoleType, month_key: rcCurrentMonthKey, room_status: rcVer.hm.room_status || null,
+        cleanliness: tl.length ? rcVer.tingkat : 'Baik', cleanliness_photos: photos,
+        asset_notes: null, followup_notes: tl.length ? ('Terlewat cek HM — ' + tl.map(s => s.l + ': ' + rcVer.slot[s.k].note.trim()).join(' · ')) : null,
+        defect_ids: [], detail: { v: 2, verif_of: rcVer.hm.id, verif_hm: rcVer.hm.checker_name || '', verif_tgl: rcVer.hm.checked_at, slot }
+      };
+      const { data, error } = await supa.from('room_checks').insert(row).select('id').single();
+      if (error) throw error;
+      if (tl.length && data && data.id) { try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_verif', id: data.id }) }).catch(() => {}); } catch (e) {} }
+      showToast(tl.length ? '🔎 Verifikasi tersimpan — ' + tl.length + ' bagian terlewat, HM diberi notifikasi' : '✅ Verifikasi tersimpan — cek HM sesuai');
+      rcVerClose(); await rcLoadAndRender();
+    } catch (e) {
+      showToast('❌ Gagal simpan: ' + (e.message || e));
+    } finally { if (btn) { btn.disabled = false; btn.textContent = 'Kirim Verifikasi'; } }
+  }
+  // Ringkasan akurasi & kamar beres (dipakai layar Pengecekan Kamar & Dashboard COO)
+  function rcRingkasAkurasi(checks, totalKamar) {
+    const ver = checks.filter(c => c.detail && c.detail.verif_of);
+    const tl = ver.filter(c => Object.values(c.detail.slot || {}).some(x => x && x.st === 'terlewat')).length;
+    const latest = {}; checks.slice().sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at)).forEach(c => { if (!latest[c.room_no]) latest[c.room_no] = c; });
+    const beres = Object.values(latest).filter(c => c.cleanliness === 'Baik').length;
+    return { ver: ver.length, terlewat: tl, akurasi: ver.length ? Math.round((ver.length - tl) / ver.length * 100) : null, beres, total: totalKamar };
   }
 
   // ====== DEFECTS ======
@@ -33750,11 +34040,20 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (!statusEl) { showToast('Pilih Status Kamar (VCU/VCC/VD/OD/OO)'); return; }
     const roomStatus = statusEl.dataset.v;
 
-    const cleanEl = document.querySelector('#rc-form-clean .rc-seg-opt.active');
-    if (!cleanEl) { showToast('Pilih kondisi Cleanliness'); return; }
-    const cleanliness = cleanEl.dataset.v;
+    const v2 = rcV2Aktif();
+    let cleanliness, v2Hasil = null;
+    if (v2) {
+      v2Hasil = rcV2Cek();
+      if (!v2Hasil.ok) { showToast(v2Hasil.pesan); return; }
+      cleanliness = v2Hasil.cleanliness;
+    } else {
+      const cleanEl = document.querySelector('#rc-form-clean .rc-seg-opt.active');
+      if (!cleanEl) { showToast('Pilih kondisi Cleanliness'); return; }
+      cleanliness = cleanEl.dataset.v;
+    }
     const assetNotes = document.getElementById('rc-form-asset').value.trim();
-    const followupNotes = document.getElementById('rc-form-followup').value.trim();
+    const _fuInput = document.getElementById('rc-form-followup').value.trim();
+    const followupNotes = v2 ? [v2Hasil.followup, _fuInput].filter(Boolean).join(' · ') : _fuInput;
 
     // === VALIDASI WAJIB ===
     // 1. Foto wajib min. 1 per area (Entrance, Bedroom, Bathroom)
@@ -33763,7 +34062,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     ['entrance','bedroom','bathroom'].forEach(a => {
       if (!rcFormPhotos[a] || rcFormPhotos[a].length === 0) missingAreas.push(areaLabels[a]);
     });
-    if (missingAreas.length > 0) {
+    if (!v2 && missingAreas.length > 0) {
       showToast('⚠️ Foto belum diupload untuk: ' + missingAreas.join(', '));
       return;
     }
@@ -33786,8 +34085,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
     try {
       // 1. Upload photos ke Cloudinary (per area) — menggantikan Supabase Storage
-      const photoUrls = []; // array of {url, area}
-      const areas = ['entrance','bedroom','bathroom'];
+      const photoUrls = v2 ? await rcV2Upload(saveBtn) : []; // array of {url, area}
+      const areas = v2 ? [] : ['entrance','bedroom','bathroom'];
       for (const area of areas) {
         const photos = rcFormPhotos[area] || [];
         for (let i = 0; i < photos.length; i++) {
@@ -33872,7 +34171,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         cleanliness_photos: photoUrls,
         asset_notes: assetNotes || null,
         followup_notes: followupNotes || null,
-        defect_ids: defectIds
+        defect_ids: defectIds,
+        detail: v2 ? rcV2Detail() : null
       };
       const { error: insErr } = await supa.from('room_checks').insert(row);
       if (insErr) throw insErr;
@@ -33924,7 +34224,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     try {
       const { data, error } = await supa
         .from('room_checks')
-        .select('hotel, room_no, user_role, cleanliness, checked_at, followup_notes, asset_notes, checker_name, room_status, cleanliness_photos')
+        .select('id, hotel, room_no, user_role, cleanliness, checked_at, followup_notes, asset_notes, checker_name, room_status, cleanliness_photos, detail')
         .eq('month_key', monthKey)
         .order('checked_at', { ascending: false });
       if (error) throw error;
@@ -33966,6 +34266,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           '<div class="rc-coo-hotel-pct">' + checked + '/' + total + ' (' + pct + '%)</div>' +
           '<span id="rc-coo-caret-' + hotelSlug + '" style="font-size:10px;color:#94a3b8;margin-left:4px;">▼</span>' +
         '</div>';
+        { const ak = rcRingkasAkurasi(hotelChecks, total);
+          html += '<div style="margin:2px 0 6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-wrap:wrap;gap:4px 10px;">' +
+            '<span>✅ Beres ' + ak.beres + '/' + total + '</span>' +
+            '<span style="color:' + (ak.akurasi == null ? '#64748b' : ak.akurasi >= 90 ? '#15803d' : '#c2410c') + '">🎯 Akurasi cek HM ' + (ak.akurasi == null ? '—' : ak.akurasi + '%') + '</span>' +
+            (ak.terlewat ? '<span style="color:#7e22ce">🟪 ' + ak.terlewat + ' terlewat</span>' : '') + '</div>'; }
         if (fuCount > 0) {
           html += '<div style="margin:2px 0 6px;font-size:11px;color:#b91c1c;font-weight:700;">🚨 ' + fuCount + ' kamar perlu follow up di ' + labels[h] + '</div>';
         }
@@ -34746,7 +35051,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         ? 'Cek harian semua kamar VCC, VCU, VD & OOO (kecuali Occupied)'
         : roleType === 'EHK'
           ? 'Unit Visit · cek kamar di 4 hotel'
-          : 'Unit Visit · target kamar OO';
+          : roleType === 'HR'
+          ? 'Pengecekan Kamar HM · 4 unit · verifikasi cek HM'
+          : roleType === 'COO'
+          ? 'Pengecekan Kamar HM · verifikasi'
+          : 'Unit Visit · target kamar OO · verifikasi cek HM';
       const subEl = card.querySelector('.rc-sub');
       if (subEl) subEl.textContent = subText;
     } else {
