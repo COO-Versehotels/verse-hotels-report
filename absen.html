@@ -565,6 +565,26 @@ async function unggahFoto(blob, pid){
   throw err;
 }
 
+// 10 Des 2026: foto selfie Clock In/Out disimpan di Google Drive kantor (Apps Script "Verse Foto Tasklist (Drive)"), 60 hari.
+// Foto wajah referensi (daftar wajah, sekali per karyawan) tetap lewat unggahFoto di atas supaya tidak ikut terhapus.
+const FD_URL = 'https://script.google.com/macros/s/AKfycbzPmGATxxooYibplHhZwHfCaabwr7KNp5PwQ7tujU9z1D__3BSR43NOMWGUVAxLEIZl/exec';
+const FD_KUNCI = 'vft0560c4afb71464d8c355cf84';
+async function unggahFotoDrive(blob, pid){
+  if(window.DEMO) return await unggahFoto(blob, pid);
+  const b64 = await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=rej; fr.readAsDataURL(blob); });
+  const tgl = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const nama = String(pid||'absen').replace(/\//g,'__');
+  let err=null;
+  for(let i=0;i<4;i++){
+    try{ const r=await fetch(FD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:FD_KUNCI,tgl,nama,b64})});
+      const j=await r.json(); if(j&&j.ok&&/^[A-Za-z0-9_-]{20,80}$/.test(j.id||'')) return 'https://verse-hotels-report.vercel.app/f/'+tgl+'/'+j.id+'.jpg';
+      err=new Error('Upload foto gagal'); }
+    catch(e){ err=new Error('Upload foto gagal. Cek koneksi internet.'); }
+    await new Promise(r=>setTimeout(r,2000*(i+1)));
+  }
+  throw err;
+}
+
 // ---------- VIEW ----------
 function tampil(v){
   if(v!=='wajah') tutupKameraWajah();
@@ -724,7 +744,7 @@ async function kirimAbsen(){
     const desk = await deskriptor(AB.bersih);
     if(!desk) throw new Error('WAJAH_TIDAK_TERDETEKSI');
     btn.innerHTML='<span class="spin"></span> Mengirim...';
-    const url = await unggahFoto(AB.blob, pid);
+    const url = await unggahFotoDrive(AB.blob, pid);   // 10 Des 2026: selfie absen → Google Drive (60 hari)
     const r = await rpc('att_clock',{p_token:S.token,p_jenis:AB.jenis,p_lat:AB.pos.lat,p_lng:AB.pos.lng,p_akurasi:AB.pos.acc,p_foto:url,p_wajah:desk,p_catatan:$('abCat').value,p_perangkat:navigator.userAgent});
     AB.modal.tutup();
     const jam = fJam(AB.jenis==='masuk'?r.masuk_at:r.pulang_at);

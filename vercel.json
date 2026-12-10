@@ -44,5 +44,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/f/:tgl(\\d{4}-\\d{2}-\\d{2})/:id([A-Za-z0-9_-]{20,80}).pdf",
+      "destination": "https://drive.google.com/file/d/:id/view",
+      "permanent": false
+    }
   ]
 }
