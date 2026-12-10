@@ -16677,109 +16677,13 @@ const ROLE_TASKS = {
         </div>
         <div class="task-category">
           <div class="task-cat-header">
-            <span style="font-size:16px;">🌆</span>
-            <span class="task-cat-title">Closing Briefing — 17.30 WIB</span>
-            <span class="task-cat-count">0/2</span>
-          </div>
-          <div class="task-item" id="task_19" onclick="toggleTask('task_19')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_19-num" data-orig-num="19">19</div>
-              <div style="flex:1;"><ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;"><li>Check MJA VS Actual Morning Shift</li><li>Man Power Planning for tomorrow (siapa yang masuk, siapa yang libur)</li><li>Draft MJA Tomorrow</li></ul></div>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_19','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_19','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_19-upload">
-              <div class="task-upload-area" id="task_19-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" multiple onchange="handleFileUpload(this,'task_19',true)">
-                  <span class="task-upload-icon">🖼️</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto</strong>
-                    <span>Boleh kamera langsung / pilih dari galeri</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_19-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_19-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Apakah pekerjaan hari shift Pagi sesuai dengan MJA?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Hasil Check Worksheet SPV, apakah sesuai dengan Actual dan SOP?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Room Sold Tomorrow?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Event Tomorrow?</label>
-                <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">5. Total DW yang diliburkan besok (jika OCC Low)?</label>
-                <textarea class="task-note task-q5" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-          <div class="task-item" id="task_20" onclick="toggleTask('task_20')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_20-num" data-orig-num="20">20</div>
-              <div style="flex:1;">
-                <ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;">
-                  <li>Pembahasan Defect Tracker — pastikan Defect Open tanpa kendala barang dikerjakan</li>
-                  <li>Pastikan Defect Pending terkait barang sudah ada PR di VHP</li>
-                </ul>
-              </div>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_20','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_20','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_20-upload">
-              <div class="task-upload-area" id="task_20-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" multiple onchange="handleFileUpload(this,'task_20',true)">
-                  <span class="task-upload-icon">🖼️</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto</strong>
-                    <span>Boleh kamera langsung / pilih dari galeri</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_20-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_20-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Defect Open?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Defect Pending?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Defect Done?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="task-category">
-          <div class="task-cat-header">
             <span style="font-size:16px;">🏛️</span>
             <span class="task-cat-title">Check Area Lantai 9</span>
             <span class="task-cat-count">0/1</span>
           </div>
           <div class="task-item" id="task_21" data-area-task="1" onclick="toggleTask('task_21')">
             <div class="task-item-top">
-              <div class="task-number" id="task_21-num" data-orig-num="21">21</div>
+              <div class="task-number" id="task_21-num" data-orig-num="19">19</div>
               <span class="task-text">Ballroom, Foyer, Toilet &amp; Gudang / Kitchen Lantai 9 — cek kondisi &amp; kebersihan</span>
             </div>
             <div class="task-status-row">
@@ -16878,7 +16782,7 @@ const ROLE_TASKS = {
           </div>
           <div class="task-item" id="task_22" data-area-task="1" onclick="toggleTask('task_22')">
             <div class="task-item-top">
-              <div class="task-number" id="task_22-num" data-orig-num="22">22</div>
+              <div class="task-number" id="task_22-num" data-orig-num="20">20</div>
               <span class="task-text">Foyer, Toilet, Gudang / Kitchen &amp; Musholla Lantai 1 — cek kondisi &amp; kebersihan</span>
             </div>
             <div class="task-status-row">
@@ -16969,7 +16873,7 @@ const ROLE_TASKS = {
           </div>
           <div class="task-item" id="task_23" data-area-task="1" onclick="toggleTask('task_23')">
             <div class="task-item-top">
-              <div class="task-number" id="task_23-num" data-orig-num="23">23</div>
+              <div class="task-number" id="task_23-num" data-orig-num="21">21</div>
               <span class="task-text">Meeting Room Bima, Rama, Shinta &amp; Arjuna — cek kondisi &amp; kebersihan</span>
             </div>
             <div class="task-status-row">
@@ -17076,7 +16980,7 @@ const ROLE_TASKS = {
           </div>
           <div class="task-item" id="task_24" data-area-task="1" onclick="toggleTask('task_24')">
             <div class="task-item-top">
-              <div class="task-number" id="task_24-num" data-orig-num="24">24</div>
+              <div class="task-number" id="task_24-num" data-orig-num="22">22</div>
               <span class="task-text">Area Basement — cek kondisi, kebersihan &amp; keamanan</span>
             </div>
             <div class="task-status-row">
@@ -17109,6 +17013,102 @@ const ROLE_TASKS = {
             </div>
             <div class="task-upload-wrap" id="task_24-upload">
               <div class="file-preview-list" id="task_24-filelist"></div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🌆</span>
+            <span class="task-cat-title">Closing Briefing — 17.30 WIB</span>
+            <span class="task-cat-count">0/2</span>
+          </div>
+          <div class="task-item" id="task_19" onclick="toggleTask('task_19')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_19-num" data-orig-num="23">23</div>
+              <div style="flex:1;"><ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;"><li>Check MJA VS Actual Morning Shift</li><li>Man Power Planning for tomorrow (siapa yang masuk, siapa yang libur)</li><li>Draft MJA Tomorrow</li></ul></div>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_19','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_19','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_19-upload">
+              <div class="task-upload-area" id="task_19-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" multiple onchange="handleFileUpload(this,'task_19',true)">
+                  <span class="task-upload-icon">🖼️</span>
+                  <div class="task-upload-text">
+                    <strong>Upload Foto</strong>
+                    <span>Boleh kamera langsung / pilih dari galeri</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_19-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_19-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Apakah pekerjaan hari shift Pagi sesuai dengan MJA?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Hasil Check Worksheet SPV, apakah sesuai dengan Actual dan SOP?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Room Sold Tomorrow?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Event Tomorrow?</label>
+                <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">5. Total DW yang diliburkan besok (jika OCC Low)?</label>
+                <textarea class="task-note task-q5" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="task-item" id="task_20" onclick="toggleTask('task_20')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_20-num" data-orig-num="24">24</div>
+              <div style="flex:1;">
+                <ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;">
+                  <li>Pembahasan Defect Tracker — pastikan Defect Open tanpa kendala barang dikerjakan</li>
+                  <li>Pastikan Defect Pending terkait barang sudah ada PR di VHP</li>
+                </ul>
+              </div>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_20','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_20','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_20-upload">
+              <div class="task-upload-area" id="task_20-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" multiple onchange="handleFileUpload(this,'task_20',true)">
+                  <span class="task-upload-icon">🖼️</span>
+                  <div class="task-upload-text">
+                    <strong>Upload Foto</strong>
+                    <span>Boleh kamera langsung / pilih dari galeri</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_20-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_20-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Defect Open?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Defect Pending?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Defect Done?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
             </div>
           </div>
         </div>`
