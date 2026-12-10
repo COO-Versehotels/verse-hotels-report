@@ -2097,6 +2097,27 @@
   .mt-hero .mt-kunci { min-height:50px; border:0; border-radius:15px; background:rgba(255,255,255,.28); color:rgba(255,255,255,.75); font:inherit; font-weight:800; font-size:15px; }
   .mt-hero .mt-ket { font-size:12px; text-align:center; opacity:.85; }
   .mt-item .mt-kunci { min-height:44px; padding:0 16px; border:0; border-radius:13px; background:#E5E7EB; color:#9CA3AF; font:inherit; font-weight:800; font-size:13px; }
+  #mt-buat-bar { padding:12px 16px 0; }
+  #mt-buat-bar button { width:100%; max-width:420px; min-height:48px; border:0; border-radius:14px; background:#1a3a5c; color:#fff; font:inherit; font-weight:800; font-size:15px; cursor:pointer; }
+  @media (min-width:900px) { #mt-buat-bar { padding:20px 40px 0; } }
+  #mt-form-ov { position:fixed; inset:0; z-index:99990; background:rgba(15,23,42,.55); display:flex; align-items:flex-end; justify-content:center; }
+  .mt-form { width:100%; max-width:460px; max-height:92vh; overflow:auto; box-sizing:border-box; background:#fff; color:#1f1b2e; border-radius:22px 22px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
+  @media (min-width:700px) { #mt-form-ov { align-items:center; } .mt-form { border-radius:22px; } }
+  .mt-form h3 { margin:0; font-size:18px; font-weight:800; }
+  .mt-form p { margin:0; font-size:14px; line-height:1.5; }
+  .mt-lb { font-size:13px; font-weight:800; display:flex; justify-content:space-between; align-items:center; }
+  .mt-lb button { border:0; background:none; color:#4338CA; font:inherit; font-weight:800; min-height:32px; cursor:pointer; }
+  .mt-form input[type=text], .mt-form input[type=datetime-local] { width:100%; box-sizing:border-box; min-height:46px; padding:0 12px; border:1px solid #CBD5E1; border-radius:12px; background:#fff; color:#1f1b2e; font:inherit; font-size:16px; }
+  .mt-cek { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mt-cek label { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 10px; border:1px solid #E2E8F0; border-radius:12px; font-size:13.5px; font-weight:700; }
+  .mt-cek input { width:18px; height:18px; flex:none; margin:0; }
+  #mt-pesan { color:#B91C1C; font-weight:700; }
+  #mt-pesan:empty { display:none; }
+  .mt-utama, .mt-wa, .mt-batal { display:flex; align-items:center; justify-content:center; min-height:48px; border:0; border-radius:14px; font:inherit; font-weight:800; font-size:15px; text-decoration:none; cursor:pointer; }
+  .mt-utama { background:#4338CA; color:#fff; }
+  .mt-utama:disabled { opacity:.6; }
+  .mt-wa { background:#16A34A; color:#fff; }
+  .mt-batal { background:#F1F5F9; color:#334155; }
   .mt-info { text-align:center; padding:24px 12px; font-size:13px; color:#55506B; }
   .mt-info button { margin-top:10px; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#1a3a5c; color:#fff; font:inherit; font-weight:800; cursor:pointer; }
   .mt-tab { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:420px; }
@@ -4053,7 +4074,7 @@
         <p style="color:rgba(255,255,255,0.8);">Jadwal meeting &amp; interview</p>
       </div>
     </div>
-    <div class="scroll-area"><div id="mt-body"></div></div>
+    <div class="scroll-area"><div id="mt-buat-bar" style="display:none;"><button type="button" onclick="mtBuatBuka()">+ Meeting Baru</button></div><div id="mt-body"></div></div>
   </div>
 
   <!-- ===== JADWAL VISIT CORP ===== -->
@@ -5008,7 +5029,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-05';
+  const APP_VERSION = '2026.12.10-06';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35303,8 +35324,79 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           + mtTombol(x, 'Join') + '</div>';
       }).join('') + (mtGagal ? gagal : '') + '</div>';
   }
-  function mtOpen() { if (!mtBoleh()) return; go('meeting'); mtMuat(true); mtRender(); }
-  function mtGoBack() { if (currentRole === 'COO' || currentRole === 'CEO') go('coo'); else goHome(); }
+  function mtOpen() {
+    if (!mtBoleh()) return;
+    go('meeting'); mtMuat(true); mtRender();
+    document.getElementById('mt-buat-bar').style.display = currentRole === 'COO' ? 'block' : 'none';
+  }
+  // ===== Meeting dadakan (hanya akun COO) =====
+  const MT_TIM = [['HM Verse Lite','HM Lite'],['HM Verse Luxe','HM Luxe'],['HM Verse Cirebon','HM Cirebon'],['HM Oak Tree','HM Oak Tree'],
+    ['Ops HR Manager','HRM'],['Chief Engineering Corporate','CE Corporate'],['EHK Corporate','EHK Corporate']];
+  let mtKirimId = '', mtKirimIsi = '', mtMengirim = false;
+  function mtBuatTutup() { const o = document.getElementById('mt-form-ov'); if (o && !mtMengirim) o.remove(); }
+  function mtBuatBuka() {
+    if (currentRole !== 'COO' || document.getElementById('mt-form-ov')) return;
+    mtKirimId = ''; mtKirimIsi = '';
+    const o = document.createElement('div'); o.id = 'mt-form-ov';
+    o.innerHTML = '<div class="mt-form" role="dialog" aria-label="Meeting baru"><h3>Meeting Baru</h3>'
+      + '<label class="mt-lb" for="mt-judul">Judul</label><input type="text" id="mt-judul" maxlength="100" placeholder="Contoh: Bahas komplain tamu">'
+      + '<span class="mt-lb">Undang tim <button type="button" id="mt-semua">Pilih semua</button></span><div class="mt-cek">'
+      + MT_TIM.map(t => '<label><input type="checkbox" value="' + t[0] + '"> ' + t[1] + '</label>').join('') + '</div>'
+      + '<span class="mt-lb">Waktu</span><div class="mt-cek"><label><input type="radio" name="mt-kapan" value="kini" checked> Sekarang</label>'
+      + '<label><input type="radio" name="mt-kapan" value="jadwal"> Pilih jam</label></div>'
+      + '<input type="datetime-local" id="mt-jam" style="display:none;" aria-label="Tanggal dan jam">'
+      + '<p id="mt-pesan" role="alert"></p>'
+      + '<button type="button" class="mt-utama" id="mt-kirim">Buat &amp; Undang</button>'
+      + '<button type="button" class="mt-batal" onclick="mtBuatTutup()">Batal</button></div>';
+    document.body.appendChild(o);
+    o.querySelectorAll('input[name="mt-kapan"]').forEach(r => r.onchange = () => { o.querySelector('#mt-jam').style.display = r.value === 'jadwal' ? 'block' : 'none'; });
+    o.querySelector('#mt-semua').onclick = () => o.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = true);
+    o.querySelector('#mt-kirim').onclick = mtBuatKirim;
+  }
+  function mtBuatKirim() {
+    const o = document.getElementById('mt-form-ov'); if (!o || mtMengirim) return;
+    const pesan = t => { o.querySelector('#mt-pesan').textContent = t; };
+    const judul = o.querySelector('#mt-judul').value.trim();
+    const tamu = Array.from(o.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value);
+    const terjadwal = o.querySelector('input[name="mt-kapan"]:checked').value === 'jadwal';
+    const jam = o.querySelector('#mt-jam').value;
+    if (!judul) return pesan('Judul belum diisi.');
+    if (!tamu.length) return pesan('Pilih minimal satu tim.');
+    if (terjadwal && !jam) return pesan('Tanggal dan jam belum dipilih.');
+    const mulai = terjadwal ? new Date(jam + ':00+07:00').toISOString() : '';
+    const isi = JSON.stringify([judul, tamu, mulai]);
+    // Kirim ulang isi yang sama memakai nomor yang sama, supaya tidak tercipta dua meeting
+    if (isi !== mtKirimIsi) { mtKirimIsi = isi; mtKirimId = 'va-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+    const kirim = () => fetch(MT_API_URL, { method: 'POST', body: JSON.stringify({ sesi: SESI_VA || '', peran: 'COO', aksi: 'buat', judul, tamu, mulai, reqId: mtKirimId }) }).then(r => r.json());
+    const tombol = o.querySelector('#mt-kirim');
+    mtMengirim = true; tombol.disabled = true; tombol.textContent = 'Membuat meeting...'; pesan('');
+    (SESI_VA ? Promise.resolve() : _ambilSesiVA(window.fetch)).then(kirim)
+      .then(d => (!d.success && d.error === 'sesi') ? _ambilSesiVA(window.fetch).then(kirim) : d)
+      .then(d => {
+        if (!d.success) throw new Error(d.error || 'gagal');
+        mtMengirim = false;
+        mtBuatHasil(d.meeting, tamu);
+        if (mtData && d.meeting.link) mtData = mtData.concat(d.meeting);
+        mtRender(); mtWaktu = 0; mtMuat(true);
+      })
+      .catch(e => {
+        mtMengirim = false; tombol.disabled = false; tombol.textContent = 'Buat & Undang';
+        const m = String(e && e.message || '');
+        pesan(/fetch|network|JSON/i.test(m) ? 'Koneksi terputus. Tekan lagi, meeting tidak akan dobel.' : 'Gagal: ' + m);
+      });
+  }
+  function mtBuatHasil(m, tamu) {
+    const o = document.getElementById('mt-form-ov'); if (!o) return;
+    const w = mtWib(m.mulai), kapan = w.hari + ', ' + w.tgl + ' ' + w.bulan + ' · ' + w.jam + ' WIB';
+    const nama = MT_TIM.filter(t => tamu.indexOf(t[0]) >= 0).map(t => t[1]).join(', ');
+    const wa = 'https://wa.me/?text=' + encodeURIComponent('*' + m.judul + '*\n' + kapan + '\nUndangan: ' + nama + '\n' + m.link);
+    o.querySelector('.mt-form').innerHTML = '<h3>✅ Meeting dibuat</h3><p><b>' + _arsEsc(m.judul) + '</b><br>' + kapan + '<br>Undangan: ' + _arsEsc(nama) + '</p>'
+      + (m.link ? '<a class="mt-utama" href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">Join Google Meet</a>'
+                + '<a class="mt-wa" href="' + _arsEsc(wa) + '" target="_blank" rel="noopener">Bagikan ke WA</a>'
+              : '<p>Link Google Meet masih disiapkan. Cek daftar jadwal sebentar lagi.</p>')
+      + '<button type="button" class="mt-batal" onclick="mtBuatTutup()">Tutup</button>';
+  }
+  function mtGoBack() { mtBuatTutup(); if (currentRole === 'COO' || currentRole === 'CEO') go('coo'); else goHome(); }
 
   // ======================================================
   // JADWAL VISIT CORP — terhubung ke Google Sheet via Apps Script Web App

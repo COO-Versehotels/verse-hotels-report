@@ -51,6 +51,10 @@ function doPost(e) {
     var peran = p.peran === 'CEO' ? 'COO' : p.peran;
     var pimpinan = asli === 'COO' || asli === 'CEO';
     if (!asli || (!pimpinan && peran !== asli)) return jawab_({ success: false, error: 'sesi' });
+    if (p.aksi === 'buat') {
+      if (asli !== 'COO') return jawab_({ success: false, error: 'hanya akun COO yang bisa membuat meeting' });
+      return jawab_(buat_(p));
+    }
     if (!KALENDER.hasOwnProperty(peran)) throw new Error('jabatan tidak dikenal');
     var saya = ambil_(peran);
     var out = { success: true, tersambung: saya !== null, meetings: saya || [] };
@@ -85,6 +89,43 @@ function baca_(id) {
 }
 
 // Jadwal seseorang = isi kalendernya + undangan untuk emailnya di kalender tim lain
+// Meeting dadakan dari Verse Apps: dibuat di kalender COO, tamu hanya akun jabatan yang terdaftar di KALENDER
+function buat_(p) {
+  var judul = String(p.judul || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (!judul) throw new Error('judul wajib diisi');
+  if (!POLA.test(judul)) judul = 'Meeting ' + judul; // supaya tampil di menu Google Meet
+  var tamu = [];
+  (p.tamu || []).forEach(function (r) {
+    if (r === 'COO' || !KALENDER.hasOwnProperty(r) || !KALENDER[r]) return;
+    if (tamu.indexOf(KALENDER[r]) < 0) tamu.push(KALENDER[r]);
+  });
+  if (!tamu.length) throw new Error('pilih minimal satu tim');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(p.reqId || '')) throw new Error('permintaan tidak valid');
+  var now = Date.now();
+  var mulai = p.mulai ? Date.parse(p.mulai) : Math.floor(now / 60000) * 60000;
+  if (!(mulai > now - 10 * 60000 && mulai < now + 30 * 86400000)) throw new Error('waktu harus antara sekarang dan 30 hari ke depan');
+  var kunci = LockService.getScriptLock();
+  kunci.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache(), sudah = cache.get('b:' + p.reqId);
+    if (sudah) return JSON.parse(sudah); // dikirim ulang -> jangan dibuat dua kali
+    var iso = function (t) { return new Date(t).toISOString(); };
+    var ev = Calendar.Events.insert({
+      summary: judul,
+      start: { dateTime: iso(mulai), timeZone: 'Asia/Jakarta' },
+      end: { dateTime: iso(mulai + 3600000), timeZone: 'Asia/Jakarta' },
+      attendees: tamu.map(function (e) { return { email: e }; }),
+      conferenceData: { createRequest: { requestId: p.reqId, conferenceSolutionKey: { type: 'hangoutsMeet' } } }
+    }, KALENDER.COO, { conferenceDataVersion: 1, sendUpdates: 'all' });
+    for (var i = 0; i < 4 && !ev.hangoutLink; i++) { Utilities.sleep(1000); ev = Calendar.Events.get(KALENDER.COO, ev.id); }
+    var out = { success: true, meeting: { judul: judul, mulai: iso(mulai), selesai: iso(mulai + 3600000), link: ev.hangoutLink || '' } };
+    cache.put('b:' + p.reqId, JSON.stringify(out), 600);
+    Object.keys(KALENDER).forEach(function (r) { if (KALENDER[r]) cache.remove('k:' + KALENDER[r]); });
+    return out;
+  } finally {
+    kunci.releaseLock();
+  }
+}
 function ambil_(peran) {
   var email = KALENDER[peran];
   if (!email) return null;
@@ -96,7 +137,7 @@ function ambil_(peran) {
     list.forEach(function (m) {
       var saya = m.tamu.filter(function (t) { return t[0] === email; })[0];
       if (saya ? !saya[1] : id !== email) return;
-      hasil[m.link + '|' + m.mulai] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link };
+      hasil[m.link + '|' + Date.parse(m.mulai)] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link };
     });
   });
   var out = Object.keys(hasil).map(function (k) { return hasil[k]; });
@@ -110,7 +151,7 @@ function interviewTim_() {
     if (peran === 'COO' || peran === 'HR Officer') return; // HR Officer = kalender HRM, jangan tercatat dua kali
     (ambil_(peran) || []).forEach(function (m) {
       if (!/interview|wawancara/i.test(m.judul)) return;
-      var k = m.link + '|' + m.mulai;
+      var k = m.link + '|' + Date.parse(m.mulai);
       if (!gabung[k]) gabung[k] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, oleh: [] };
       gabung[k].oleh.push(peran);
     });
