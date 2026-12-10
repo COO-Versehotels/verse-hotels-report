@@ -2094,6 +2094,9 @@
   .mt-item .mt-t { flex:1; min-width:0; font-size:14px; font-weight:800; line-height:1.3; }
   .mt-item .mt-t span { display:block; font-size:12.5px; font-weight:600; color:#55506B; }
   .mt-item a { display:flex; align-items:center; min-height:44px; padding:0 16px; border-radius:13px; background:#1a3a5c; color:#fff; font-weight:800; font-size:13px; text-decoration:none; }
+  .mt-hero .mt-kunci { min-height:50px; border:0; border-radius:15px; background:rgba(255,255,255,.28); color:rgba(255,255,255,.75); font:inherit; font-weight:800; font-size:15px; }
+  .mt-hero .mt-ket { font-size:12px; text-align:center; opacity:.85; }
+  .mt-item .mt-kunci { min-height:44px; padding:0 16px; border:0; border-radius:13px; background:#E5E7EB; color:#9CA3AF; font:inherit; font-weight:800; font-size:13px; }
   .mt-info { text-align:center; padding:24px 12px; font-size:13px; color:#55506B; }
   .mt-info button { margin-top:10px; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#1a3a5c; color:#fff; font:inherit; font-weight:800; cursor:pointer; }
   .mt-tab { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:420px; }
@@ -5005,7 +5008,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-04';
+  const APP_VERSION = '2026.12.10-05';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -35205,10 +35208,30 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const kunci = m => m.link + '|' + Date.parse(m.mulai), ada = new Set(mtTim.map(kunci));
       semua = semua.filter(m => !ada.has(kunci(m))).concat(mtTim);
     }
-    return semua.filter(m => Date.parse(m.selesai) > now && /^https:\/\/meet\.google\.com\//.test(m.link || ''))
+    // Jadwal yang sama bisa terbaca dari beberapa kalender (format jamnya bisa beda) -> disatukan menurut link + waktu
+    const satu = new Map();
+    semua.forEach(m => {
+      const k = m.link + '|' + Date.parse(m.mulai), x = satu.get(k);
+      if (!x) satu.set(k, m);
+      else if (m.oleh) satu.set(k, Object.assign({}, m, { oleh: Array.from(new Set((x.oleh || []).concat(m.oleh))) }));
+    });
+    return Array.from(satu.values()).filter(m => Date.parse(m.selesai) > now && /^https:\/\/meet\.google\.com\//.test(m.link || ''))
       .sort((a, b) => Date.parse(a.mulai) - Date.parse(b.mulai));
   }
   const mtLive = m => Date.parse(m.mulai) <= Date.now() && Date.parse(m.selesai) > Date.now();
+  // Tombol Join aktif mulai 15 menit sebelum jadwal
+  const mtBisaJoin = m => Date.now() >= Date.parse(m.mulai) - 15 * 60000;
+  const mtTombol = (m, teks) => mtBisaJoin(m)
+    ? '<a href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">' + teks + '</a>'
+    : '<button type="button" class="mt-kunci" disabled>' + teks + '</button>';
+  // Layar Google Meet sedang dibuka: tombol diperbarui tiap 15 detik, jadwal diambil ulang tiap 1 menit
+  let mtCobaUlang = 0;
+  setInterval(() => {
+    const s = document.getElementById('screen-meeting');
+    if (document.visibilityState !== 'visible' || !s || !s.classList.contains('active')) return;
+    if (Date.now() - mtWaktu >= 60000 && Date.now() - mtCobaUlang >= 60000) { mtCobaUlang = Date.now(); mtMuat(true); }
+    mtRender();
+  }, 15000);
   function mtWib(iso) {
     const d = new Date(Date.parse(iso) + 7 * 3600000);
     const h = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getUTCDay()];
@@ -35273,11 +35296,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const m = list[0], w = mtWib(m.mulai);
     el.innerHTML = tab + '<div class="mt-hero"><small>' + (mtLive(m) ? '● BERLANGSUNG (SESUAI JADWAL)' : 'BERIKUTNYA') + '</small><b>' + _arsEsc(m.judul) + '</b>'
       + '<span>' + w.hari + ', ' + w.tgl + ' ' + w.bulan + ' · ' + w.jam + ' WIB</span>' + oleh(m)
-      + '<a href="' + _arsEsc(m.link) + '" target="_blank" rel="noopener">Join Google Meet</a></div>'
+      + mtTombol(m, 'Join Google Meet') + (mtBisaJoin(m) ? '' : '<span class="mt-ket">Tombol aktif 15 menit sebelum mulai</span>') + '</div>'
       + '<div class="mt-list">' + (list.length > 1 ? '<h3>Jadwal berikutnya</h3>' : '') + list.slice(1).map(x => {
         const t = mtWib(x.mulai);
         return '<div class="mt-item"><div class="mt-tgl"><b>' + t.tgl + '</b>' + t.hari.slice(0, 3) + '</div><div class="mt-t">' + _arsEsc(x.judul) + '<span>' + t.jam + ' WIB</span>' + oleh(x) + lencana(x) + '</div>'
-          + '<a href="' + _arsEsc(x.link) + '" target="_blank" rel="noopener">Join</a></div>';
+          + mtTombol(x, 'Join') + '</div>';
       }).join('') + (mtGagal ? gagal : '') + '</div>';
   }
   function mtOpen() { if (!mtBoleh()) return; go('meeting'); mtMuat(true); mtRender(); }

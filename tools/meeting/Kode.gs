@@ -80,7 +80,7 @@ function baca_(id) {
     return { judul: ev.summary, mulai: ev.start.dateTime, selesai: ev.end.dateTime, link: ev.hangoutLink,
       tamu: (ev.attendees || []).map(function (a) { return [a.email, a.responseStatus === 'declined' ? 0 : 1]; }) };
   });
-  cache.put('k:' + id, JSON.stringify(list), 300);
+  cache.put('k:' + id, JSON.stringify(list), 60);
   return list;
 }
 
