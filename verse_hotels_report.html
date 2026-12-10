@@ -5005,7 +5005,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-02';
+  const APP_VERSION = '2026.12.10-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -29955,7 +29955,15 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const corp = roles.filter(r => !r.name.startsWith('HM ') && !HOD_HOTEL_MAP[r.name]);
     cb.innerHTML = corp.map(r => chip(r.icon + ' ' + r.name.replace(' Corporate', ''), r.name, '')).join('');
   }
-  async function populateCOO() {
+  // Muat ulang otomatis Dashboard: tanpa tulisan, dan jarak minimal 1 menit dari muat sebelumnya
+  var _cooTerakhirMuat = 0;
+  function muatDasborOtomatis_() {
+    if (Date.now() - _cooTerakhirMuat < 60000) return;
+    populateCOO(true);
+  }
+
+  async function populateCOO(diam) {
+    _cooTerakhirMuat = Date.now();
     const d = new Date();
     const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -29963,7 +29971,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 
     // Load data dari Supabase — reset dulu agar tidak duplikat
-    showToast('⏳ Memuat data...');
+    if (!diam) showToast('⏳ Memuat data...');
     const dbData = await loadFromSupabase();
     try { const w = await _rpc('arsip_wajib', { p_tgl: new Date(Date.now() + 7*3600000).toISOString().slice(0,10) }); window._cooWajib = {}; (Array.isArray(w) ? w : []).forEach(x => window._cooWajib[x.role] = x); } catch(e) { window._cooWajib = {}; }
     // Clear dan isi ulang dari database
@@ -30335,7 +30343,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const aktif = document.querySelector('.screen.active');
         const id = aktif ? aktif.id : '';
         if (id === 'screen-coo') {
-          if (typeof populateCOO === 'function') populateCOO();
+          if (typeof muatDasborOtomatis_ === 'function') muatDasborOtomatis_();
           if (typeof loadLiveProgress === 'function') loadLiveProgress();
           if (typeof rcLoadCOORoomCheckSummary === 'function') rcLoadCOORoomCheckSummary();
           if (typeof kduMaybeShowCOO === 'function') { KDU.t = 0; kduMaybeShowCOO(); }
@@ -31975,14 +31983,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (document.visibilityState !== 'visible') return;
     const cooScreen = document.getElementById('screen-coo');
     if (cooScreen && cooScreen.classList.contains('active')) {
-      populateCOO();
+      muatDasborOtomatis_();
     }
   }, 120000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    const cooScreen = document.getElementById('screen-coo');
-    if (cooScreen && cooScreen.classList.contains('active')) populateCOO();
-  });
 
   // === PUBLIC DETAIL VIEW ===
 
