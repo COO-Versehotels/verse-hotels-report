@@ -4630,6 +4630,7 @@
       <!-- 28 Nov 2026: Dashboard COO bentuk kartu menu (bento). Kartu dibuka → panel (cp-*) dengan header berwarna -->
       <div id="coo-home">
         <div class="ck-sapa"><small id="ck-tgl"></small><b id="ck-halo">Selamat datang</b></div>
+        <div id="ck-robot"></div>
         <div class="ck-bento" id="ck-bento"></div>
       </div>
 
@@ -5376,7 +5377,7 @@
           const url = typeof input === 'string' ? input : ((input && input.url) || '');
           const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
           const ours = url.indexOf(SUPA_URL) === 0 || url.indexOf('/api/') === 0 || url.indexOf(location.origin + '/api/') === 0;
-          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status)$/.test(url.split('?')[0]);
+          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|robot_ringkas|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status)$/.test(url.split('?')[0]);
           if (ours && method !== 'GET' && method !== 'HEAD' && !readOnlyRpc) {
             if (Date.now() - _lastPeekToast > 3000) {
               _lastPeekToast = Date.now();
@@ -30058,6 +30059,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function cooKartu(){
     const el = document.getElementById('ck-bento'); if (!el) return;
     mtMuat();
+    robotCek();
     const esc = _arsEsc;
     const tg = document.getElementById('ck-tgl'); if (tg) tg.textContent = _arsTglLabel(_arsHariIni());
     const hl = document.getElementById('ck-halo'); if (hl) hl.textContent = _ckJam() + ', ' + (currentRole === 'CEO' ? 'CEO' : 'Pak Ian');
@@ -30098,6 +30100,24 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('lebar', 'ck-g9', 'lain', 'Lainnya', 'Jadwal Visit · Export PDF · Intip · Manage User · Device · Broadcast', '', "cooBuka('lainnya')")
     ].join('');
     _ckHeroPanel();
+  }
+  // 11 Des 2026: Penjaga Robot — tampil HANYA bila ada robot otomatis yang macet/gagal (tanpa notifikasi). Dicek maks. tiap 5 menit.
+  async function robotCek(){
+    const el = document.getElementById('ck-robot'); if (!el || !/^(COO|CEO)$/.test(currentRole)) return;
+    const W = window._robotW || 0; if (Date.now() - W < 5 * 60e3 && window._robotD !== undefined) { robotTampil(); return; }
+    window._robotW = Date.now();
+    try { window._robotD = await _rpc('robot_ringkas', {}); } catch(e) { window._robotD = null; }
+    robotTampil();
+  }
+  function robotTampil(){
+    const el = document.getElementById('ck-robot'); if (!el) return;
+    const d = window._robotD, m = d && Array.isArray(d.masalah) ? d.masalah : [];
+    if (!m.length) { el.innerHTML = ''; return; }
+    const jam = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+    const ik = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
+    el.innerHTML = `<div style="display:flex;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">${ik}<div style="min-width:0"><div style="font-weight:800;font-size:14px">Robot otomatis bermasalah (${m.length})</div>` +
+      m.map(x => `<div style="font-size:12.5px;margin-top:4px;overflow-wrap:anywhere"><b>${_arsEsc(x.label || '')}</b> — ${x.jenis === 'gagal' ? 'gagal' : 'tidak jalan sejak ' + jam(x.terakhir_ok)}${x.pesan ? ' · ' + _arsEsc(String(x.pesan).slice(0, 140)) : ''}</div>`).join('') +
+      `<div style="font-size:11.5px;margin-top:6px;color:#7f1d1d">Yang bisa diulang otomatis sedang dicoba ulang. Bila tetap merah, minta Claude cek.</div></div></div>`;
   }
   function _ckHeroPanel(){
     const set = (p, sub, st) => { const a = document.getElementById('cp-' + p + '-sub'), b = document.getElementById('cp-' + p + '-stats'); if (a) a.textContent = sub; if (b) b.innerHTML = st; };

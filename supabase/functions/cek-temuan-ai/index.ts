@@ -37,7 +37,7 @@ Hasil:
 Jawab HANYA dengan JSON satu baris, tanpa teks lain:
 {"hasil":"sesuai|sistem|tidak|ragu","cek":"1–3 kalimat: fakta kunci + kesimpulan","saran":["1–3 tindakan konkret untuk HM, hanya bila hasil tidak/ragu"],"pola":"bila hasil sistem: pola salah baca sistem, singkat; selain itu kosong"}`;
 
-Deno.serve(async (req) => {
+async function utama(req: Request): Promise<Response> {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* kosong */ }
   const auth = await rahasia("push_system");
@@ -97,4 +97,22 @@ Deno.serve(async (req) => {
     body: JSON.stringify({ dicek: uji ? 0 : n, catatan: catatan.slice(0, 500), token_in: tin, token_out: tout, biaya_usd: Number(biaya.toFixed(5)), sumber: "api" }) });
   await setStatus(gagal ? "gangguan" : "aktif", gagal || ("Terakhir dicek " + n + " jawaban"));
   return json({ ok: !gagal, dicek: n, biaya_usd: biaya, gagal, token_in: tin, token_out: tout, uji: hasilUji || null });
+}
+
+// Penjaga Robot: catat detak tiap jalan (berhasil / gagal) — dibaca Dashboard COO
+async function detak(ok: boolean, pesan: string) {
+  const now = new Date().toISOString();
+  const isi = ok ? { terakhir_ok: now, pesan, diubah: now } : { terakhir_gagal: now, pesan, diubah: now };
+  try { await rest("robot_detak?nama=eq.cek_temuan_ai", { method: "PATCH", body: JSON.stringify(isi) }); } catch { /* abaikan */ }
+}
+Deno.serve(async (req) => {
+  let res: Response;
+  try { res = await utama(req); }
+  catch (e) { await detak(false, "Error: " + String((e as Error)?.message || e).slice(0, 200)); return json({ ok: false }, 500); }
+  if (res.status === 403) return res;
+  const d = await res.clone().json().catch(() => ({}));
+  if (d?.uji) return res;
+  if (d?.ok) await detak(true, "Dicek " + (d.dicek || 0) + " jawaban");
+  else await detak(false, String(d?.gagal || d?.alasan || "gagal"));
+  return res;
 });
