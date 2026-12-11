@@ -29652,6 +29652,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       let btn = '';
       if ((r.status === 'terbuka' || r.status === 'ditolak') && !semua && !bolehTandai(r)) btn = '<div class="na-note">Tindak lanjut ditandai oleh HM di aplikasi.</div>';
       if ((r.status === 'terbuka' || r.status === 'ditolak') && bolehTandai(r)) btn = `<div class="tf-btns"><button type="button" class="tf-tandai" onclick="tfForm('${_arsEsc(r.kunci)}')">${r.status === 'ditolak' ? '📎 Lengkapi & kirim ulang' : r.sumber === 'voucher' ? '📝 Jelaskan' : '✔️ Tandai sudah ditindaklanjuti'}</button></div>`;
+      if (r.status === 'ditolak' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-cat" onclick="tfBatalTolak('${_arsEsc(r.kunci)}', this)">↩️ Batalkan tolak</button></div><div class="na-note">Batalkan bila penolakan keliru — temuan kembali ke "menunggu keputusan COO", HM tidak perlu kirim ulang.</div>`;
       if (r.status === 'diajukan' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-ok" onclick="tfPutus('${_arsEsc(r.kunci)}', true)">✅ Setujui</button><button type="button" class="tf-cat" onclick="tfCatatanForm('${_arsEsc(r.kunci)}')">📝 Setujui + catatan</button><button type="button" class="tf-no" onclick="tfTolakForm('${_arsEsc(r.kunci)}')">❌ Tolak</button></div>`;
       return `<div class="tf-it"><div class="tf-top"><div class="tf-k">${unit}Kamar ${_arsEsc(r.kamar || '-')}<small> · ${tfTgl(r.tgl)}${r.bill && r.bill !== '-' ? ' · Bill ' + _arsEsc(r.bill) : ''}</small></div><span class="tf-bd tf-b-${r.status}">${r.sumber === 'voucher' && r.status === 'terbuka' ? 'Belum dijelaskan HM' : (lbl[r.status] || r.status)}</span></div>` +
         `<div class="tf-tx">${_arsEsc(r.teks)}</div>${r.status === 'terbuka' || r.status === 'ditolak' ? (r.sumber === 'voucher' ? tfCaraV(r) : tfCara(r.teks)) : ''}${tl}${tolak}${r.catatan_coo ? `<div class="tf-info" style="background:#f0fdf4;color:#14532d"><b>📝 Catatan COO (untuk ke depan):</b><br>${_arsEsc(r.catatan_coo).replace(/\n/g, '<br>')}</div>` : ''}${tfCekAi(r)}${btn}</div>`;
@@ -29852,6 +29853,20 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       <button type="button" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px;background:#16a34a" onclick="tfPutus('${_arsEsc(kunci)}', true, true)">✅ Setujui + kirim catatan</button>
       <button type="button" onclick="document.getElementById('tf-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
     document.body.appendChild(w);
+  }
+  // 11 Des 2026: COO membatalkan penolakan (ketuk 2x untuk konfirmasi, tanpa dialog bawaan)
+  async function tfBatalTolak(kunci, btn) {
+    if (!btn.dataset.yakin) {
+      btn.dataset.yakin = '1'; const asal = btn.textContent; btn.textContent = 'Ketuk sekali lagi untuk membatalkan tolak';
+      setTimeout(() => { if (btn.isConnected && btn.dataset.yakin) { delete btn.dataset.yakin; btn.textContent = asal; } }, 4000);
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Memproses…';
+    try {
+      await _rpc('temuan_batal_tolak', { p_kunci: kunci });
+      showToast('Penolakan dibatalkan — silakan putuskan lagi');
+      tfMaybeShow();
+    } catch (e) { btn.disabled = false; delete btn.dataset.yakin; btn.textContent = '↩️ Batalkan tolak'; showToast('Gagal: ' + ((e && e.message) || e)); }
   }
   async function tfPutus(kunci, setuju, denganCatatan) {
     let alasan = null;
