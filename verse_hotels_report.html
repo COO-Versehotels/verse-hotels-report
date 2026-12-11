@@ -28148,7 +28148,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (!el.dataset.siap) { el.innerHTML='<div class="ars-box"><div class="ars-h"><b>📁 Arsip Laporan</b></div><div class="ars-kosong">⏳ Memuat…</div></div>'; el.dataset.siap='1'; }
     const t=ARS.tgl, dari=_arsGeser(t,-14);
     try{
-      const wj = _rpc('arsip_wajib', { p_tgl: t }).catch(()=>null);
+      const wj = _rpc('arsip_wajib', { p_tgl: t, p_as: currentRole }).catch(()=>null);
       const [a,l,c,akt1,akt2]=await Promise.all([
         supa.from('arsip').select('role,hotel,tanggal,pct,task_done,task_total,fu_count,submitted_at').eq('tanggal',t),
         supa.from('laporan').select('role,hotel,tanggal,pct,task_done,task_total,fu_count,submitted_at').eq('tanggal',t),
@@ -29346,7 +29346,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (!diCoo) { const e = document.getElementById('tf-home'); if (e) { e.style.display = 'none'; e.innerHTML = ''; } }
     if (!semua && !hotel) return;
     let rows, rk = [];
-    try { rows = await _rpc('temuan_list', {}); } catch(e) { return; }
+    try { rows = await _rpc('temuan_list', { p_as: currentRole }); } catch(e) { return; }
     if (!Array.isArray(rows)) return;
     try { rk = await _rpc('temuan_rangkap_list', {}) || []; } catch(e) {}
     let cs = null; if (diCoo) { try { cs = await _rpc('cek_claude_status', {}); } catch(e) {} }   // 9 Des 2026: status Cek Claude
