@@ -6436,12 +6436,12 @@
   }
 
   // Cap tanggal-jam WIB + hotel/role di pojok kiri atas foto (dipakai upload & salinan galeri)
-  function _gambarCapWaktu(ctx, lebar, waktuMs) {
+  function _gambarCapWaktu(ctx, lebar, waktuMs, pakaiDetik) {
     const now = new Date((waktuMs || Date.now()) + 7 * 3600000); // WIB
     const pad = n => String(n).padStart(2, '0');
     const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     const dateStr = pad(now.getUTCDate()) + ' ' + bulan[now.getUTCMonth()] + ' ' + now.getUTCFullYear();
-    const timeStr = pad(now.getUTCHours()) + ':' + pad(now.getUTCMinutes()) + ' WIB';
+    const timeStr = pad(now.getUTCHours()) + ':' + pad(now.getUTCMinutes()) + (pakaiDetik ? ':' + pad(now.getUTCSeconds()) : '') + ' WIB';
     const line1 = dateStr + ', ' + timeStr;
     const line2 = (currentHotel || '') + (currentRole ? ' — ' + currentRole : '');
 
@@ -6464,6 +6464,73 @@
     ctx.font = (fontSize * 0.8) + 'px system-ui, sans-serif';
     ctx.fillStyle = '#e5e7eb';
     ctx.fillText(line2, padding, padding * 0.6 + fontSize * 1.25);
+  }
+  // 11 Des 2026: cap waktu + unit/jabatan DITEMPEL PERMANEN ke video (sama seperti foto).
+  // Video diputar sekali di kanvas (± sepanjang durasinya), tiap frame diberi cap, lalu direkam ulang.
+  function _capVideoOverlay(teks) {
+    let ov = document.getElementById('cap-video-ov');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'cap-video-ov';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:24px;';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:340px;width:100%;text-align:center;font-family:inherit;">' +
+        '<div style="font-size:16px;font-weight:800;color:#1a3556;margin-bottom:6px;">Menempelkan cap waktu ke video</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:14px;">Jangan tutup aplikasi & biarkan layar menyala</div>' +
+        '<div style="height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;"><i id="cap-video-bar" style="display:block;height:100%;width:0;background:#16a34a;transition:width .3s;"></i></div>' +
+        '<div id="cap-video-txt" style="font-size:13px;font-weight:700;color:#1a3556;margin-top:10px;"></div></div>';
+      document.body.appendChild(ov);
+    }
+    if (teks === null) { ov.remove(); return; }
+    return ov;
+  }
+  async function capVideoPermanen(file, mulaiMs) {
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) throw new Error('HP ini belum mendukung cap waktu video. Perbarui Chrome / Android System WebView.');
+    const pilihan = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const mime = pilihan.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+    if (!mime) throw new Error('HP ini belum mendukung perekaman ulang video.');
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.src = url; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;';
+    document.body.appendChild(v);
+    const bersih = () => { try { v.pause(); } catch (e) {} try { v.remove(); } catch (e) {} try { URL.revokeObjectURL(url); } catch (e) {} _capVideoOverlay(null); };
+    try {
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('Video tidak bisa dibaca')); setTimeout(() => rej(new Error('Video tidak bisa dibaca')), 15000); });
+      const dur = isFinite(v.duration) ? v.duration : 60;
+      let w = v.videoWidth || 1280, h = v.videoHeight || 720;
+      const MAKS = 1280; if (Math.max(w, h) > MAKS) { const k = MAKS / Math.max(w, h); w = Math.round(w * k / 2) * 2; h = Math.round(h * k / 2) * 2; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const stream = c.captureStream(30);
+      // suara ikut direkam (tanpa diputar ke speaker); kalau HP menolak, video tetap jalan tanpa suara
+      let ac = null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) { ac = new AC(); const src = ac.createMediaElementSource(v); const dst = ac.createMediaStreamDestination(); src.connect(dst); try { await ac.resume(); } catch (e) {} dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+      } catch (e) { ac = null; }
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000 });
+      const potong = []; rec.ondataavailable = e => { if (e.data && e.data.size) potong.push(e.data); };
+      const selesai = new Promise(res => { rec.onstop = res; });
+      const ov = _capVideoOverlay(''), bar = ov.querySelector('#cap-video-bar'), txt = ov.querySelector('#cap-video-txt');
+      const gambar = () => {
+        try { ctx.drawImage(v, 0, 0, w, h); _gambarCapWaktu(ctx, w, mulaiMs + v.currentTime * 1000, true); } catch (e) {}
+        const pct = Math.min(100, Math.round(v.currentTime / dur * 100)); bar.style.width = pct + '%'; txt.textContent = pct + '%';
+      };
+      let jalan = true;
+      const loop = () => { if (!jalan) return; gambar(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop); else requestAnimationFrame(loop); };
+      v.currentTime = 0;
+      try { await v.play(); } catch (e) { v.muted = true; await v.play(); }
+      gambar(); rec.start(1000); loop();
+      await new Promise(res => { v.onended = res; v.onerror = res; setTimeout(res, (dur + 20) * 1000); });
+      gambar(); jalan = false;
+      await new Promise(r => setTimeout(r, 250));
+      rec.stop(); await selesai;
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { ac && ac.close(); } catch (e) {}
+      const tipe = mime.split(';')[0];
+      const blob = new Blob(potong, { type: tipe });
+      if (!blob.size) throw new Error('Gagal memproses video');
+      const nama = (file.name || 'video').replace(/\.[^.]+$/, '') + (tipe === 'video/mp4' ? '.mp4' : '.webm');
+      return new File([blob], nama, { type: tipe, lastModified: Date.now() });
+    } finally { bersih(); }
   }
   // Satu langkah: baca foto (objectURL, tanpa base64) → kecilkan → cap waktu → kompres sampai ≤ maxKB.
   // Dulu: cap di 1600 px → simpan JPEG 92% → dibaca ulang → kompres; langkah tengah itu yang paling makan waktu di HP.
@@ -11360,7 +11427,18 @@
       // Foto (dari kamera maupun galeri) → cap timestamp+hotel/role + kompres dalam SATU langkah
       // (file non-gambar seperti PDF/Word/Video dikirim apa adanya)
       const waktu = Date.now();
-      const processedFile = await prosesFotoUpload(file, 150, 1024, waktu);
+      let processedFile;
+      if (_jenis === 'video') {
+        // 11 Des 2026: video wajib ber-cap waktu permanen; kalau gagal → tidak diupload
+        try {
+          const d = await _durasiVideo(file);
+          const mulai = (file.lastModified || Date.now()) - Math.round((d || 0) * 1000);
+          processedFile = await capVideoPermanen(file, mulai);
+        } catch (e) {
+          showToast('⚠️ ' + ((e && e.message) || 'Gagal menempelkan cap waktu') + ' — silakan rekam ulang');
+          continue;
+        }
+      } else processedFile = await prosesFotoUpload(file, 150, 1024, waktu);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       // Bersihkan karakter yang TIDAK diterima Cloudinary di public_id (misal "&" di "F&B Manager")
       const safeRole = currentRole.replace(/[^a-zA-Z0-9]+/g, '_');
@@ -11369,13 +11447,13 @@
       const job = {
         qid: 'q' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         taskId, role: currentRole, hotel: currentHotel, tanggal: today,
-        name: _namaF(file), type: file.type, publicId, blob: processedFile, url: null, dibuat: Date.now(),
+        name: _jenis === 'video' ? _namaF(processedFile) : _namaF(file), type: processedFile.type || file.type, publicId, blob: processedFile, url: null, dibuat: Date.now(),
         status: 'proses',
         // Simpan ke galeri HP (khusus "Wajib Foto Langsung") dilakukan SESUDAH upload, supaya tidak berebut tenaga HP
-        galeri: (isForcedCamera && (file.type || '').startsWith('video/')) ? file : null,
+        galeri: (isForcedCamera && (file.type || '').startsWith('video/')) ? processedFile : null,
         galeriSumber: (isForcedCamera && (file.type || '').startsWith('image/')) ? file : null, galeriWaktu: waktu,
       };
-      job.galeriNama = (job.galeri || job.galeriSumber) ? file.name : null;
+      job.galeriNama = (job.galeri || job.galeriSumber) ? (job.galeri ? processedFile.name : file.name) : null;
       try { if ((processedFile.type || '').startsWith('image/')) job.thumb = URL.createObjectURL(processedFile); } catch(e) {}
       _uplJob[job.qid] = job;
       await antreanSimpan(job);           // aman di HP dulu, baru dikirim
