@@ -21,7 +21,7 @@
   html.pub-mode #screen-public-detail { display:block !important; }
 .tf-kur{margin:4px 0 2px 18px;padding:0}.tf-kur li{margin:3px 0;font-weight:700}.tf-cek label{align-items:flex-start}.tf-lama{position:relative;display:inline-block}.tf-lama input{position:absolute;top:4px;left:4px;width:18px;height:18px}
 #peek-picker .pk-prog{margin-top:6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-direction:column;gap:4px}#peek-picker .pk-bar{display:block;height:6px;border-radius:9px;background:#e2e8f0;overflow:hidden}#peek-picker .pk-bar i{display:block;height:100%;border-radius:9px}
-.area-sec{margin:4px 0 10px;padding:10px 10px 2px;border:1px solid #ede9fe;border-radius:12px;background:#faf8ff}.area-sec-h{font-weight:800;font-size:12px;color:#6d28d9;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}.area-sec .task-upload-area{margin-bottom:10px}
+.area-sec{margin:4px 0 10px;padding:10px 10px 2px;border:1px solid #ede9fe;border-radius:12px;background:#faf8ff}.area-sec-h{font-weight:800;font-size:12px;color:#6d28d9;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}.area-sec .task-upload-area{margin-bottom:10px}.lok-prev{display:flex;flex-direction:column;gap:4px;margin:-4px 0 10px}.lok-prev:empty{display:none}.lok-prev .file-preview-item{max-width:100%}
 .rc2-g{font:800 11px/1 inherit;letter-spacing:.6px;color:#0f766e;margin:12px 2px 6px;text-transform:uppercase}
 .rc2-sl{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:8px}.rc2-sl.ok{border-color:#86efac}.rc2-sl.no{border-color:#fca5a5;background:#fffafa}.rc2-sl.mati{opacity:.6}
 .rc2-nm{font-weight:800;font-size:13px;color:#0f172a}.rc2-sub{font-size:11px;color:#64748b;margin:1px 0 6px}
@@ -7466,6 +7466,7 @@
             '</div>';
         }).join('') + '<div style="font-size:10px;color:var(--green);margin-top:2px;font-weight:600;">✅ ' + urls.length + ' file tersimpan</div>';
       }
+      try { _lokRefresh(taskId); } catch (e) {}
 
       // Tampilkan upload wrap
       if (uploadWrap) uploadWrap.classList.add('show');
@@ -11269,8 +11270,27 @@
     return n1 + n2;
   }
   function _lokKurang(item) { return _lokSlots(item).map(x => x.dataset.area).filter(a => _lokJumlah(item.id, a) === 0); }
+  // 11 Des 2026: foto/video ditampilkan di kotak kategorinya masing-masing (bukan menumpuk di atas)
+  function _lokSusun(item) {
+    const secs = [...item.querySelectorAll('.area-sec[data-area]')]; if (!secs.length) return;
+    const wadah = {};
+    secs.forEach(sec => {
+      let w = sec.querySelector(':scope > .lok-prev');
+      if (!w) { w = document.createElement('div'); w.className = 'lok-prev'; sec.appendChild(w); }
+      w.innerHTML = ''; wadah[sec.dataset.area] = w;
+    });
+    const list = document.getElementById(item.id + '-filelist'); if (!list) return;
+    [...list.querySelectorAll(':scope > .file-preview-item')].forEach(el => {
+      let nama = '';
+      if (el.dataset.qid && typeof _uplJob !== 'undefined' && _uplJob[el.dataset.qid]) nama = _uplJob[el.dataset.qid].name || '';
+      else { const a = el.querySelectorAll('a'); nama = (a[a.length - 1] || el).textContent || ''; }
+      const area = Object.keys(wadah).find(x => nama.indexOf(_lokPrefix(x)) === 0);
+      if (area) wadah[area].appendChild(el);
+    });
+  }
   function _lokRefresh(taskId) {
     const item = document.getElementById(taskId); if (!item) return;
+    try { _lokSusun(item); } catch (e) {}
     _lokSlots(item).forEach(sl => {
       const n = _lokJumlah(taskId, sl.dataset.area), st = sl.querySelector('.task-upload-text strong'), sp = sl.querySelector('.task-upload-text span');
       sl.classList.toggle('has-file', n > 0); if (n > 0) sl.classList.remove('required-alert');
