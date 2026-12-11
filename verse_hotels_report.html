@@ -29679,7 +29679,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     };
     // status Cek Claude: tampil di halaman (tanpa notifikasi). Tertunda bila jadwal cek sudah lewat tapi tidak jalan.
     const jamWib = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
-    // 9 Des 2026: jadwal Cek Claude 10.00, 14.00, 20.00 WIB. Tertunda = sudah lewat jadwal (+45 menit) sesudah jawaban HM masuk, tapi tidak ada run sejak jadwal itu.
+    // Jadwal Cek Claude: tiap jam 09.12–21.12 WIB (Claude API, sejak 11 Des 2026). Tertunda = sudah lewat jadwal (+45 menit) sesudah jawaban HM masuk, tapi tidak ada run sejak jadwal itu.
     const csJadwalTerakhir = () => { const wib = new Date(Date.now() + 7 * 3600e3 - 45 * 60e3), h = wib.getUTCHours(); const jam = [21,20,19,18,17,16,15,14,13,12,11,10,9].find(x => x <= h);   // 11 Des 2026: cek tiap jam 09–21 (Claude API)
       const d = new Date(Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate() - (jam === undefined ? 1 : 0), (jam === undefined ? 20 : jam) - 7)); return d.getTime(); };
     const csTelat = cs && cs.antre > 0 && cs.antre_sejak && (() => { const j = csJadwalTerakhir(); return new Date(cs.antre_sejak).getTime() < j && (!cs.terakhir || new Date(cs.terakhir).getTime() < j); })();
@@ -29828,7 +29828,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfCekAi(r) {
     if (r.status !== 'diajukan') return '';
-    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu jadwal cek berikutnya (10.00, 14.00, 20.00).</div>';
+    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu cek otomatis berikutnya, <b>' + _csBerikut() + '</b> (tiap jam 09.12–21.12 WIB).</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
     return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
   }
@@ -30118,6 +30118,14 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     el.innerHTML = `<div style="display:flex;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">${ik}<div style="min-width:0"><div style="font-weight:800;font-size:14px">Robot otomatis bermasalah (${m.length})</div>` +
       m.map(x => `<div style="font-size:12.5px;margin-top:4px;overflow-wrap:anywhere"><b>${_arsEsc(x.label || '')}</b> — ${x.jenis === 'gagal' ? 'gagal' : 'tidak jalan sejak ' + jam(x.terakhir_ok)}${x.pesan ? ' · ' + _arsEsc(String(x.pesan).slice(0, 140)) : ''}</div>`).join('') +
       `<div style="font-size:11.5px;margin-top:6px;color:#7f1d1d">Yang bisa diulang otomatis sedang dicoba ulang. Bila tetap merah, minta Claude cek.</div></div></div>`;
+  }
+  // 11 Des 2026: jam cek Claude berikutnya (cron tiap jam menit 12, 09.12–21.12 WIB)
+  function _csBerikut(){
+    const w = new Date(Date.now() + 7 * 3600e3), h = w.getUTCHours(), m = w.getUTCMinutes();
+    let j = m < 12 ? h : h + 1;
+    if (j < 9) j = 9;
+    if (j > 21) return 'besok 09.12';
+    return String(j).padStart(2, '0') + '.12';
   }
   function _ckHeroPanel(){
     const set = (p, sub, st) => { const a = document.getElementById('cp-' + p + '-sub'), b = document.getElementById('cp-' + p + '-stats'); if (a) a.textContent = sub; if (b) b.innerHTML = st; };
