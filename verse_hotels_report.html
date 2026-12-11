@@ -5240,7 +5240,9 @@
     const Cam = _kameraNative(); if (!Cam) return;            // browser biasa: tetap cara lama
     e.preventDefault(); e.stopPropagation();
     if (inp._kameraJalan) return; inp._kameraJalan = true;
-    try { localStorage.setItem(CAM_NATIVE_KEY, JSON.stringify({ k: _kunciInput(inp), role: currentRole, hotel: currentHotel, ts: Date.now() })); } catch (err) {}
+    const diRc = !!inp.closest('#rc-form-modal, #rc-defect-modal, #rc-ver-modal');
+    try { localStorage.setItem(CAM_NATIVE_KEY, JSON.stringify({ k: _kunciInput(inp), role: currentRole, hotel: currentHotel, ts: Date.now(), rc: diRc })); } catch (err) {}
+    if (diRc) { try { await rcDrafSimpan(); } catch (err) {} }   // 11 Des 2026: isian Cek Kamar aman walau app ditutup Android
     try {
       const foto = await Cam.getPhoto({ source: 'CAMERA', resultType: 'uri', quality: 85, correctOrientation: true, saveToGallery: false, width: 2000 });
       try { localStorage.removeItem(CAM_NATIVE_KEY); localStorage.removeItem(CAM_RESUME_KEY); } catch (err) {}
@@ -5263,14 +5265,16 @@
         if (!m || Date.now() - m.ts > CAM_RESUME_TTL) return;
         window._fotoNativeTertunda = true;
         const t0 = Date.now();
+        let rcSudah = false;
         const coba = async function () {
           const siap = currentRole && currentRole === m.role;
+          if (siap && m.rc && !rcSudah) { rcSudah = true; try { await rcDrafPulihkan(); } catch (e) {} }
           const inp = siap ? _cariInput(m.k) : null;
           if (inp) {
             try { localStorage.removeItem(CAM_NATIVE_KEY); } catch (e) {}
             try { await _fotoKeInput(inp, r.data); showToast('📷 Foto tadi berhasil dipulihkan dan sedang diupload'); }
             catch (e) { showToast('📷 Foto tadi gagal dipulihkan — silakan foto ulang'); }
-            try { const it = inp.closest('.task-item'); if (it) it.scrollIntoView({ block: 'center' }); } catch (e) {}
+            try { const it = inp.closest('.task-item, .rc2-sl, .rc-area-block'); if (it) it.scrollIntoView({ block: 'center' }); } catch (e) {}
             return;
           }
           if (Date.now() - t0 < 30000) setTimeout(coba, 700);
@@ -33459,6 +33463,101 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function rcHotelUnit() { return rcUserRoleType === 'HK' ? currentRole.replace('Housekeeping Supervisor ', '') : RC_HM_HOTEL_MAP[currentRole]; }
 
   // ====== ENTER ROOM CHECK SCREEN ======
+  // ====== 11 Des 2026: DRAF CEK KAMAR (tahan app ditutup Android saat kamera terbuka) ======
+  // Isian & foto form Cek Kamar / Defect / Verifikasi disimpan di HP (IndexedDB) setiap foto ditambah & tepat sebelum kamera dibuka.
+  // Kalau app tertutup lalu dibuka lagi, form dibuka kembali lengkap + foto terakhir dari kamera dimasukkan.
+  const RC_DRAF_TTL = 6 * 3600000;
+  function _rcDb() {
+    return new Promise((res, rej) => {
+      try { const r = indexedDB.open('verse_rc', 1); r.onupgradeneeded = () => r.result.createObjectStore('draf'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    });
+  }
+  async function _rcDbOp(mode, fn) {
+    const db = await _rcDb();
+    return new Promise((res, rej) => { const tx = db.transaction('draf', mode); const st = tx.objectStore('draf'); const q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+  }
+  function _rcPak(x) {   // salin data form; foto {file, dataUrl} -> {__f: Blob}
+    if (Array.isArray(x)) return x.map(_rcPak);
+    if (x && typeof x === 'object') {
+      if (x.file instanceof Blob && 'dataUrl' in x) { const o = { __f: x.file, __n: x.file.name || 'foto.jpg' }; Object.keys(x).forEach(k => { if (k !== 'file' && k !== 'dataUrl') o[k] = x[k]; }); return o; }
+      if (x instanceof Blob) return x;
+      const o = {}; Object.keys(x).forEach(k => { o[k] = _rcPak(x[k]); }); return o;
+    }
+    return x;
+  }
+  async function _rcBuka(x) {
+    if (Array.isArray(x)) { const out = []; for (const v of x) out.push(await _rcBuka(v)); return out; }
+    if (x && typeof x === 'object' && !(x instanceof Blob)) {
+      if (x.__f) {
+        const file = new File([x.__f], x.__n || 'foto.jpg', { type: x.__f.type || 'image/jpeg' });
+        const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(''); fr.readAsDataURL(file); });
+        const o = { file, dataUrl }; Object.keys(x).forEach(k => { if (k !== '__f' && k !== '__n') o[k] = x[k]; }); return o;
+      }
+      const o = {}; for (const k of Object.keys(x)) o[k] = await _rcBuka(x[k]); return o;
+    }
+    return x;
+  }
+  function _rcSegAktif(id) { const e = document.querySelector('#' + id + ' .rc-seg-opt.active'); return e ? e.dataset.v || e.dataset.cat || '' : ''; }
+  async function rcDrafSimpan() {
+    try {
+      const formBuka = document.getElementById('rc-form-modal').classList.contains('show');
+      const verBuka = !!(rcVer && document.getElementById('rc-ver-modal') && document.getElementById('rc-ver-modal').classList.contains('show'));
+      if (!formBuka && !verBuka) return;
+      const dfBuka = document.getElementById('rc-defect-modal').style.display === 'flex';
+      const d = { ts: Date.now(), role: currentRole, hotel: rcCurrentHotel, month: rcCurrentMonthKey, room: rcCurrentRoom, mode: verBuka ? 'ver' : 'form' };
+      if (verBuka) d.ver = _rcPak(rcVer);
+      else {
+        d.status = _rcSegAktif('rc-form-status'); d.clean = _rcSegAktif('rc-form-clean');
+        d.asset = document.getElementById('rc-form-asset').value; d.followup = document.getElementById('rc-form-followup').value;
+        d.foto = _rcPak(rcFormPhotos); d.defects = _rcPak(rcFormDefects); d.v2 = _rcPak(rcV2);
+        if (dfBuka) d.defect = { cat: _rcSegAktif('rc-defect-modal'), prio: document.getElementById('rc-defect-prio').value, desc: document.getElementById('rc-defect-desc').value, foto: _rcPak(rcDefectFormPhotos) };
+      }
+      await _rcDbOp('readwrite', st => st.put(d, 'draf'));
+    } catch (e) {}
+  }
+  async function rcDrafHapus() { try { await _rcDbOp('readwrite', st => st.delete('draf')); } catch (e) {} }
+  async function rcDrafPulihkan() {
+    if (window._rcPulihProses) return false;
+    window._rcPulihProses = true;
+    try { return await _rcDrafPulihkan(); } finally { window._rcPulihProses = false; }
+  }
+  async function _rcDrafPulihkan() {
+    let d = null; try { d = await _rcDbOp('readonly', st => st.get('draf')); } catch (e) { return false; }
+    if (!d) return false;
+    if (d.role !== currentRole || Date.now() - d.ts > RC_DRAF_TTL || !d.hotel || !d.room) { if (Date.now() - d.ts > RC_DRAF_TTL) rcDrafHapus(); return false; }
+    if (!document.getElementById('screen-roomcheck').classList.contains('active')) rcEnter();
+    if (rcCurrentHotel !== d.hotel || rcCurrentMonthKey !== d.month) {
+      rcCurrentHotel = d.hotel; rcCurrentMonthKey = d.month;
+      document.querySelectorAll('.rc-hotel-chip').forEach(el => el.classList.toggle('active', el.dataset.hotel === d.hotel));
+      try { rcUpdateMonthLabel(); } catch (e) {}
+    }
+    try { await rcLoadAndRender(); } catch (e) {}
+    rcCurrentRoom = d.room;
+    if (d.mode === 'ver') {
+      rcVerOpen(await _rcBuka(d.ver));
+    } else {
+      rcOpenForm();
+      const pilih = (id, v) => { if (!v) return; const e = document.querySelector('#' + id + ' .rc-seg-opt[data-v="' + v + '"]'); if (e) e.click(); };
+      pilih('rc-form-status', d.status); pilih('rc-form-clean', d.clean);
+      document.getElementById('rc-form-asset').value = d.asset || ''; document.getElementById('rc-form-followup').value = d.followup || '';
+      rcFormPhotos = (await _rcBuka(d.foto)) || { entrance: [], bedroom: [], bathroom: [] };
+      rcFormDefects = (await _rcBuka(d.defects)) || [];
+      if (d.v2) { rcV2 = await _rcBuka(d.v2); rcV2Render(); }
+      rcRenderFormPhotos(); rcRenderFormDefects();
+      if (d.defect) {
+        rcAddDefect();
+        if (d.defect.cat) { const e = document.querySelector('#rc-defect-modal .rc-seg-opt[data-cat="' + d.defect.cat + '"]'); if (e) rcPickDefectCat(e); }
+        document.getElementById('rc-defect-prio').value = d.defect.prio || 'Medium';
+        document.getElementById('rc-defect-desc').value = d.defect.desc || '';
+        rcDefectFormPhotos = (await _rcBuka(d.defect.foto)) || []; rcRenderDefectFormPhotos();
+      }
+    }
+    try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
+    showToast('📋 Isian cek kamar ' + d.room + ' dipulihkan — lanjutkan');
+    return true;
+  }
+
   function rcEnter() {
     if (!rcIsEligibleRole()) {
       showToast('Role Anda tidak punya akses Pengecekan Kamar');
@@ -33511,6 +33610,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       rcLoadAndRender();
     }
     rcUpdateMonthLabel();
+    if (!window._rcPulihProses) setTimeout(() => { rcDrafPulihkan(); }, 50);
   }
 
   function rcBack() {
@@ -34063,6 +34163,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
 
   function rcCloseForm() {
+    rcDrafHapus();
     document.getElementById('rc-form-modal').classList.remove('show');
     rcV2 = null;
     rcFormPhotos = { entrance: [], bedroom: [], bathroom: [] };
@@ -34111,6 +34212,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       }
     }
     rcRenderFormPhotos();
+    rcDrafSimpan();
   }
 
   function rcRemovePhoto(area, idx) {
@@ -34215,6 +34317,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       } catch (e) { console.error('rcV2Foto', e); }
     }
     rcV2Render();
+    rcDrafSimpan();
   }
   // Validasi; hasil {ok, pesan, cleanliness, followup}
   function rcV2Cek() {
@@ -34267,12 +34370,15 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return lebihBaru ? null : hm;
   }
   let rcVer = null;
-  function rcVerOpen() {
-    const hm = rcVerTarget(rcCurrentRoom); if (!hm) return;
-    const v2 = hm.detail && hm.detail.v === 2 && hm.detail.slot;
-    const slots = v2 ? RC_SLOT2.filter(s => hm.detail.slot[s.k]) : RC_SLOT2.filter(s => !s.opsi);
-    const slot = {}; slots.forEach(s => { slot[s.k] = { st: null, note: '', temuan: [] }; });
-    rcVer = { hm, slots, slot, tingkat: null };
+  function rcVerOpen(pulih) {
+    if (pulih && pulih.hm) rcVer = pulih;
+    else {
+      const hm = rcVerTarget(rcCurrentRoom); if (!hm) return;
+      const v2 = hm.detail && hm.detail.v === 2 && hm.detail.slot;
+      const slots = v2 ? RC_SLOT2.filter(s => hm.detail.slot[s.k]) : RC_SLOT2.filter(s => !s.opsi);
+      const slot = {}; slots.forEach(s => { slot[s.k] = { st: null, note: '', temuan: [] }; });
+      rcVer = { hm, slots, slot, tingkat: null };
+    }
     let m = document.getElementById('rc-ver-modal');
     if (!m) {
       m = document.createElement('div'); m.id = 'rc-ver-modal';
@@ -34282,7 +34388,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     document.getElementById('rc-modal').classList.remove('show');
     m.classList.add('show'); rcVerRender();
   }
-  function rcVerClose() { const m = document.getElementById('rc-ver-modal'); if (m) m.classList.remove('show'); rcVer = null; }
+  function rcVerClose() { rcDrafHapus(); const m = document.getElementById('rc-ver-modal'); if (m) m.classList.remove('show'); rcVer = null; }
   function rcVerRender() {
     const m = document.getElementById('rc-ver-modal'); if (!m || !rcVer) return;
     const hm = rcVer.hm, dt = new Date(hm.checked_at);
@@ -34318,6 +34424,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       } catch (e) {}
     }
     rcVerRender();
+    rcDrafSimpan();
   }
   async function rcVerSave() {
     if (!rcVer) return;
@@ -34410,6 +34517,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       } catch (e) { console.error('Defect photo compress error:', e); }
     }
     rcRenderDefectFormPhotos();
+    rcDrafSimpan();
   }
 
   function rcRemoveDefectPhoto(idx) {
@@ -34453,6 +34561,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     rcDefectFormPhotos = [];
     rcCloseDefectForm();
     rcRenderFormDefects();
+    rcDrafSimpan();
   }
 
   function rcRemoveFormDefect(tempId) {
