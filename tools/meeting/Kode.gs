@@ -116,6 +116,7 @@ function baca_(id) {
     var info = null;
     try { info = JSON.parse(ev.extendedProperties.shared.va); } catch (e) {}
     return { judul: ev.summary, mulai: ev.start.dateTime, selesai: ev.end.dateTime, link: ev.hangoutLink, info: info,
+      org: ((ev.creator && ev.creator.email) || (ev.organizer && ev.organizer.email) || '').toLowerCase(),
       tamu: (ev.attendees || []).map(function (a) { return [a.email, a.responseStatus === 'declined' ? 0 : 1]; }) };
   });
   cache.put('k:' + id, JSON.stringify(list), 60);
@@ -191,11 +192,19 @@ function ambil_(peran) {
     list.forEach(function (m) {
       var saya = m.tamu.filter(function (t) { return t[0] === email; })[0];
       if (saya ? !saya[1] : id !== email) return;
-      hasil[m.link + '|' + Date.parse(m.mulai)] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info };
+      hasil[m.link + '|' + Date.parse(m.mulai)] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info, org: m.org };
     });
   });
   var out = Object.keys(hasil).map(function (k) { return hasil[k]; });
   return (terbaca || out.length) ? out : null;
+}
+
+// 11 Des 2026: pembuat jadwal (email kalender) -> nama jabatan, untuk interview yang dibuat langsung di Google Calendar
+function peranDariEmail_(email) {
+  email = String(email || '').toLowerCase();
+  if (!email) return '';
+  var p = Object.keys(KALENDER).filter(function (k) { return KALENDER[k] && KALENDER[k].toLowerCase() === email; })[0];
+  return p || '';
 }
 
 // Semua interview dari kalender tim, digabung, dengan daftar pewawancara
@@ -205,7 +214,7 @@ function interviewTim_() {
     (ambil_(peran) || []).forEach(function (m) {
       if (!/interview|wawancara/i.test(m.judul)) return;
       var k = m.link + '|' + Date.parse(m.mulai);
-      if (!gabung[k]) gabung[k] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info, oleh: [] };
+      if (!gabung[k]) gabung[k] = { judul: m.judul, mulai: m.mulai, selesai: m.selesai, link: m.link, info: m.info, oleh: [], pembuat: peranDariEmail_(m.org) };
       gabung[k].oleh.push(peran);
     });
   });

@@ -35610,16 +35610,26 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const mtNama = r => MT_NAMA[r] || r;
   const mtPewawancara = m => (m.info.pewawancara || []).map(mtNama).concat(m.info.lain ? [m.info.lain] : []).join(', ') || '—';
   // Daftar interview: tabel di layar lebar, kartu di HP
+  // 11 Des 2026: interview yang dibuat langsung di Google Calendar (tanpa form app) — isi kolom dari judulnya.
+  // Contoh judul: "Interview Verse Cirebon kandidat HK SPV - Amin Mubaroq"
+  function mtInfoJudul(m) {
+    const j = String(m.judul || ''); const r = {};
+    const u = j.match(/verse\s*lite|verse\s*luxe|verse\s*cirebon|oak\s*tree|corporate/i);
+    if (u) r.penempatan = { 'verselite':'Verse Lite','verseluxe':'Verse Luxe','versecirebon':'Verse Cirebon','oaktree':'Oak Tree','corporate':'Corporate' }[u[0].toLowerCase().replace(/\s+/g, '')];
+    const k = j.match(/\s[-–—]\s*([^-–—]+)$/); if (k) r.kandidat = k[1].trim();
+    const ps = j.match(/kandidat\s+(.+?)\s*[-–—]/i) || j.match(/\(([^,)]+),/); if (ps) r.posisi = ps[1].trim();
+    return r;
+  }
   function mtTabel(list) {
     const sel = (label, isi, kls) => '<td data-label="' + label + '"' + (kls ? ' class="' + kls + '"' : '') + '>' + isi + '</td>';
     return '<div class="mt-tblw"><table class="mt-tbl"><thead><tr>' + ['Tanggal & jam','Kandidat','Posisi','Penempatan','Pewawancara','Dibuat oleh',''].map(x => '<th>' + _arsEsc(x) + '</th>').join('') + '</tr></thead><tbody>'
       + list.map(m => {
-        const w = mtWib(m.mulai), i = m.info;
+        const w = mtWib(m.mulai), i = m.info, ij = i ? {} : mtInfoJudul(m);
         return '<tr>' + sel('Tanggal & jam', w.hari.slice(0, 3) + ' ' + w.tgl + ' ' + w.bulan.slice(0, 3) + ' · ' + w.jam + (mtLive(m) ? '<br><i class="mt-live">Berlangsung (sesuai jadwal)</i>' : ''))
           + sel('Kandidat', '<b>' + _arsEsc(i ? i.kandidat : m.judul) + '</b>' + (i && i.catatan ? '<br><small>' + _arsEsc(i.catatan) + '</small>' : ''))
-          + sel('Posisi', _arsEsc(i ? i.posisi : '—')) + sel('Penempatan', _arsEsc(i ? i.penempatan : '—'))
+          + sel('Posisi', _arsEsc(i ? i.posisi : (ij.posisi || '—'))) + sel('Penempatan', _arsEsc(i ? i.penempatan : (ij.penempatan || '—')))
           + sel('Pewawancara', _arsEsc(i ? mtPewawancara(m) : (m.oleh || []).map(mtNama).join(', ') || '—'))
-          + sel('Dibuat oleh', _arsEsc(i ? mtNama(i.dibuat) : '—'))
+          + sel('Dibuat oleh', _arsEsc(i ? mtNama(i.dibuat) : (m.pembuat ? mtNama(m.pembuat) : '—')))
           + sel('', mtTombol(m, 'Join') + mtTombolBagi(m), 'mt-aksi') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
