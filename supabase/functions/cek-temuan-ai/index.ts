@@ -46,8 +46,12 @@ Deno.serve(async (req) => {
   const key = await rahasia("anthropic_api_key");
   if (!key) { await setStatus("belum", "API key belum dipasang"); return json({ ok: false, alasan: "tanpa key" }); }
 
-  const rows = await rest("temuan_fo?select=kunci,hotel,tgl,sumber,kamar,jenis,teks,cara,karyawan,nominal_ganti,keterangan,alasan_tolak,data_cek,diajukan_at,cek_ai_at&status=eq.diajukan&order=diajukan_at.asc&limit=60");
-  const antre = (rows || []).filter((x: any) => !x.cek_ai_at || x.cek_ai_at < x.diajukan_at).slice(0, MAKS_PER_JALAN);
+  // uji: cek 1 jawaban HM yang sudah pernah dicek, TANPA menulis hasil ke temuan (memastikan API key & saldo jalan)
+  const uji = body.uji === true;
+  const rows = uji
+    ? await rest("temuan_fo?select=kunci,hotel,tgl,sumber,kamar,jenis,teks,cara,karyawan,nominal_ganti,keterangan,alasan_tolak,data_cek,diajukan_at,cek_ai_at,cek_ai_hasil&cara=not.is.null&cek_ai_at=not.is.null&order=diajukan_at.desc&limit=1")
+    : await rest("temuan_fo?select=kunci,hotel,tgl,sumber,kamar,jenis,teks,cara,karyawan,nominal_ganti,keterangan,alasan_tolak,data_cek,diajukan_at,cek_ai_at&status=eq.diajukan&order=diajukan_at.asc&limit=60");
+  const antre = uji ? (rows || []) : (rows || []).filter((x: any) => !x.cek_ai_at || x.cek_ai_at < x.diajukan_at).slice(0, MAKS_PER_JALAN);
   if (!antre.length) return json({ ok: true, dicek: 0 });
 
   let tin = 0, tout = 0, n = 0, gagal = "";
@@ -79,6 +83,7 @@ Deno.serve(async (req) => {
     const cek = String((h && h.cek) || "Jawaban Claude tidak terbaca — periksa manual.").slice(0, 600);
     const saran = (hasil === "tidak" || hasil === "ragu") && h && Array.isArray(h.saran) && h.saran.length ? h.saran.slice(0, 3).map((s: unknown) => String(s).slice(0, 200)).join("\n") : null;
     if (hasil === "sistem" && h && h.pola) pola.push(String(h.pola).slice(0, 120));
+    if (uji) { n++; rekap[hasil] = 1; (rekap as any).__uji = { hasil, cek, lama: t.cek_ai_hasil }; continue; }
     await rest("temuan_fo?kunci=eq." + encodeURIComponent(t.kunci) + "&status=eq.diajukan", {
       method: "PATCH", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ cek_ai: cek, cek_ai_hasil: hasil, cek_ai_saran: saran, cek_ai_at: new Date().toISOString() }),
@@ -86,9 +91,10 @@ Deno.serve(async (req) => {
     n++; rekap[hasil] = (rekap[hasil] || 0) + 1;
   }
   const biaya = tin * HARGA_IN + tout * HARGA_OUT;
-  const catatan = Object.entries(rekap).map(([k, v]) => k + " " + v).join(", ") + (pola.length ? " · pola sistem: " + pola.join("; ") : "") + (gagal ? " · berhenti: " + gagal : "");
+  const hasilUji = (rekap as any).__uji; delete (rekap as any).__uji;
+  const catatan = (uji ? "uji API: " : "") + Object.entries(rekap).map(([k, v]) => k + " " + v).join(", ") + (pola.length ? " · pola sistem: " + pola.join("; ") : "") + (gagal ? " · berhenti: " + gagal : "");
   if (n) await rest("cek_claude_run", { method: "POST", headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ dicek: n, catatan: catatan.slice(0, 500), token_in: tin, token_out: tout, biaya_usd: Number(biaya.toFixed(5)), sumber: "api" }) });
+    body: JSON.stringify({ dicek: uji ? 0 : n, catatan: catatan.slice(0, 500), token_in: tin, token_out: tout, biaya_usd: Number(biaya.toFixed(5)), sumber: "api" }) });
   await setStatus(gagal ? "gangguan" : "aktif", gagal || ("Terakhir dicek " + n + " jawaban"));
-  return json({ ok: !gagal, dicek: n, biaya_usd: biaya, gagal });
+  return json({ ok: !gagal, dicek: n, biaya_usd: biaya, gagal, token_in: tin, token_out: tout, uji: hasilUji || null });
 });
