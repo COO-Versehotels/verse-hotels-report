@@ -29593,6 +29593,30 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return `Ditandai ${oleh}${aj ? ' ' + tfJam(r.diajukan_at) : ''}${r.diputus_oleh ? ' · ' + kata + ' ' + _arsEsc(r.diputus_oleh) + ' ' + tfJam(r.diputus_at) : ''}`;
   }
   function tfRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  // 11 Des 2026: COO memasang API key Claude (disimpan di server; tidak bisa dibaca lagi dari aplikasi)
+  function aiKunciForm() {
+    let m = document.getElementById('ai-kunci-modal');
+    if (!m) { m = document.createElement('div'); m.id = 'ai-kunci-modal'; document.body.appendChild(m); }
+    m.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+    m.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;font-size:13px;color:#1e293b">' +
+      '<div style="font-size:16px;font-weight:800;margin-bottom:6px">🔑 Pasang API key Claude</div>' +
+      '<div style="color:#475569;line-height:1.5;margin-bottom:10px">Tempel API key dari <b>console.anthropic.com → API Keys</b> (diawali <code>sk-ant-</code>). Key disimpan aman di server dan tidak bisa dilihat lagi dari aplikasi.</div>' +
+      '<input id="ai-kunci-in" type="password" autocomplete="off" placeholder="sk-ant-..." style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px">' +
+      '<div id="ai-kunci-msg" style="min-height:18px;margin-top:6px;font-size:12px;color:#b91c1c"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" id="ai-kunci-batal" style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer">Batal</button>' +
+      '<button type="button" id="ai-kunci-simpan" style="border:none;background:#1a3a5c;color:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer">Simpan</button></div></div>';
+    const tutup = () => { m.remove(); };
+    m.onclick = e => { if (e.target === m) tutup(); };
+    m.querySelector('#ai-kunci-batal').onclick = tutup;
+    m.querySelector('#ai-kunci-simpan').onclick = async () => {
+      const v = m.querySelector('#ai-kunci-in').value.trim(), msg = m.querySelector('#ai-kunci-msg');
+      if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)) { msg.textContent = 'Format key belum benar (harus diawali sk-ant-).'; return; }
+      const b = m.querySelector('#ai-kunci-simpan'); b.disabled = true; b.textContent = 'Menyimpan...';
+      try { await _rpc('ai_kunci_simpan', { p_kunci: v }); tutup(); showToast('✅ API key Claude tersimpan — pengecekan otomatis tiap jam 09.00–21.00'); try { tfMaybeShow(); } catch (e) {} }
+      catch (e) { msg.textContent = 'Gagal menyimpan: ' + ((e && e.message) || 'coba lagi'); b.disabled = false; b.textContent = 'Simpan'; }
+    };
+    setTimeout(() => { try { m.querySelector('#ai-kunci-in').focus(); } catch (e) {} }, 50);
+  }
   async function tfMaybeShow() {
     const diCoo = currentRole === 'COO' || currentRole === 'CEO';
     const semua = diCoo || ['Ops HR Manager','HR Officer','CRA Corporate'].includes(currentRole);
@@ -29643,15 +29667,24 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       NA_UNITS.map(u => { const c = hitU(u[0]), on = fu === u[0] && !fs;
         return `<button type="button" onclick="tfLompat('${u[0]}','')" style="text-align:left;border:none;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;${on ? 'background:#1a3a5c;color:#fff' : 'background:#fff;color:#0f172a'}">${_arsEsc(u[1])}</button>` +
           `<span style="text-align:center">${kotak(u[0], 'tunggu', c.t, 'background:#fef3c7;color:#92400e')}</span><span style="text-align:center">${kotak(u[0], 'buka', c.b, 'background:#fee2e2;color:#991b1b')}</span><span style="text-align:center">${kotak(u[0], 'selesai', c.s, 'background:#dcfce7;color:#166534')}</span>`; }).join('') + '</div></div>';
+    // 11 Des 2026: status Claude API (bayar per pemakaian) + tombol pasang API key
+    const aiBar = a => {
+      if (!a) return '';
+      const btn = t => ` <button type="button" onclick="aiKunciForm()" style="margin-left:4px;border:none;border-radius:8px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;background:#1a3a5c;color:#fff">${t}</button>`;
+      if (!a.ada_kunci) return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fff7ed;color:#9a3412">🔑 Claude API belum dipasang — cek jawaban HM masih memakai langganan Claude.${btn('Pasang API key')}</div>`;
+      if (a.status === 'saldo_habis') return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fef2f2;color:#991b1b">💳 <b>Saldo Claude API habis.</b> Isi ulang di console.anthropic.com → Billing. Pengecekan otomatis lanjut sendiri setelah saldo terisi.</div>`;
+      if (a.status === 'kunci_salah') return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fef2f2;color:#991b1b">🔑 <b>API key ditolak.</b> Buat key baru di console.anthropic.com lalu pasang ulang.${btn('Ganti API key')}</div>`;
+      return `<div style="margin-top:4px;font-size:11px;color:#64748b">Claude API · bulan ini ${a.dicek_bulan || 0} jawaban dicek · biaya ±US$${Number(a.biaya_bulan || 0).toFixed(2)}${a.status === 'gangguan' ? ' · ⚠️ ' + _arsEsc(a.pesan || '') + ' (dicoba lagi tiap jam)' : ''} <a href="javascript:aiKunciForm()" style="color:#64748b">ganti key</a></div>`;
+    };
     // status Cek Claude: tampil di halaman (tanpa notifikasi). Tertunda bila jadwal cek sudah lewat tapi tidak jalan.
     const jamWib = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
     // 9 Des 2026: jadwal Cek Claude 10.00, 14.00, 20.00 WIB. Tertunda = sudah lewat jadwal (+45 menit) sesudah jawaban HM masuk, tapi tidak ada run sejak jadwal itu.
-    const csJadwalTerakhir = () => { const wib = new Date(Date.now() + 7 * 3600e3 - 45 * 60e3), h = wib.getUTCHours(); const jam = [20, 14, 10].find(x => x <= h);
+    const csJadwalTerakhir = () => { const wib = new Date(Date.now() + 7 * 3600e3 - 45 * 60e3), h = wib.getUTCHours(); const jam = [21,20,19,18,17,16,15,14,13,12,11,10,9].find(x => x <= h);   // 11 Des 2026: cek tiap jam 09–21 (Claude API)
       const d = new Date(Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate() - (jam === undefined ? 1 : 0), (jam === undefined ? 20 : jam) - 7)); return d.getTime(); };
     const csTelat = cs && cs.antre > 0 && cs.antre_sejak && (() => { const j = csJadwalTerakhir(); return new Date(cs.antre_sejak).getTime() < j && (!cs.terakhir || new Date(cs.terakhir).getTime() < j); })();
     const csBar = !cs ? '' : `<div style="margin:0 0 8px;padding:7px 12px;border-radius:10px;font-size:12px;${csTelat ? 'background:#fef2f2;color:#991b1b' : 'background:#f1f5f9;color:#334155'}">${csTelat
-      ? `⚠️ <b>Cek Claude tertunda</b> – ${cs.antre} jawaban HM belum dicek sejak ${jamWib(cs.antre_sejak)}. Kemungkinan kuota Claude habis; putuskan manual dulu.`
-      : `🤖 Cek Claude terakhir jalan: <b>${jamWib(cs.terakhir)}</b>${cs.antre ? ` · ${cs.antre} jawaban HM menunggu jadwal berikutnya` : ' · semua jawaban HM sudah dicek'}`}</div>`;
+      ? `⚠️ <b>Cek Claude tertunda</b> – ${cs.antre} jawaban HM belum dicek sejak ${jamWib(cs.antre_sejak)}.${cs.api && /saldo|kunci/.test(cs.api.status || '') ? '' : ' Putuskan manual dulu.'}`
+      : `🤖 Cek Claude terakhir jalan: <b>${jamWib(cs.terakhir)}</b>${cs.antre ? ` · ${cs.antre} jawaban HM menunggu jadwal berikutnya` : ' · semua jawaban HM sudah dicek'}`}${aiBar(cs.api)}</div>`;
     const filterBar = !(fu || fs) ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#e0f2fe;color:#0c4a6e;font-size:12.5px"><span>Menampilkan: <b>${fu ? _arsEsc(TF_PENDEK[fu] || fu) : 'Semua unit'}</b>${fs ? ' · <b>' + LBL[fs] + '</b>' : ''} (${aktif.length})</span><button type="button" onclick="tfLompat('','')" style="border:none;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;background:#0c4a6e;color:#fff;cursor:pointer">✕ Tampilkan semua</button></div>`;
     // daftar: COO/Corp -> satu kartu per unit; HM -> daftar biasa
     const kartuUnit = (list, fn) => {
