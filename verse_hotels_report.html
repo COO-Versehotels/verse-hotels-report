@@ -18242,7 +18242,7 @@ ROLE_TASKS["F&B Manager Verse Luxe"] = {
             <span class="task-cat-title">Check Breakfast Setup</span>
             <span class="task-cat-count">0/1</span>
           </div>
-          <div class="task-item" id="task_2" onclick="toggleTask('task_2')">
+          <div class="task-item" id="task_2" data-area-task="1" onclick="toggleTask('task_2')">
             <div class="task-item-top">
               <div class="task-number" id="task_2-num" data-orig-num="2">2</div>
               <div style="flex:1;"><ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;"><li>Cek kelengkapan menu breakfast sesuai BOM</li><li>Cek setup buffet, table, cutlery</li><li>Cek persiapan beverage station</li></ul></div>
@@ -18252,19 +18252,62 @@ ROLE_TASKS["F&B Manager Verse Luxe"] = {
               <button class="status-btn" onclick="setStatus(event,'task_2','not')">✗ Tidak Dikerjakan</button>
             </div>
             <div class="task-upload-wrap" id="task_2-upload">
-              <div class="task-upload-area" id="task_2-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*,video/*" multiple onchange="handleFileUpload(this,'task_2',true)">
-                  <span class="task-upload-icon">🎥</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto/Video</strong>
-                    <span>Boleh foto/video, kamera atau galeri</span>
-                  </div>
-                </label>
-              </div>
+              
               <div class="file-preview-list" id="task_2-filelist"></div>
             </div>
-            <div class="task-note-wrap" id="task_2-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+            <div class="task-note-wrap" id="task_2-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap kategori, 1 video &amp; isi semua keterangan</div>
+              <div class="area-sec" data-area="Main Course">
+                <div class="area-sec-h">▸ Main Course</div>
+                <div class="task-upload-area area-slot" data-area="Main Course">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Main Course" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Main Course</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Appetizer">
+                <div class="area-sec-h">▸ Appetizer</div>
+                <div class="task-upload-area area-slot" data-area="Appetizer">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Appetizer" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Appetizer</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Drink">
+                <div class="area-sec-h">▸ Drink</div>
+                <div class="task-upload-area area-slot" data-area="Drink">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Drink" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Drink</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec area-sec-video" data-area="Video">
+                <div class="area-sec-h">▸ Video Keseluruhan</div>
+                <div class="task-upload-area area-slot" data-area="Video" data-jenis="video">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="video/*" capture="environment" data-area="Video" data-jenis="video" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">🎥</span>
+                    <div class="task-upload-text">
+                      <strong>Video</strong>
+                      <span>Rekam langsung dari kamera HP · maks 1 menit</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Menu Sold Out / Not Available?</label>
                 <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
@@ -18374,7 +18417,7 @@ ROLE_TASKS["F&B Manager Verse Luxe"] = {
             <span class="task-cat-title">Check Closing Breakfast</span>
             <span class="task-cat-count">0/1</span>
           </div>
-          <div class="task-item" id="task_5" onclick="toggleTask('task_5')">
+          <div class="task-item" id="task_5" data-area-task="1" onclick="toggleTask('task_5')">
             <div class="task-item-top">
               <div class="task-number" id="task_5-num" data-orig-num="5">5</div>
               <div style="flex:1;"><ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;"><li>Cek cleanliness resto &amp; kitchen</li><li>Review total pax breakfast</li><li>Discuss feedback team</li></ul></div>
@@ -18384,19 +18427,62 @@ ROLE_TASKS["F&B Manager Verse Luxe"] = {
               <button class="status-btn" onclick="setStatus(event,'task_5','not')">✗ Tidak Dikerjakan</button>
             </div>
             <div class="task-upload-wrap" id="task_5-upload">
-              <div class="task-upload-area" id="task_5-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*,video/*" multiple onchange="handleFileUpload(this,'task_5',true)">
-                  <span class="task-upload-icon">🎥</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto/Video</strong>
-                    <span>Boleh foto/video, kamera atau galeri</span>
-                  </div>
-                </label>
-              </div>
+              
               <div class="file-preview-list" id="task_5-filelist"></div>
             </div>
-            <div class="task-note-wrap" id="task_5-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+            <div class="task-note-wrap" id="task_5-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap kategori, 1 video &amp; isi semua keterangan</div>
+              <div class="area-sec" data-area="Area Resto">
+                <div class="area-sec-h">▸ Area Resto</div>
+                <div class="task-upload-area area-slot" data-area="Area Resto">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Area Resto" onchange="handleFileUpload(this,'task_5',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Area Resto</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Area Kitchen">
+                <div class="area-sec-h">▸ Area Kitchen</div>
+                <div class="task-upload-area area-slot" data-area="Area Kitchen">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Area Kitchen" onchange="handleFileUpload(this,'task_5',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Area Kitchen</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Sisa Makanan">
+                <div class="area-sec-h">▸ Sisa Makanan</div>
+                <div class="task-upload-area area-slot" data-area="Sisa Makanan">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Sisa Makanan" onchange="handleFileUpload(this,'task_5',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Sisa Makanan</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec area-sec-video" data-area="Video">
+                <div class="area-sec-h">▸ Video Keseluruhan</div>
+                <div class="task-upload-area area-slot" data-area="Video" data-jenis="video">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="video/*" capture="environment" data-area="Video" data-jenis="video" onchange="handleFileUpload(this,'task_5',true)">
+                    <span class="task-upload-icon">🎥</span>
+                    <div class="task-upload-text">
+                      <strong>Video</strong>
+                      <span>Rekam langsung dari kamera HP · maks 1 menit</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Kondisi Area Resto saat closing?</label>
                 <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
@@ -19011,7 +19097,7 @@ ROLE_TASKS["F&B Manager Oak Tree"] = {
             <span class="task-cat-title">Check Breakfast Setup</span>
             <span class="task-cat-count">0/1</span>
           </div>
-          <div class="task-item" id="task_2" onclick="toggleTask('task_2')">
+          <div class="task-item" id="task_2" data-area-task="1" onclick="toggleTask('task_2')">
             <div class="task-item-top">
               <div class="task-number" id="task_2-num" data-orig-num="2">2</div>
               <div style="flex:1;"><ul style="margin:0;padding-left:16px;font-size:13px;color:var(--gray-600);line-height:1.8;"><li>Cek kelengkapan menu breakfast sesuai BOM</li><li>Cek setup buffet, table, cutlery</li><li>Cek persiapan beverage station</li></ul></div>
@@ -19021,19 +19107,62 @@ ROLE_TASKS["F&B Manager Oak Tree"] = {
               <button class="status-btn" onclick="setStatus(event,'task_2','not')">✗ Tidak Dikerjakan</button>
             </div>
             <div class="task-upload-wrap" id="task_2-upload">
-              <div class="task-upload-area" id="task_2-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*,video/*" multiple onchange="handleFileUpload(this,'task_2',true)">
-                  <span class="task-upload-icon">🎥</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto/Video</strong>
-                    <span>Boleh foto/video, kamera atau galeri</span>
-                  </div>
-                </label>
-              </div>
+              
               <div class="file-preview-list" id="task_2-filelist"></div>
             </div>
-            <div class="task-note-wrap" id="task_2-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+            <div class="task-note-wrap" id="task_2-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap kategori, 1 video &amp; isi semua keterangan</div>
+              <div class="area-sec" data-area="Main Course">
+                <div class="area-sec-h">▸ Main Course</div>
+                <div class="task-upload-area area-slot" data-area="Main Course">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Main Course" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Main Course</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Appetizer">
+                <div class="area-sec-h">▸ Appetizer</div>
+                <div class="task-upload-area area-slot" data-area="Appetizer">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Appetizer" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Appetizer</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Drink">
+                <div class="area-sec-h">▸ Drink</div>
+                <div class="task-upload-area area-slot" data-area="Drink">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Drink" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Drink</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec area-sec-video" data-area="Video">
+                <div class="area-sec-h">▸ Video Keseluruhan</div>
+                <div class="task-upload-area area-slot" data-area="Video" data-jenis="video">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="video/*" capture="environment" data-area="Video" data-jenis="video" onchange="handleFileUpload(this,'task_2',true)">
+                    <span class="task-upload-icon">🎥</span>
+                    <div class="task-upload-text">
+                      <strong>Video</strong>
+                      <span>Rekam langsung dari kamera HP · maks 1 menit</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Menu Sold Out / Not Available?</label>
                 <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
@@ -19367,7 +19496,7 @@ ROLE_TASKS["F&B Manager Oak Tree"] = {
               </div>
             </div>
           </div>
-<div class="task-item" id="task_10" onclick="toggleTask('task_10')">
+<div class="task-item" id="task_10" data-area-task="1" onclick="toggleTask('task_10')">
             <div class="task-item-top">
               <div class="task-number" id="task_10-num" data-orig-num="10">10</div>
               <div style="flex:1;"><span class="task-text" style="font-size:13px;font-weight:700;color:var(--navy);">Closing Breakfast Unit Oak Tree</span></div>
@@ -19377,19 +19506,62 @@ ROLE_TASKS["F&B Manager Oak Tree"] = {
               <button class="status-btn" onclick="setStatus(event,'task_10','not')">✗ Tidak Dikerjakan</button>
             </div>
             <div class="task-upload-wrap" id="task_10-upload">
-              <div class="task-upload-area" id="task_10-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*,video/*" multiple onchange="handleFileUpload(this,'task_10',true)">
-                  <span class="task-upload-icon">🎥</span>
-                  <div class="task-upload-text">
-                    <strong>Upload Foto/Video</strong>
-                    <span>Boleh foto/video, kamera atau galeri</span>
-                  </div>
-                </label>
-              </div>
+              
               <div class="file-preview-list" id="task_10-filelist"></div>
             </div>
-            <div class="task-note-wrap" id="task_10-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+            <div class="task-note-wrap" id="task_10-note"><div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib foto setiap kategori, 1 video &amp; isi semua keterangan</div>
+              <div class="area-sec" data-area="Area Resto">
+                <div class="area-sec-h">▸ Area Resto</div>
+                <div class="task-upload-area area-slot" data-area="Area Resto">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Area Resto" onchange="handleFileUpload(this,'task_10',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Area Resto</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Area Kitchen">
+                <div class="area-sec-h">▸ Area Kitchen</div>
+                <div class="task-upload-area area-slot" data-area="Area Kitchen">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Area Kitchen" onchange="handleFileUpload(this,'task_10',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Area Kitchen</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec" data-area="Sisa Makanan">
+                <div class="area-sec-h">▸ Sisa Makanan</div>
+                <div class="task-upload-area area-slot" data-area="Sisa Makanan">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="image/*" capture="environment" multiple data-area="Sisa Makanan" onchange="handleFileUpload(this,'task_10',true)">
+                    <span class="task-upload-icon">📷</span>
+                    <div class="task-upload-text">
+                      <strong>Foto Sisa Makanan</strong>
+                      <span>Wajib foto langsung dari kamera HP</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="area-sec area-sec-video" data-area="Video">
+                <div class="area-sec-h">▸ Video Keseluruhan</div>
+                <div class="task-upload-area area-slot" data-area="Video" data-jenis="video">
+                  <label class="task-upload-btn" onclick="event.stopPropagation()">
+                    <input type="file" accept="video/*" capture="environment" data-area="Video" data-jenis="video" onchange="handleFileUpload(this,'task_10',true)">
+                    <span class="task-upload-icon">🎥</span>
+                    <div class="task-upload-text">
+                      <strong>Video</strong>
+                      <span>Rekam langsung dari kamera HP · maks 1 menit</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Actual Pax Breakfast?</label>
                 <textarea class="task-note task-q1" rows="1" placeholder="Contoh: 50" onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
