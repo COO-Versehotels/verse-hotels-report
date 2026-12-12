@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.10-11';
+  const APP_VERSION = '2026.12.12-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -5804,7 +5804,13 @@
   // =============================================================
   // 26 Okt 2026: lampiran PDF (mis. Night Audit Report) → thumbnail halaman 1 dari Cloudinary; tautan tetap membuka PDF-nya
   function _isVideoFile(f) { const u = typeof f === 'string' ? f : (f && f.url) || ''; return /\/v\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]+\.mp4/.test(u) || /^video\//.test((f && f.type) || '') || /\.(mp4|mov|webm|3gp)(\?|$)/i.test(u); }
-  function _videoHtml(u) { return `<video src="${u}" controls preload="metadata" playsinline style="width:180px;max-width:100%;height:120px;border-radius:8px;border:1px solid #e0e0e0;background:#000;display:block;"></video>`; }
+  // 12 Des 2026: video dimainkan LANGSUNG dari Google Drive (bukan lewat proxy Vercel /v/ — cache edge Vercel menyimpan potongan Range
+  // pertama saja sehingga video hitam/tidak bisa diputar). Link lama /v/<tgl>/<id>.mp4 di database tetap dipakai, hanya diubah saat tampil.
+  function _videoDirect(u) { const m = /\/v\/\d{4}-\d{2}-\d{2}\/([A-Za-z0-9_-]{20,80})\.mp4/.exec(u || ''); return m ? { id: m[1], src: 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download&confirm=t', buka: 'https://drive.google.com/file/d/' + m[1] + '/view' } : { id: '', src: u, buka: u }; }
+  function _videoHtml(u) {
+    const d = _videoDirect(u);
+    return `<div style="width:180px;max-width:100%;"><video src="${d.src}" controls preload="metadata" playsinline style="width:100%;height:120px;border-radius:8px;border:1px solid #e0e0e0;background:#000;display:block;"></video><a href="${d.buka}" target="_blank" rel="noopener" style="display:block;margin-top:4px;font-size:11px;font-weight:700;color:#6d28d9;text-decoration:none;">▶ Buka video</a></div>`;
+  }
   function thumbSrc_(u) {
     if (typeof u !== 'string') return u;
     { const id = _drvPdfId(u); if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w300'; }
