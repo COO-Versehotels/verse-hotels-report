@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.12-01';
+  const APP_VERSION = '2026.12.12-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -5811,6 +5811,15 @@
     const d = _videoDirect(u);
     return `<div style="width:180px;max-width:100%;"><video src="${d.src}" controls preload="metadata" playsinline style="width:100%;height:120px;border-radius:8px;border:1px solid #e0e0e0;background:#000;display:block;"></video><a href="${d.buka}" target="_blank" rel="noopener" style="display:block;margin-top:4px;font-size:11px;font-weight:700;color:#6d28d9;text-decoration:none;">▶ Buka video</a></div>`;
   }
+  // 12 Des 2026: foto Worksheet (kertas landscape difoto dengan HP tegak -> isi miring 90° di dalam file) otomatis ditampilkan landscape.
+  // Hanya cara tampil: file asli + timestamp tidak diubah. Foto yang pikselnya sudah landscape tidak diputar.
+  function _wsLabel(t) { return /wor[ks]{1,2}he+[a-z]/i.test(String(t || '')); }
+  function _wsThumb(u) {
+    return `<a href="${u}" target="_blank" data-ws="1" style="display:block;position:relative;width:150px;height:112px;overflow:hidden;border-radius:8px;border:1px solid #e0e0e0;background:#f1f5f9;"><img src="${thumbSrc_(u)}" onload="_wsOnload(this)" style="position:absolute;top:50%;left:50%;width:112px;height:150px;margin:-75px 0 0 -56px;transform:rotate(-90deg);object-fit:cover;" loading="lazy" onerror="this.style.display='none'"></a>`;
+  }
+  function _wsOnload(im) {
+    if (im.naturalWidth > im.naturalHeight) { im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'; if (im.parentElement) im.parentElement.dataset.ws = '0'; }
+  }
   function thumbSrc_(u) {
     if (typeof u !== 'string') return u;
     { const id = _drvPdfId(u); if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w300'; }
@@ -5861,6 +5870,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 6px;color:#fff;font-size:12px;">
         <span id="pv-hit" style="font-weight:800;font-size:14px;min-width:54px;">${banyak ? '' : '<span style="opacity:.7;font-weight:400;font-size:12px;">Ketuk 2x untuk zoom</span>'}</span>
         <span style="display:flex;gap:8px;">
+        <button id="pv-rot" style="height:40px;padding:0 14px;border-radius:20px;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:13px;font-weight:800;cursor:pointer;">↻ Putar</button>
         <button id="pv-share" style="height:40px;padding:0 14px;border-radius:20px;border:none;background:#25D366;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">📤 Bagikan</button>
         <button id="pv-close" style="width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:20px;cursor:pointer;">✕</button></span>
       </div>
@@ -5883,8 +5893,29 @@
       if (zoomed) { box.style.display = 'block'; img.style.maxWidth = 'none'; img.style.maxHeight = 'none'; img.style.width = '250%'; }
       else { box.style.display = 'flex'; img.style.width = ''; img.style.maxWidth = '100%'; img.style.maxHeight = '100%'; }
     };
+    // rotasi: gambar digambar ulang di canvas (zoom tetap jalan); kalau canvas gagal (CORS) pakai gambar asli
+    const terapkan = (it) => {
+      const rot = ((it.rot || 0) % 360 + 360) % 360;
+      if (!rot) { img.src = it.url; return; }
+      const kunci = it.url + '|' + rot;
+      if (it._rotKey === kunci && it._rotUrl) { img.src = it._rotUrl; return; }
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        if (_pvDaftar[_pvIdx] !== it) return;
+        if (it.auto && im.naturalWidth > im.naturalHeight) { img.src = it.url; return; }
+        try {
+          const c = document.createElement('canvas'), sw = rot === 180 ? im.naturalWidth : im.naturalHeight, sh = rot === 180 ? im.naturalHeight : im.naturalWidth;
+          c.width = sw; c.height = sh; const g = c.getContext('2d');
+          g.translate(sw / 2, sh / 2); g.rotate(rot * Math.PI / 180); g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
+          c.toBlob(b => { if (!b) { img.src = it.url; return; } it._rotKey = kunci; it._rotUrl = URL.createObjectURL(b); if (_pvDaftar[_pvIdx] === it) img.src = it._rotUrl; }, 'image/jpeg', 0.92);
+        } catch (e) { img.src = it.url; }
+      };
+      im.onerror = () => { if (_pvDaftar[_pvIdx] === it) img.src = it.url; };
+      img.src = it.url; im.src = it.url;
+    };
+    document.getElementById('pv-rot').onclick = () => { const it = _pvDaftar[_pvIdx]; it.rot = ((it.rot || 0) + 90) % 360; it.auto = false; setZoom(false); terapkan(it); };
     const tampil = () => {
-      const it = _pvDaftar[_pvIdx]; setZoom(false); img.src = it.url;
+      const it = _pvDaftar[_pvIdx]; setZoom(false); terapkan(it);
       document.getElementById('pv-cap').textContent = it.cap || '';
       if (banyak) {
         document.getElementById('pv-hit').textContent = (_pvIdx + 1) + ' / ' + _pvDaftar.length;
@@ -5962,10 +5993,10 @@
     wadah.querySelectorAll('a[href]').forEach(x => {
       if (!_pvLinkFoto(x) || !(x.offsetWidth || x.offsetHeight)) return;
       const u = x.href; if (lihat.has(u)) return; lihat.add(u);
-      daftar.push({ url: u, cap: _pvKet(x) });
+      const it = { url: u, cap: _pvKet(x) }; if (x.dataset && x.dataset.ws === '1') { it.rot = 270; it.auto = true; } daftar.push(it);
     });
     const i = daftar.findIndex(x => x.url === a.href);
-    return i < 0 ? { daftar: [{ url: a.href, cap: _pvKet(a) }], i: 0 } : { daftar, i };
+    return i < 0 ? { daftar: [Object.assign({ url: a.href, cap: _pvKet(a) }, (a.dataset && a.dataset.ws === '1') ? { rot: 270, auto: true } : {})], i: 0 } : { daftar, i };
   }
 
   // Bagikan foto ke WA / aplikasi lain. APK: menu share Android (pakai salinan di galeri kalau ada).
@@ -32645,7 +32676,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             try { urls = Array.isArray(d.file_urls) ? d.file_urls : (typeof d.file_urls === 'string' && d.file_urls ? JSON.parse(d.file_urls) : []); } catch(e) {}
             urls = urls.filter(f => { const u = typeof f === 'string' ? f : (f && f.url); return u && /^http/.test(u); });
             const used = new Set();
-            const thumbs = list => list.map(f => { const u = typeof f === 'string' ? f : f.url; return `<a href="${u}" target="_blank" style="display:block;"><img src="${thumbSrc_(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;" loading="lazy" onerror="this.style.display='none'"></a>`; }).join('');
+            const thumbs = (list, ws) => list.map(f => { const u = typeof f === 'string' ? f : f.url; if (ws) return _wsThumb(u); return `<a href="${u}" target="_blank" style="display:block;"><img src="${thumbSrc_(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;" loading="lazy" onerror="this.style.display='none'"></a>`; }).join('');
             const pending = txt => `<div style="font-size:12px;color:#92400e;font-style:italic;padding:4px 0 4px 10px;border-left:2px solid #f59e0b;">⏳ ${txt}</div>`;
             let h = `<div style="margin-top:10px;margin-left:38px;padding:12px;background:white;border-radius:8px;border:1px solid #e0e0e0;">`;
             t.hodLayout.forEach(x => {
@@ -32655,7 +32686,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
                 const mine = urls.filter(f => { const u = typeof f === 'string' ? f : f.url; return (f && typeof f === 'object' && f.slot === x.slot) || u.indexOf('/' + x.slot + '/') > -1; });
                 mine.forEach(f => used.add(f));
                 h += `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">📷 ${escHtml(x.v)}</div>`;
-                h += mine.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(mine)}</div>` : pending('Belum difoto');
+                h += mine.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(mine, _wsLabel(x.v))}</div>` : pending('Belum difoto');
                 h += `</div>`;
               } else {
                 const v = parsed ? parsed[x.key] : undefined;
@@ -32682,7 +32713,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             try { urls = Array.isArray(d.file_urls) ? d.file_urls : (typeof d.file_urls === 'string' && d.file_urls ? JSON.parse(d.file_urls) : []); } catch(e) {}
             urls = urls.filter(f => { const u = typeof f === 'string' ? f : (f && f.url); return u && /^http/.test(u); });
             const used = new Set();
-            const thumbs = list => list.map(f => { const u = typeof f === 'string' ? f : f.url; if (_isVideoFile(f)) return _videoHtml(u); return `<a href="${u}" target="_blank" style="display:block;"><img src="${thumbSrc_(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;" loading="lazy" onerror="this.style.display='none'"></a>`; }).join('');
+            const thumbs = (list, ws) => list.map(f => { const u = typeof f === 'string' ? f : f.url; if (_isVideoFile(f)) return _videoHtml(u); if (ws) return _wsThumb(u); return `<a href="${u}" target="_blank" style="display:block;"><img src="${thumbSrc_(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;" loading="lazy" onerror="this.style.display='none'"></a>`; }).join('');
             const pending = txt => `<div style="font-size:12px;color:#92400e;font-style:italic;padding:4px 0 4px 10px;border-left:2px solid #f59e0b;">⏳ ${txt}</div>`;
             let h = `<div style="margin-top:10px;margin-left:38px;padding:12px;background:white;border-radius:8px;border:1px solid #e0e0e0;">`;
             t.areaLayout.forEach(x => {
@@ -32692,7 +32723,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
                 mine.forEach(f => used.add(f));
                 const vidSlot = x.v === 'Video';
                 h += `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:#1a3a5c;margin-bottom:4px;">${vidSlot ? '🎥 Video' : '📷 Foto ' + escHtml(x.v)}</div>`;
-                h += mine.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(mine)}</div>` : pending(vidSlot ? 'Belum ada video' : 'Belum difoto');
+                h += mine.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${thumbs(mine, _wsLabel(x.v))}</div>` : pending(vidSlot ? 'Belum ada video' : 'Belum difoto');
                 h += `</div>`;
               } else {
                 const v = parsed ? parsed['q' + x.qi] : undefined;
