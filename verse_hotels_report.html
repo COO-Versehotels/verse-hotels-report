@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-01';
+  const APP_VERSION = '2026.12.16-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -34421,10 +34421,20 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       h += '</div>';
     });
     const masalah = rcV2Slots(rcV2.tanpaBathtub).filter(s => rcV2.slot[s.k].st === 'no');
+    // 16 Des 2026: hasil cleanliness selalu terlihat di form (Baik otomatis bila semua OK; Sedang/Buruk dipilih HM bila ada masalah)
+    const semuaSlot = rcV2Slots(rcV2.tanpaBathtub), dinilai = semuaSlot.filter(s => rcV2.slot[s.k].st === 'ok' || rcV2.slot[s.k].st === 'no').length;
+    const kotakHasil = (bg, warna, isi) => '<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:' + bg + ';color:' + warna + ';font-size:15px;font-weight:800;line-height:1.4">' + isi + '</div>';
+    if (!masalah.length) h += dinilai < semuaSlot.length
+      ? kotakHasil('#f1f5f9', '#475569', 'Hasil Cleanliness: <span style="font-weight:600">menunggu — ' + dinilai + '/' + semuaSlot.length + ' bagian sudah dinilai</span>')
+      : kotakHasil('#dcfce7', '#166534', '✅ Hasil Cleanliness: BAIK<div style="font-size:12px;font-weight:600;margin-top:2px">Semua bagian OK — kamar hijau di dashboard</div>');
+    const hasilTk = !masalah.length || !rcV2.tingkat ? '' : rcV2.tingkat === 'Buruk'
+      ? kotakHasil('#fee2e2', '#991b1b', '❌ Hasil Cleanliness: BURUK<div style="font-size:12px;font-weight:600;margin-top:2px">Kamar merah berkedip di dashboard · follow up 24 jam</div>')
+      : kotakHasil('#fef3c7', '#92400e', '⚠️ Hasil Cleanliness: SEDANG<div style="font-size:12px;font-weight:600;margin-top:2px">Kamar merah di dashboard · follow up 72 jam</div>');
     if (masalah.length) {
       h += '<div class="rc2-hasil">' + masalah.length + ' bagian bermasalah → kamar <b>Perlu Follow Up</b>. Pilih tingkat:' +
         '<div class="rc2-btn" style="margin-top:6px"><span class="rc2-tk' + (rcV2.tingkat === 'Sedang' ? ' on' : '') + '" onclick="rcV2.tingkat=\'Sedang\';rcV2Render()">⚠️ Sedang · 72 jam</span><span class="rc2-tk b' + (rcV2.tingkat === 'Buruk' ? ' on' : '') + '" onclick="rcV2.tingkat=\'Buruk\';rcV2Render()">❌ Buruk · 24 jam</span></div></div>';
     }
+    h += hasilTk;
     w.innerHTML = h;
     try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
   }
