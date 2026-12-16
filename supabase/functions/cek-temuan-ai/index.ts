@@ -123,7 +123,7 @@ async function utama(req: Request): Promise<Response> {
     : uji
     ? await rest("temuan_fo?select=kunci,hotel,tgl,sumber,kamar,jenis,teks,cara,karyawan,nominal_ganti,keterangan,alasan_tolak,data_cek,diajukan_at,cek_ai_at,cek_ai_hasil,bukti&cara=not.is.null&cek_ai_at=not.is.null&order=diajukan_at.desc&limit=1")
     : await rest("temuan_fo?select=kunci,hotel,tgl,sumber,kamar,jenis,teks,cara,karyawan,nominal_ganti,keterangan,alasan_tolak,data_cek,diajukan_at,cek_ai_at,bukti&status=eq.diajukan&order=diajukan_at.asc&limit=60");
-  const antre = uji ? (rows || []) : (rows || []).filter((x: any) => !x.cek_ai_at || x.cek_ai_at < x.diajukan_at).slice(0, MAKS_PER_JALAN);
+  const antre = uji ? (rows || []) : (rows || []).filter((x: any) => (!x.cek_ai_at || x.cek_ai_at < x.diajukan_at) && (!x.diajukan_at || Date.parse(x.diajukan_at) < Date.now() - 90000)).slice(0, MAKS_PER_JALAN);
   if (!uji) { try { await isiHalaman(15); } catch { /* abaikan */ } }
   if (!antre.length) return json({ ok: true, dicek: 0 });
 

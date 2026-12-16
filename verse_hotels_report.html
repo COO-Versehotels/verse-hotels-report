@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-04';
+  const APP_VERSION = '2026.12.16-05';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -29652,7 +29652,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const v = m.querySelector('#ai-kunci-in').value.trim(), msg = m.querySelector('#ai-kunci-msg');
       if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)) { msg.textContent = 'Format key belum benar (harus diawali sk-ant-).'; return; }
       const b = m.querySelector('#ai-kunci-simpan'); b.disabled = true; b.textContent = 'Menyimpan...';
-      try { await _rpc('ai_kunci_simpan', { p_kunci: v }); tutup(); showToast('✅ API key Claude tersimpan — pengecekan otomatis tiap jam 09.00–21.00'); try { tfMaybeShow(); } catch (e) {} }
+      try { await _rpc('ai_kunci_simpan', { p_kunci: v }); tutup(); showToast('✅ API key Claude tersimpan — jawaban HM dicek otomatis ±3 menit setelah dikirim'); try { tfMaybeShow(); } catch (e) {} }
       catch (e) { msg.textContent = 'Gagal menyimpan: ' + ((e && e.message) || 'coba lagi'); b.disabled = false; b.textContent = 'Simpan'; }
     };
     setTimeout(() => { try { m.querySelector('#ai-kunci-in').focus(); } catch (e) {} }, 50);
@@ -29718,17 +29718,18 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (!a.ada_kunci) return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fff7ed;color:#9a3412">🔑 Claude API belum dipasang — cek jawaban HM masih memakai langganan Claude.${btn('Pasang API key')}</div>`;
       if (a.status === 'saldo_habis') return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fef2f2;color:#991b1b">💳 <b>Saldo Claude API habis.</b> Isi ulang di console.anthropic.com → Billing. Pengecekan otomatis lanjut sendiri setelah saldo terisi.</div>`;
       if (a.status === 'kunci_salah') return `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fef2f2;color:#991b1b">🔑 <b>API key ditolak.</b> Buat key baru di console.anthropic.com lalu pasang ulang.${btn('Ganti API key')}</div>`;
-      return `<div style="margin-top:4px;font-size:11px;color:#64748b">Claude API · bulan ini ${a.dicek_bulan || 0} jawaban dicek · biaya ±US$${Number(a.biaya_bulan || 0).toFixed(2)}${a.status === 'gangguan' ? ' · ⚠️ ' + _arsEsc(a.pesan || '') + ' (dicoba lagi tiap jam)' : ''} <a href="javascript:aiKunciForm()" style="color:#64748b">ganti key</a></div>`;
+      return `<div style="margin-top:4px;font-size:11px;color:#64748b">Claude API · bulan ini ${a.dicek_bulan || 0} jawaban dicek · biaya ±US$${Number(a.biaya_bulan || 0).toFixed(2)}${a.status === 'gangguan' ? ' · ⚠️ ' + _arsEsc(a.pesan || '') + ' (dicoba lagi otomatis)' : ''} <a href="javascript:aiKunciForm()" style="color:#64748b">ganti key</a></div>`;
     };
     // status Cek Claude: tampil di halaman (tanpa notifikasi). Tertunda bila jadwal cek sudah lewat tapi tidak jalan.
     const jamWib = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
     // Jadwal Cek Claude: tiap jam 09.12–21.12 WIB (Claude API, sejak 11 Des 2026). Tertunda = sudah lewat jadwal (+45 menit) sesudah jawaban HM masuk, tapi tidak ada run sejak jadwal itu.
     const csJadwalTerakhir = () => { const wib = new Date(Date.now() + 7 * 3600e3 - 45 * 60e3), h = wib.getUTCHours(); const jam = [21,20,19,18,17,16,15,14,13,12,11,10,9].find(x => x <= h);   // 11 Des 2026: cek tiap jam 09–21 (Claude API)
       const d = new Date(Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate() - (jam === undefined ? 1 : 0), (jam === undefined ? 20 : jam) - 7)); return d.getTime(); };
-    const csTelat = cs && cs.antre > 0 && cs.antre_sejak && (() => { const j = csJadwalTerakhir(); return new Date(cs.antre_sejak).getTime() < j && (!cs.terakhir || new Date(cs.terakhir).getTime() < j); })();
+    // 16 Des 2026: cek realtime (±3 menit setelah HM kirim). Tertunda = ada jawaban belum dicek > 15 menit.
+    const csTelat = cs && cs.antre > 0 && cs.antre_sejak && new Date(cs.antre_sejak).getTime() < Date.now() - 15 * 60e3;
     const csBar = !cs ? '' : `<div style="margin:0 0 8px;padding:7px 12px;border-radius:10px;font-size:12px;${csTelat ? 'background:#fef2f2;color:#991b1b' : 'background:#f1f5f9;color:#334155'}">${csTelat
       ? `⚠️ <b>Cek Claude tertunda</b> – ${cs.antre} jawaban HM belum dicek sejak ${jamWib(cs.antre_sejak)}.${cs.api && /saldo|kunci/.test(cs.api.status || '') ? '' : ' Putuskan manual dulu.'}`
-      : `🤖 Cek Claude terakhir jalan: <b>${jamWib(cs.terakhir)}</b>${cs.antre ? ` · ${cs.antre} jawaban HM menunggu jadwal berikutnya` : ' · semua jawaban HM sudah dicek'}`}${aiBar(cs.api)}</div>`;
+      : `🤖 Cek Claude terakhir jalan: <b>${jamWib(cs.terakhir)}</b>${cs.antre ? ` · ${cs.antre} jawaban HM sedang dicek (±3 menit setelah HM kirim)` : ' · semua jawaban HM sudah dicek'}`}${aiBar(cs.api)}</div>`;
     const filterBar = !(fu || fs) ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#e0f2fe;color:#0c4a6e;font-size:12.5px"><span>Menampilkan: <b>${fu ? _arsEsc(TF_PENDEK[fu] || fu) : 'Semua unit'}</b>${fs ? ' · <b>' + LBL[fs] + '</b>' : ''} (${aktif.length})</span><button type="button" onclick="tfLompat('','')" style="border:none;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;background:#0c4a6e;color:#fff;cursor:pointer">✕ Tampilkan semua</button></div>`;
     // daftar: COO/Corp -> satu kartu per unit; HM -> daftar biasa
     const kartuUnit = (list, fn) => {
@@ -29880,7 +29881,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function tfCekAi(r) {
     if (r.status !== 'diajukan') return '';
-    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: menunggu cek otomatis berikutnya, <b>' + _csBerikut() + '</b> (tiap jam 09.12–21.12 WIB).</div>';
+    if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: <b>sedang dicek otomatis</b> — hasil keluar ±3 menit setelah HM kirim. Buka ulang halaman untuk melihat hasilnya.</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
     return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
   }
