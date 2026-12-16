@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-05';
+  const APP_VERSION = '2026.12.16-06';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -34377,26 +34377,32 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const RC_SLOT2 = [
     { k:'sign', l:'Room Number Sign', sub:'Nomor kamar terbaca jelas', area:'entrance', g:'🔢 Depan & Entrance' },
     { k:'entrance', l:'Entrance Room', sub:'Pintu, lantai & lampu entrance', area:'entrance' },
+    { k:'ceil_ent', l:'Ceiling Entrance', sub:'Plafon entrance: bubbling, rembes / bocor, noda, jamur', area:'entrance' },
     { k:'toilet', l:'Toilet Bowl', sub:'Foto dari atas, sampai lubang pembuangan terlihat', area:'bathroom', g:'🛁 Bathroom' },
     { k:'wastafel', l:'Wastafel', sub:'Wastafel, kran & cermin', area:'bathroom' },
     { k:'shower', l:'Shower Room', sub:'Shower, kran, lantai & nat', area:'bathroom' },
-    { k:'bathtub', l:'Bathtub / Jacuzzi', sub:'Kran & sudut', area:'bathroom', opsi:true },
+    { k:'bathtub', l:'Bathtub / Jacuzzi', sub:'Kran & sudut', area:'bathroom', opsi:'bathtub' },
+    { k:'sauna', l:'Sauna Room', sub:'Ruang, bangku, heater, pintu & lampu', area:'bathroom', opsi:'sauna' },
+    { k:'ceil_bath', l:'Ceiling Bathroom', sub:'Plafon kamar mandi: bubbling, rembes / bocor, noda, jamur', area:'bathroom' },
     { k:'ranjang', l:'Ranjang', sub:'Linen, bantal & bed runner', area:'bedroom', g:'🛏️ Bedroom' },
     { k:'ac', l:'AC Indoor', sub:'Unit, sensor & remote', area:'bedroom' },
     { k:'telepon', l:'Telepon', sub:'Pesawat & kabel rapi', area:'bedroom' },
-    { k:'tv', l:'Televisi', sub:'TV & kabel rapi (tidak terlihat)', area:'bedroom' }
+    { k:'tv', l:'Televisi', sub:'TV & kabel rapi (tidak terlihat)', area:'bedroom' },
+    { k:'ceil_bed', l:'Ceiling Bedroom', sub:'Plafon kamar tidur: bubbling, rembes / bocor, noda, jamur', area:'bedroom' }
   ];
   const RC_VERIFIER = ['COO', 'HR', 'CE'];
   let rcV2 = null;
   const _rcEsc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   function rcV2Aktif() { return rcV2 && rcV2.on; }
-  function rcV2Slots(tanpaBathtub) { return RC_SLOT2.filter(s => !(s.opsi && tanpaBathtub)); }
+  // 16 Des 2026: bagian opsional per kamar — Bathtub/Jacuzzi & Sauna Room (dicentang "tidak ada" bila kamar tidak punya)
+  const _rcTanpa = (o) => !rcV2 ? false : o === 'sauna' ? rcV2.tanpaSauna !== false : !!rcV2.tanpaBathtub;
+  function rcV2Slots() { return RC_SLOT2.filter(s => !(s.opsi && _rcTanpa(s.opsi))); }
   function rcV2Mulai() {
     // Bathtub: ingat jawaban cek v2 terakhir kamar ini
     const lalu = rcChecks.find(c => c.room_no === rcCurrentRoom && c.detail && c.detail.v === 2 && !c.detail.verif_of);
     const slot = {};
     RC_SLOT2.forEach(s => { slot[s.k] = { foto: [], st: null, note: '', temuan: [] }; });
-    rcV2 = { on: true, slot, tanpaBathtub: lalu ? lalu.detail.bathtub === false : false, tingkat: null };
+    rcV2 = { on: true, slot, tanpaBathtub: lalu ? lalu.detail.bathtub === false : false, tanpaSauna: !(lalu && lalu.detail.sauna === true), tingkat: null };
     rcV2Render();
   }
   function _rcThumbs(list, k, jenis) {
@@ -34405,14 +34411,16 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function rcV2Render() {
     const w = document.getElementById('rc-v2-wrap'); if (!w || !rcV2) return;
-    let h = '<label class="rc-label">Foto & Pengecekan per Bagian * <span style="font-weight:400;color:#6b7280;font-size:11px;">(foto wajib setiap bagian, langsung dari kamera)</span></label>';
+    RC_SLOT2.forEach(s => { if (!rcV2.slot[s.k]) rcV2.slot[s.k] = { foto: [], st: null, note: '', temuan: [] }; });   // draf lama tanpa bagian baru
+    let h = '<label class="rc-label">Foto & Pengecekan per Bagian * <span style="font-weight:400;color:#6b7280;font-size:11px;">(foto wajib setiap bagian, langsung dari kamera)</span></label>' +
+      '<div style="margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-size:12.5px;line-height:1.45">ℹ️ <b>Hasil Cleanliness (Baik / Sedang / Buruk) ada di paling bawah.</b> Semua bagian ✓ OK → otomatis <b>BAIK</b>. Ada bagian ✗ Masalah → HM pilih <b>Sedang</b> (follow up 72 jam) atau <b>Buruk</b> (24 jam).</div>';
     RC_SLOT2.forEach(s => {
       const d = rcV2.slot[s.k];
       if (s.g) h += '<div class="rc2-g">' + s.g + '</div>';
-      const mati = s.opsi && rcV2.tanpaBathtub;
+      const mati = s.opsi && _rcTanpa(s.opsi);
       h += '<div class="rc2-sl' + (d.st === 'no' ? ' no' : d.st === 'ok' ? ' ok' : '') + (mati ? ' mati' : '') + '" data-k="' + s.k + '">' +
         '<div class="rc2-nm">' + s.l + '</div><div class="rc2-sub">' + s.sub + '</div>';
-      if (s.opsi) h += '<label class="rc2-cek"><input type="checkbox" ' + (rcV2.tanpaBathtub ? 'checked' : '') + ' onchange="rcV2Bathtub(this.checked)"> Kamar ini tidak ada bathtub / jacuzzi</label>';
+      if (s.opsi) h += '<label class="rc2-cek"><input type="checkbox" ' + (mati ? 'checked' : '') + ' onchange="rcV2Opsi(\'' + s.opsi + '\',this.checked)"> Kamar ini tidak ada ' + (s.opsi === 'sauna' ? 'sauna room' : 'bathtub / jacuzzi') + '</label>';
       if (!mati) {
         h += '<div class="rc-photo-grid">' + _rcThumbs(d.foto, s.k, 'foto') + '</div>' +
           '<div class="rc2-btn"><span class="rc2-ok' + (d.st === 'ok' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'ok\')">✓ OK</span><span class="rc2-no' + (d.st === 'no' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'no\')">✗ Masalah</span></div>';
@@ -34421,9 +34429,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       }
       h += '</div>';
     });
-    const masalah = rcV2Slots(rcV2.tanpaBathtub).filter(s => rcV2.slot[s.k].st === 'no');
+    const masalah = rcV2Slots().filter(s => rcV2.slot[s.k].st === 'no');
     // 16 Des 2026: hasil cleanliness selalu terlihat di form (Baik otomatis bila semua OK; Sedang/Buruk dipilih HM bila ada masalah)
-    const semuaSlot = rcV2Slots(rcV2.tanpaBathtub), dinilai = semuaSlot.filter(s => rcV2.slot[s.k].st === 'ok' || rcV2.slot[s.k].st === 'no').length;
+    const semuaSlot = rcV2Slots(), dinilai = semuaSlot.filter(s => rcV2.slot[s.k].st === 'ok' || rcV2.slot[s.k].st === 'no').length;
     const kotakHasil = (bg, warna, isi) => '<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:' + bg + ';color:' + warna + ';font-size:15px;font-weight:800;line-height:1.4">' + isi + '</div>';
     if (!masalah.length) h += dinilai < semuaSlot.length
       ? kotakHasil('#f1f5f9', '#475569', 'Hasil Cleanliness: <span style="font-weight:600">keluar setelah semua bagian dinilai (' + dinilai + '/' + semuaSlot.length + ' terisi) — laporan belum bisa dikirim sebelum lengkap</span>')
@@ -34440,7 +34448,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
   }
   function rcV2St(k, st) { if (!rcV2) return; rcV2.slot[k].st = st; rcV2Render(); }
-  function rcV2Bathtub(v) { if (!rcV2) return; rcV2.tanpaBathtub = !!v; rcV2Render(); }
+  function rcV2Bathtub(v) { rcV2Opsi('bathtub', v); }
+  function rcV2Opsi(o, v) { if (!rcV2) return; if (o === 'sauna') rcV2.tanpaSauna = !!v; else rcV2.tanpaBathtub = !!v; rcV2Render(); try { rcDrafSimpan(); } catch (e) {} }
   function rcV2Hapus(k, jenis, i) { if (!rcV2) return; rcV2.slot[k][jenis].splice(i, 1); rcV2Render(); }
   async function rcV2Foto(event, k, jenis) {
     const files = Array.from(event.target.files || []); event.target.value = '';
@@ -34459,7 +34468,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   // Validasi; hasil {ok, pesan, cleanliness, followup}
   function rcV2Cek() {
-    const slots = rcV2Slots(rcV2.tanpaBathtub), kurang = [];
+    const slots = rcV2Slots(), kurang = [];
     for (const s of slots) {
       const d = rcV2.slot[s.k];
       if (!d.foto.length) kurang.push('foto ' + s.l);
@@ -34475,8 +34484,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function rcV2Detail() {
     const slot = {};
-    rcV2Slots(rcV2.tanpaBathtub).forEach(s => { const d = rcV2.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'no' ? d.note.trim() : '' }; });
-    return { v: 2, bathtub: !rcV2.tanpaBathtub, slot };
+    rcV2Slots().forEach(s => { const d = rcV2.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'no' ? d.note.trim() : '' }; });
+    return { v: 2, bathtub: !rcV2.tanpaBathtub, sauna: !_rcTanpa('sauna'), slot };
   }
   async function rcV2Upload(saveBtn) {
     const out = [];
@@ -34489,7 +34498,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return p.url;
     };
     let n = 0;
-    for (const s of rcV2Slots(rcV2.tanpaBathtub)) {
+    for (const s of rcV2Slots()) {
       const d = rcV2.slot[s.k];
       for (let i = 0; i < d.foto.length; i++) { saveBtn.textContent = '⏳ Upload foto ' + (++n) + '...'; out.push({ url: await up(d.foto[i], 'rc_' + s.k + '_' + i), area: s.area, slot: s.k, label: s.l }); }
       if (d.st === 'no') for (let i = 0; i < d.temuan.length; i++) { saveBtn.textContent = '⏳ Upload foto ' + (++n) + '...'; out.push({ url: await up(d.temuan[i], 'rc_' + s.k + '_temuan_' + i), area: s.area, slot: s.k, label: s.l, temuan: true }); }
