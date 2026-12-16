@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-03';
+  const APP_VERSION = '2026.12.16-04';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -34597,6 +34597,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const { data, error } = await supa.from('room_checks').insert(row).select('id').single();
       if (error) throw error;
       if (tl.length && data && data.id) { try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_verif', id: data.id }) }).catch(() => {}); } catch (e) {} }
+      if (tl.length && data && data.id) { try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_temuan', id: data.id }) }).catch(() => {}); } catch (e) {} }
       showToast(tl.length ? '🔎 Verifikasi tersimpan — ' + tl.length + ' bagian terlewat, HM diberi notifikasi' : '✅ Verifikasi tersimpan — cek HM sesuai');
       rcVerClose(); await rcLoadAndRender();
     } catch (e) {
@@ -34863,8 +34864,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         defect_ids: defectIds,
         detail: v2 ? rcV2Detail() : null
       };
-      const { error: insErr } = await supa.from('room_checks').insert(row);
+      const { data: insData, error: insErr } = await supa.from('room_checks').insert(row).select('id').single();
       if (insErr) throw insErr;
+      // 16 Des 2026: hasil HM Sedang/Buruk -> notif HK SPV + ENG SPV unit + Chief Engineering Corporate
+      if (insData && insData.id && (row.cleanliness === 'Sedang' || row.cleanliness === 'Buruk')) {
+        try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_temuan', id: insData.id }) }).catch(() => {}); } catch (e) {}
+      }
       // Notifikasi Defect untuk defect yang dibuat dari Room Check (dulu tidak ada notifikasinya)
       if (defectIds.length) {
         try { fetch('https://verse-defect.vercel.app/api/defect-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: defectIds, event: 'new' }) }).catch(() => {}); } catch(e) {}

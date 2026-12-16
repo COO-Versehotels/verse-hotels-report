@@ -176,6 +176,12 @@ export default async function handler(req, res) {
       tokens = (r && r.tokens) || [];
       title = (r && r.title) || '';
       body = (r && r.body) || '';
+    } else if (reqBody.type === 'rc_temuan') {
+      // 16 Des 2026: cek kamar HM Sedang/Buruk atau verifikasi terlewat -> HK SPV + ENG SPV unit + CE Corp (sekali per cek)
+      const r = await supaRpc('push_rc_temuan', { p_id: Number(reqBody.id) || 0 });
+      tokens = (r && r.tokens) || [];
+      title = (r && r.title) || '';
+      body = (r && r.body) || '';
     } else if (reqBody.type === 'temuan') {
       // 2 Des 2026: tindak lanjut temuan Laporan Transaksi FO (ajukan -> COO, putus -> HM + FO SPV), sekali per perubahan (push_pending)
       const r = await supaRpc('push_temuan', { p_kunci: String(reqBody.kunci || '') });
