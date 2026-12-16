@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-02';
+  const APP_VERSION = '2026.12.16-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -34425,7 +34425,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const semuaSlot = rcV2Slots(rcV2.tanpaBathtub), dinilai = semuaSlot.filter(s => rcV2.slot[s.k].st === 'ok' || rcV2.slot[s.k].st === 'no').length;
     const kotakHasil = (bg, warna, isi) => '<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:' + bg + ';color:' + warna + ';font-size:15px;font-weight:800;line-height:1.4">' + isi + '</div>';
     if (!masalah.length) h += dinilai < semuaSlot.length
-      ? kotakHasil('#f1f5f9', '#475569', 'Hasil Cleanliness: <span style="font-weight:600">menunggu — ' + dinilai + '/' + semuaSlot.length + ' bagian sudah dinilai</span>')
+      ? kotakHasil('#f1f5f9', '#475569', 'Hasil Cleanliness: <span style="font-weight:600">keluar setelah semua bagian dinilai (' + dinilai + '/' + semuaSlot.length + ' terisi) — laporan belum bisa dikirim sebelum lengkap</span>')
       : kotakHasil('#dcfce7', '#166534', '✅ Hasil Cleanliness: BAIK<div style="font-size:12px;font-weight:600;margin-top:2px">Semua bagian OK — kamar hijau di dashboard</div>');
     const hasilTk = !masalah.length || !rcV2.tingkat ? '' : rcV2.tingkat === 'Buruk'
       ? kotakHasil('#fee2e2', '#991b1b', '❌ Hasil Cleanliness: BURUK<div style="font-size:12px;font-weight:600;margin-top:2px">Kamar merah berkedip di dashboard · follow up 24 jam</div>')
