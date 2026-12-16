@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-06';
+  const APP_VERSION = '2026.12.16-07';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -6551,7 +6551,7 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) { ac = new AC(); const src = ac.createMediaElementSource(v); const dst = ac.createMediaStreamDestination(); src.connect(dst); try { await ac.resume(); } catch (e) {} dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
       } catch (e) { ac = null; }
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000 });
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 });
       const potong = []; rec.ondataavailable = e => { if (e.data && e.data.size) potong.push(e.data); };
       const selesai = new Promise(res => { rec.onstop = res; });
       const ov = _capVideoOverlay(''), bar = ov.querySelector('#cap-video-bar'), txt = ov.querySelector('#cap-video-txt');
@@ -11221,7 +11221,7 @@
     _uplRunner.antri.push(job); _pompaUpload();
   }
   function _pompaUpload() {
-    while (_uplRunner.jalan < 2 && _uplRunner.antri.length) {
+    while (_uplRunner.jalan < 4 && _uplRunner.antri.length) {
       const job = _uplRunner.antri.shift(); _uplRunner.jalan++; job.berjalan = true;
       _kerjakanJob(job).finally(() => { job.berjalan = false; _uplRunner.jalan--; if (_uplJob[job.qid]) _segarkanJob(job); _pompaUpload(); });
     }
