@@ -5063,7 +5063,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.16-07';
+  const APP_VERSION = '2026.12.19-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -29592,8 +29592,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const TF_PENDEK = Object.fromEntries(NA_UNITS);
   let _tfRows = [];
   function tfCara(t) {
-    t = String(t || ''); let A = '', B = 'Bila tidak bisa dikoreksi (mis. FO mengganti kerugian / potong gaji): HM tekan "Tandai sudah ditindaklanjuti" + foto bukti.';
-    if (/SALAH KETIK/.test(t)) { A = 'Di VHP: koreksi nomor booking pada posting ledger sesuai voucher.'; B = ''; }
+    t = String(t || ''); let A = '', B = 'Bila tidak bisa dikoreksi (mis. FO mengganti kerugian / potong gaji): HM tekan "Tandai sudah ditindaklanjuti" + foto bukti.', tutup = 'tertutup otomatis besok';
+    // 19 Des 2026: laporan Night Audit belum di-upload -> cara menyelesaikan khusus (upload file, bukan koreksi VHP)
+    if (/LAPORAN NIGHT AUDIT BELUM/.test(t)) { A = 'Night Audit upload file yang kurang (PDF dari VHP) ke folder tanggal ini di Drive'; tutup = 'tertutup otomatis ±30 menit setelah file terbaca'; B = 'Bila file sudah di-upload tapi temuan masih muncul: HM tekan "Tandai sudah ditindaklanjuti" + screenshot isi folder.'; }
+    else if (/SALAH KETIK/.test(t)) { A = 'Di VHP: koreksi nomor booking pada posting ledger sesuai voucher.'; B = ''; }
     else if (/TIDAK ADA VOUCHERNYA/.test(t)) A = 'Di VHP: ganti nomor booking ledger dengan nomor voucher yang benar / pindahkan ke OTA pengirim voucher.';
     else if (/MILIK TAMU LAIN|SUDAH CANCEL/.test(t)) A = 'Di VHP: balik (void) ledger ini, posting ulang ke booking aktif milik tamu ini.';
     else if (/OTA YANG SALAH/.test(t)) { A = 'Di VHP: pindahkan ledger ke OTA yang benar.'; B = ''; }
@@ -29603,7 +29605,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     else if (/MINIBAR BELUM DIINPUT/.test(t)) { A = 'Di aplikasi minibar: input penjualan dengan No. Bill VHP.'; B = ''; }
     else if (/BALANCING/.test(t)) A = 'Cari penyebab selisih, koreksi ledger / room charge di VHP.';
     else A = 'Koreksi di VHP sesuai temuan.';
-    return `<div class="tf-cara"><b>Cara menyelesaikan:</b><br><b>A.</b> ${_arsEsc(A)} → tertutup otomatis besok.${B ? `<br><b>B.</b> ${_arsEsc(B)}` : ''}</div>`;
+    return `<div class="tf-cara"><b>Cara menyelesaikan:</b><br><b>A.</b> ${_arsEsc(A)} → ${tutup}.${B ? `<br><b>B.</b> ${_arsEsc(B)}` : ''}</div>`;
   }
   // 4 Des 2026: temuan cek voucher (sumber 'voucher') -> HM wajib menjelaskan
   const TF_VCARA = {
