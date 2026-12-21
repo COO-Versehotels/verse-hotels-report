@@ -2164,6 +2164,46 @@
   #screen-jadwal-tim { background:#F3F1FC; }
   #screen-jadwal-tim .topbar.jt-top { background:linear-gradient(135deg,#2B1F7A 0%,#4A3AA7 55%,#7B5CFF 100%); border-radius:0 0 24px 24px; }
   #screen-jadwal-tim .jt-body { padding:14px 16px 24px; display:flex; flex-direction:column; gap:12px; }
+  /* 📘 Panduan (21 Des 2026) */
+  .pd-dl { color:#fff; font-weight:800; font-size:13px; text-decoration:none; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); border-radius:10px; padding:7px 11px; white-space:nowrap; }
+  .pd-tabs { display:flex; gap:8px; padding:14px 16px 4px; flex-wrap:wrap; }
+  .pd-tabs button { font:inherit; font-size:13.5px; font-weight:800; padding:9px 14px; border-radius:999px; border:1px solid var(--tb-garis,#e2e8f0); background:var(--tb-panel,#fff); color:var(--tb-teks,#1e293b); cursor:pointer; }
+  .pd-tabs button.on { background:#7a1733; border-color:#7a1733; color:#fff; }
+  .pd-body { padding:8px 16px 32px; color:var(--tb-teks,#1e293b); }
+  .pd-intro { font-size:13.5px; line-height:1.5; color:var(--tb-redup,#64748b); margin:6px 0 10px; }
+  .pd-intro b { color:var(--tb-teks,#1e293b); }
+  .pd-leg { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:12.5px; align-items:center; }
+  .pd-sesi { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:linear-gradient(135deg,#5b1027,#7a1733); color:#fff; border-radius:12px; padding:10px 14px; margin:16px 0 10px; }
+  .pd-sesi b { font-size:16px; } .pd-sesi span { font-size:11px; letter-spacing:1.2px; font-weight:800; opacity:.85; }
+  .pd-sesi i { margin-left:auto; font-style:normal; background:#fff; color:#7a1733; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; }
+  .pd-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+  @media (min-width: 900px) { .pd-grid { grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); } .pd-body,.pd-tabs { padding-left:28px; padding-right:28px; } }
+  .pd-card { background:var(--tb-panel,#fff); border:1px solid var(--tb-garis,#e2e8f0); border-radius:14px; padding:13px 14px; font-size:13.5px; line-height:1.45; }
+  .pd-card.pd-now { border:2px solid #f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+  .pd-ch { display:flex; gap:9px; align-items:flex-start; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--tb-garis,#e2e8f0); }
+  .pd-ch b { font-size:15px; font-weight:800; flex:1; min-width:0; }
+  .pd-no { flex:none; width:26px; height:26px; border-radius:50%; background:#7a1733; color:#fff; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .pd-no.sq { border-radius:7px; width:auto; padding:0 7px; }
+  .pd-jam { display:inline-block; margin:9px 0 2px; background:rgba(201,151,58,.16); color:var(--tb-emas,#a67a24); border-radius:999px; padding:4px 11px; font-size:13.5px; font-weight:800; }
+  .pd-skr { background:#f59e0b; color:#1c1917; border-radius:999px; padding:1px 8px; font-size:11.5px; margin-left:4px; }
+  .pd-lbl { color:var(--tb-emas,#a67a24); font-size:11px; letter-spacing:1.1px; font-weight:800; margin-top:10px; }
+  .pd-lbl2 { color:var(--tb-redup,#64748b); font-size:10.5px; letter-spacing:1px; font-weight:800; margin-top:7px; text-transform:uppercase; }
+  .pd-card ul, .pd-card ol { margin:4px 0 0 18px; } .pd-card li { margin-top:2px; }
+  .pd-up { margin-top:7px; font-size:12.5px; font-weight:700; background:var(--tb-dalam,#f5f7fa); border-radius:8px; padding:6px 9px; }
+  .pd-tb { margin-top:8px; font-size:12.5px; background:rgba(217,119,6,.12); border-left:3px solid #d97706; border-radius:6px; padding:7px 9px; }
+  .pd-tb a { color:#d97706; font-weight:800; text-decoration:underline; cursor:pointer; }
+  .pd-wa { margin-top:10px; background:rgba(34,197,94,.10); border:1px solid rgba(34,197,94,.35); border-radius:11px; padding:9px 11px; }
+  .pd-wa-h { font-size:11.5px; font-weight:800; color:#16a34a; letter-spacing:.3px; }
+  .pd-wa-h b { color:var(--tb-teks,#1e293b); }
+  .pd-grp { margin-top:5px; font-weight:800; font-size:13px; } .pd-grp small { display:block; font-size:10px; letter-spacing:1px; color:#16a34a; }
+  .pd-ln { margin-top:5px; font-size:12.5px; }
+  .pd-tag { display:inline-block; background:rgba(122,23,51,.15); color:#e11d48; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:800; }
+  .pd-wajib { background:rgba(225,29,72,.10); border:1px solid rgba(225,29,72,.35); border-radius:12px; padding:10px 13px; font-size:13.5px; margin:4px 0 12px; }
+  .pd-lap { background:rgba(217,119,6,.10); border-color:rgba(217,119,6,.45); }
+  .pd-tjam { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 12px 2px; }
+  .pd-tjam span { background:rgba(201,151,58,.16); color:var(--tb-emas,#a67a24); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; }
+  .pd-tjam small { font-weight:600; opacity:.8; }
+  .pd-tjam button { font:inherit; font-size:12px; font-weight:800; border-radius:999px; padding:3px 10px; border:1px solid rgba(122,23,51,.4); background:rgba(122,23,51,.10); color:#e11d48; cursor:pointer; }
   .jt-chips { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .jt-chip { display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border-radius:99px; border:1px solid #D4D0E4; background:#fff; font-size:13px; font-weight:700; color:#1E1B2E; white-space:nowrap; cursor:pointer; font-family:inherit; }
   .jt-chip.on { background:linear-gradient(135deg,#4A3AA7,#7B5CFF); border-color:transparent; color:#fff; box-shadow:0 4px 12px rgba(74,58,167,.30); }
@@ -3718,6 +3758,16 @@
         <div class="rc-arrow">›</div>
       </div>
 
+      <!-- 📘 Panduan (21 Des 2026) — semua role -->
+      <div class="rc-menu-card" id="pd-home-card" style="display:none;background:linear-gradient(135deg,#5b1027,#8a1f3d);" onclick="pdBuka()">
+        <div class="rc-icon">📘</div>
+        <div class="rc-text">
+          <div class="rc-title">Panduan</div>
+          <div class="rc-sub" id="pd-home-sub">Standar Briefing Verse Hotel</div>
+        </div>
+        <div class="rc-arrow">›</div>
+      </div>
+
       <!-- Arsip Laporan (HR Officer & Ops HR Manager) -->
       <div id="ars-home" style="display:none;margin:0 16px 14px;"></div>
       <!-- Kedisiplinan Laporan (HR & HM) -->
@@ -4154,6 +4204,22 @@
     </div>
     <div class="scroll-area">
       <div class="jt-body" id="jt-body"><div style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Memuat jadwal...</div></div>
+    </div>
+  </div>
+
+  <!-- 📘 Panduan (21 Des 2026) -->
+  <div class="screen tb lebar" id="screen-panduan">
+    <div class="topbar" style="padding:48px 16px 14px;background:linear-gradient(135deg,#4a0c21,#7a1733);">
+      <button class="topbar-back" onclick="pdGoBack()" style="color:white;background:rgba(255,255,255,0.15);">←</button>
+      <div class="topbar-title">
+        <h2 style="color:white;">📘 Panduan</h2>
+        <p style="color:rgba(255,255,255,0.8);" id="pd-sub">Verse Hotels Group</p>
+      </div>
+      <div class="topbar-right"><a id="pd-dl" class="pd-dl" href="#" target="_blank" rel="noopener">⬇ PDF</a></div>
+    </div>
+    <div class="scroll-area">
+      <div class="pd-tabs" id="pd-tabs"></div>
+      <div class="pd-body" id="pd-body"></div>
     </div>
   </div>
 
@@ -4611,6 +4677,7 @@
         <span class="cm-it on" onclick="cooTutup()"><i>📊</i><b>Dashboard</b></span>
         <span class="cm-it" onclick="jtOpen()"><i>🗓️</i><b>Jadwal Tim</b></span>
         <span class="cm-it" onclick="jvOpen()"><i>🧳</i><b>Jadwal Visit Corp</b></span>
+        <span class="cm-it" onclick="pdBuka()"><i>📘</i><b>Panduan</b></span>
         <span class="cm-it" onclick="openPetaLive()"><i>📡</i><b>Peta Live</b></span>
         <span class="cm-it" id="coo-loctrack-btn" style="display:none;" onclick="openLocationTracking()"><i>🗺️</i><b>Location Tracking</b></span>
         <span class="cm-it" onclick="exportDashboardPDF()"><i>📄</i><b>Export PDF Konsolidasi</b></span>
@@ -5063,7 +5130,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.19-01';
+  const APP_VERSION = '2026.12.21-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -8341,6 +8408,7 @@
       if (typeof mtMaybeShowHomeMenu === 'function') mtMaybeShowHomeMenu();
       if (typeof jvMaybeShowHomeMenu === 'function') jvMaybeShowHomeMenu();
       try { if (typeof jtMaybeShowHome === 'function') jtMaybeShowHome(); } catch(e) {}
+      try { if (typeof pdMaybeShowHome === 'function') pdMaybeShowHome(); } catch(e) {}
       try { const ic = document.getElementById('intip-home-card'); if (ic) ic.style.display = PEEK_STAF.includes(currentRole) ? 'flex' : 'none'; /* juga tampil saat COO mengintip HR / Chief Eng */
         if (ic) { const e = PEEK_ENG.includes(currentRole); ic.querySelector('.rc-title').textContent = e ? 'Intip Team ENG SPV' : 'Intip Tampilan HM & HOD'; ic.querySelector('.rc-sub').textContent = e ? 'Tampilan & progres tasklist ENG SPV 4 unit · hanya melihat' : 'Untuk presentasi interview kandidat · hanya melihat'; } } catch(e) {}
 
@@ -28280,6 +28348,7 @@ ROLE_TASKS["Front Office Supervisor Oak Tree Mahakam Blok M"] = {
 
     // Selalu render ulang agar restore draft berjalan bersih
     document.getElementById('tasklist-content').innerHTML = data.html;
+    try { if (typeof pdTandaiJam === 'function') pdTandaiJam(); } catch(e) {}
     document.getElementById('tasklist-progress').textContent = '0/' + data.count;
     tasklistRendered = true;
     lastRenderedRole = role;
@@ -36323,6 +36392,111 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function _jtGrpNama(g) { return { pagi: 'Pagi', siang: 'Siang', malam: 'Malam', off: 'Dayoff', bo: 'Back Office', x: 'Lainnya' }[g]; }
 
   function jtGoBack() { if (currentRole === 'COO' && !window._peekMode) go('coo'); else goHome(); }
+
+  // =====================================================================
+  // 21 Des 2026: 📘 PANDUAN — Panduan Harian HM (Daily Tasklist + Report WA) & Standar Briefing
+  // Data = sumber yang sama dengan PDF (/panduan/*.pdf). Label jam di task HM hanya PENGINGAT.
+  // =====================================================================
+  const PANDUAN = {"hm": [{"rng": "06.45–08.00", "sesi": "PAGI", "istirahat": null, "items": [{"no": 1, "judul": "Check Area Parkir, Tempat Pembuangan Sampah & Pos Security", "jam": "06.45–07.00", "cek": ["Cek kebersihan & keamanan area parkir", "Cek kondisi tempat pembuangan sampah", "Cek pos security & petugas"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Nama Petugas Security Incharge?", "Kondisi Area Parkir?", "Kondisi Area Sampah?"]}, {"no": 2, "judul": "Check Breakfast Menu, Taste & Setup", "jam": "07.00–07.15", "cek": ["Cek kelengkapan & variasi menu breakfast", "Taste test makanan & minuman", "Cek kerapihan & kebersihan setup area breakfast"], "upload": "📷 Foto Main Course, Appetizer, Drink + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Menu Sold Out / Not Available?", "Kualitas Penyajian?", "Rasa Makanan yang perlu di Koreksi?"], "wa": [1]}, {"no": 3, "judul": "Check Night Audit Report", "jam": "07.15–07.30", "cek": ["VHP Transaction Check", "Guest Keycard Check", "Deposit Check", "Master Card Check"], "upload": "🖼️ Upload foto / PDF report", "tanya": ["Ada transaksi yang salah?", "Supporting dokumen sudah lengkap?", "Total Room Inhouse Guest?", "Total Guest Keycard di FO?", "Total Stock Guest Keycard?", "Total Room Deposit Cash?"], "wa": [3, 4]}, {"no": 4, "judul": "Room Move / Change Report", "jam": "07.30–07.45", "wa": [2]}, {"no": 5, "judul": "Departure List", "jam": "07.45–08.00", "wa": [5], "tambahan": "Dikirim saat Morning Briefing berlangsung"}]}, {"rng": "07.45–10.30", "sesi": "PAGI", "istirahat": null, "items": [{"no": 6, "judul": "Morning Briefing", "jam": "07.45–08.15", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Apakah pekerjaan Afternoon dan Night Shift kemarin sesuai dengan MJA?"], "tambahan": "<b>Night Shift wajib ikut<\/b> Morning Briefing sekaligus handover ke shift pagi. Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}, {"no": 7, "judul": "Laporan Transaksi FO", "jam": "08.30–10.00", "wa": [6]}, {"no": 8, "judul": "Menyetor Transaksi ke Bank", "jam": "09.30–10.00", "cek": ["Setor seluruh Cash Transaction ke Bank"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "wa": [7]}, {"no": 9, "judul": "Talenta Checking", "jam": "09.30–10.30", "cek": ["Pastikan seluruh team tidak ada yang terlambat, mengikuti schedule, tidak ada pengajuan tanpa komunikasi"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Staff Absen?", "Total Staff Late In?"], "wa": [8]}, {"no": 10, "judul": "Check Closing Breakfast", "jam": "10.00–10.30", "cek": ["Cek cleanliness resto & kitchen"], "upload": "📷 Foto Area Resto, Area Kitchen, Sisa Makanan + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Kondisi Area Resto?", "Kondisi Area Kitchen?", "Total Actual Pax Breakfast?", "Total Actual Pax No Show?"]}]}, {"rng": "11.00–15.00", "sesi": "SIANG", "istirahat": "13.00–14.00 Istirahat", "items": [{"no": 11, "judul": "Standby Review Collection", "jam": "11.00–13.00", "cek": ["Standby di area FO sebagai leading: semua Room ED di-collect", "Review OTA, Google & TripAdvisor sesuai target 100% Room ED", "Guest feedback yang masuk segera ditindaklanjuti"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Total tamu yang di-approach saat collect review?", "Total Good Review Collect?", "Total Guest Feedback Collect?"]}, {"no": 12, "judul": "Department Visit", "jam": "14.00–14.45", "cek": ["Kunjungan ke FO, HK, ENG, SEC & F&B — cek kebersihan, kerapihan & progress kerja"], "upload": "📷 1 foto langsung per departemen (5 foto)", "tanya": ["Per departemen: kondisi bersih, rapih atau ada yang perlu diperbaiki?"]}, {"no": 13, "judul": "Utility Check", "jam": "14.00–14.30", "cek": ["GWT (Grey Water Tank) — cek kondisi & level", "RWT (Raw Water Tank) — cek kondisi & level", "Genset — cek kondisi, fuel & fungsi"], "upload": "📷 1 foto langsung per item (3 foto)", "tanya": ["Per item: kondisi bersih, rapih atau ada yang perlu diperbaiki?"], "tambahan": "Dikerjakan bersamaan dengan kunjungan ke ENG"}, {"no": 14, "judul": "Afternoon Briefing", "jam": "14.45–15.00", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya", "GRPS Data Check"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "15.00–18.00", "sesi": "SORE", "istirahat": null, "items": [{"no": 15, "judul": "Guest Review Check & Reply", "jam": "15.00–16.00", "cek": ["Cek & balas semua review (Google, TripAdvisor, Agoda, Traveloka, Booking.com, Tiket.com, Ctrip) dengan bahasa sopan & profesional", "Review buruk: analisa & jelaskan secara rinci"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Bad Review Today?"]}, {"no": 16, "judul": "Pengecekan Kamar", "jam": "16.00–17.15", "cek": ["Buka menu 🏨 Pengecekan Kamar, pilih nomor kamar", "Foto setiap bagian langsung dari kamera: Room Number Sign, Entrance, Ceiling Entrance, Toilet Bowl, Wastafel, Shower, Bathtub/Jacuzzi*, Sauna*, Ceiling Bathroom, Ranjang, AC Indoor, Telepon, TV, Ceiling Bedroom", "Tandai ✓ OK / ✗ Masalah per bagian; Masalah wajib foto temuan close-up"], "upload": null, "tanya": [], "tambahan": "Semua OK → otomatis <b>Baik<\/b>. Ada masalah → HM pilih <b>Sedang<\/b> (follow up 72 jam) atau <b>Buruk<\/b> (24 jam). Tidak ada kamar dicek → wajib isi alasan. *Hanya bila kamar punya"}, {"no": 17, "judul": "Closing Briefing + Pembahasan Defect Tracker", "jam": "17.30–18.00", "cek": ["Check MJA vs Actual Morning Shift", "Man Power Planning besok (siapa masuk, siapa libur)", "Draft MJA Tomorrow", "Defect Open tanpa kendala barang dikerjakan; Defect Pending terkait barang sudah ada PR di VHP"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Pekerjaan shift pagi sesuai MJA?", "Hasil check Worksheet SPV sesuai Actual & SOP?", "Room Sold Tomorrow?", "Event Tomorrow?", "Total DW diliburkan besok (jika OCC low)?", "Total Defect Open / Pending / Done?"], "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "18.00–19.00", "sesi": "SORE / MALAM", "istirahat": null, "items": [{"no": 18, "judul": "GRPS Report", "jam": "18.00–19.00", "wa": [9]}, {"no": 19, "judul": "Room Overview Report", "jam": "18.00–19.00", "wa": [10]}, {"no": 20, "judul": "Daily Defect Report", "jam": "18.30–19.00", "wa": [12]}, {"no": 21, "judul": "Submit Daily Tasklist & Kirim Report", "jam": "18.30–19.00", "cek": ["Pastikan semua task sudah ✓ Sudah atau ✗ Tidak Dikerjakan dengan alasan", "Tekan Submit, lalu salin ringkasan"], "upload": null, "tanya": [], "wa": [11]}]}], "wa": {"1": {"nama": "#1 Breakfast Check", "grup": "Quality Control", "tag": false, "format": "Foto/video time stamp kondisi buffet pagi + penjelasan menu soldout, rasa atau tampilan yang kurang", "note": "Foto/video diambil mandiri oleh HM, bukan dokumentasi dari pihak lain"}, "2": {"nama": "#2 Room Move / Change Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture Room Change Report VHP User HM, full page sampai jam laptop HM", "note": "Jelaskan alasan perpindahan kamar. Sertakan dokumen pendukung jika ada komplain atau kerusakan (Foto/Video Kerusakan kamar, Worksheet Room Checker, Action yang akan dilakukan)"}, "3": {"nama": "#3 Night Audit Report", "grup": "Owner First & Front Office", "tag": false, "format": "Link + screen capture", "note": "Pastikan link, data, dan angka sudah di check + diverifikasi HM (Segala temuan kesalahan transaksi yang ditemukan setelah HM kirim Report menjadi tanggung jawab HM)"}, "4": {"nama": "#4 Night Audit Scan", "grup": "Owner First & Front Office", "tag": false, "format": "Scan dokumen yang sudah ditandatangani HM", "note": "Dokumen fisik wajib ditandatangani HM sebelum di-scan. Hasil jelas dan terbaca, JPG atau PDF resolusi tinggi"}, "5": {"nama": "#5 Departure List", "grup": "Verse Hotels - Guest Review", "tag": false, "format": "Screen Capture Departure List VHP", "note": "Jelaskan Booking Source room departure dan Total Departure sebagai pembanding Target Pencapaian Review GRPS sore hari"}, "6": {"nama": "#6 Laporan Transaksi FO", "grup": "Front Office", "tag": false, "format": "JPG & Teks", "note": "1. Check Inbox Gmail HM judul Laporan Transaksi FO. 2. Klik bagikan via WA, pilih kirim via WA Web (JPG otomatis terunduh & teks otomatis tersalin). 3. Cari Group WA Front Office, attach JPG temuan yang harus ditindaklanjuti, lalu paste chat yang tersalin. 4. Jelaskan temuan transaksi FO yang salah (jika ada) dengan action follow up-nya"}, "7": {"nama": "#7 Bukti Setor", "grup": "Verse# Setoran & AR", "tag": false, "format": "Scan bukti transfer / setoran tunai (format JPG)", "note": "HM membuat E-branch BCA lalu setor. Nominal harus terlihat jelas. Kirim JPG, bukan PDF, dengan Reply Chat di Nominal Setor yang dikirimkan Corp. Jika nominal berbeda, jelaskan di caption"}, "8": {"nama": "#8 Talenta Check", "grup": "HR & Unit Head", "tag": false, "format": "Screenshot Talenta Web User HM, full page sampai jam laptop", "note": "Cek kehadiran dan anomali absensi harian. Jika ada absen, jadwal tidak sesuai atau terlambat, jelaskan di caption"}, "9": {"nama": "#9 GRPS Report", "grup": "Verse Hotels - Guest Review", "tag": true, "format": "PDF + screen capture + penjelasan review buruk", "note": "Wajib jelaskan setiap review bintang 1-3: hasil investigasi, foto/video cek kamar, worksheet RA & Checker, punishment di Talenta jika ada pelanggaran SOP"}, "10": {"nama": "#10 Room Overview Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture VHP + penjelasan OO, VCU, VDN, ODN", "note": "Jelaskan VCU, VDN, ODN. Room OO: alasan OO, Nomor PR (jika butuh barang), dokumentasi time stamp cek Actual Room OO oleh HM hari itu"}, "11": {"nama": "#11 Daily Tasklist Report", "grup": "Quality Control", "tag": false, "format": "Copy & kirim dari aplikasi Daily Task", "note": "Pakai fitur salin ringkasan, jangan ketik ulang manual agar format konsisten"}, "12": {"nama": "#12 Daily Defect Report", "grup": "(Unit) Operational", "tag": true, "format": "Copy & kirim dari aplikasi Defect Tracker", "note": "Perbarui semua status defect sebelum menyalin. Jelaskan jika masih banyak yang Open / Pending itu karena apa"}}, "briefing": {"jam_internal": "06.45 · 22.45", "jam_hm": "07.45 · 14.45 · 17.30", "dept": [["01", "Front Office", ["Last Night Occupancy — Occ %, Room Sold, ARR, Revenue", "Forecast Update — Occ, Expected Arrival (EA), Expected Departure (ED)", "GRPS + rating, ranking & total review tiap platform OTA (bad review wajib dibahas)", "Guest feedback — ada berapa & kendalanya apa, agar HM bisa approach departemen terkait di briefing", "Share issue / informasi / kendala lainnya (jika ada)"]], ["02", "Housekeeping", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["03", "Engineering", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["04", "Security", ["Update hasil patroli shift sebelumnya", "Total karyawan yang di-body checking di shift-nya (HM cocokkan dengan absensi Talenta)", "Activity plan shift sekarang", "Share issue / informasi / kendala lainnya (jika ada)"]], ["05", "Hotel Manager", ["Respons & analisis seluruh poin briefing yang diperlukan", "Refresh / update SOP Verse", "Penyelesaian masalah atau bottleneck"]]], "laptop": [["Room OO", "ada berapa, kurang apa, dan progresnya"], ["Purchase Request", "mana yang gantung, belum dibuat, dan urgent; HM koordinasi dengan Team Purchasing"], ["Defect Tracker", "defect yang Open & Progress, serta kendalanya"], ["Talenta", "cek absensi karyawan"], ["GRPS", "target review collection & guest feedback; dikupas tuntas apa / siapa yang perlu diperbaiki"]], "corporate": ["Temuan issue unit & penyelesaiannya", "Share news update Verse Group (jika ada)"], "closing": ["Compare MJA vs Actual — jika tidak sesuai, jelaskan penyebabnya", "Man power planning besok (daily worker consumption) berdasarkan forecast besok dan perubahan schedule yang dibuat"], "wajib": "Night Shift wajib ikut Morning Briefing sekaligus melakukan handover (serah terima) ke shift pagi."}};
+  const PD_PDF = { hm: '/panduan/Panduan_Harian_HM.pdf', briefing: '/panduan/Standar_Briefing_Verse_Hotel.pdf' };
+  let pdTab = 'hm';
+  const _pdE = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  function pdBolehHM() { return currentRole === 'COO' || (currentRole && currentRole.startsWith('HM ')); }
+  function pdMaybeShowHome() {
+    const c = document.getElementById('pd-home-card'); if (!c) return;
+    c.style.display = (currentRole && currentRole !== 'COO') ? 'flex' : 'none';
+    const sub = document.getElementById('pd-home-sub');
+    if (sub) sub.textContent = pdBolehHM() ? 'Panduan Harian HM & Standar Briefing' : 'Standar Briefing Verse Hotel';
+  }
+  function pdBuka(tab) {
+    pdTab = tab || (pdBolehHM() ? 'hm' : 'briefing');
+    if (pdTab === 'hm' && !pdBolehHM()) pdTab = 'briefing';
+    go('panduan'); pdRender();
+  }
+  function pdPilih(t) { pdTab = t; pdRender(); window.scrollTo(0,0); const sa = document.querySelector('#screen-panduan .scroll-area'); if (sa) sa.scrollTop = 0; }
+  function pdGoBack() { if (currentRole === 'COO' && !window._peekMode) go('coo'); else goHome(); }
+  function _pdMenit(j) { const m = String(j || '').match(/(\d{2})\.(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function _pdSekarang(jam) {
+    const p = String(jam || '').split(/[–-]/); const a = _pdMenit(p[0]), b = _pdMenit(p[1]);
+    if (a == null || b == null) return false;
+    const d = new Date(Date.now() + 7 * 3600e3); const n = d.getUTCHours() * 60 + d.getUTCMinutes();
+    return n >= a && n < b;
+  }
+  function _pdWA(n) {
+    const w = PANDUAN.wa[String(n)]; if (!w) return '';
+    return `<div class="pd-wa"><div class="pd-wa-h">💬 REPORT WA <b>${_pdE(w.nama)}</b>${w.tag ? ' <span class="pd-tag">#tag COO</span>' : ''}</div>
+      <div class="pd-grp"><small>WA GROUP</small>${_pdE(w.grup)}</div>
+      <div class="pd-ln"><b>Format:</b> ${_pdE(w.format)}</div><div class="pd-ln"><b>Note:</b> ${_pdE(w.note)}</div></div>`;
+  }
+  function _pdKartu(t) {
+    const now = _pdSekarang(t.jam);
+    let h = `<div class="pd-card${now ? ' pd-now' : ''}"><div class="pd-ch"><span class="pd-no">${t.no}</span><b>${_pdE(t.judul)}</b></div>
+      <div class="pd-jam">🕐 ${_pdE(t.jam)}${now ? ' <span class="pd-skr">⏰ Sekarang</span>' : ''}</div>`;
+    if (t.cek) {
+      h += '<div class="pd-lbl">📱 DI APLIKASI</div><ul>' + t.cek.map(c => `<li>${_pdE(c)}</li>`).join('') + '</ul>';
+      if (t.upload) h += `<div class="pd-up">${_pdE(t.upload)}</div>`;
+      if (t.tanya && t.tanya.length) h += '<div class="pd-lbl2">Wajib dijawab</div><ol>' + t.tanya.map(q => `<li>${_pdE(q)}</li>`).join('') + '</ol>';
+      else if (t.opsional) h += '<div class="pd-lbl2">Keterangan opsional</div>';
+    }
+    if (t.tambahan) h += `<div class="pd-tb">${String(t.tambahan).replace('halaman <b>Standar Briefing</b>', '<a onclick="pdBuka(\'briefing\')">Standar Briefing</a>')}</div>`;
+    (t.wa || []).forEach(n => { h += _pdWA(n); });
+    return h + '</div>';
+  }
+  function _pdHM() {
+    let h = `<div class="pd-intro">Daily Tasklist di aplikasi + Report WA Group dalam satu timeline. Jam adalah <b>pengingat</b> — kerjakan sesuai urutan.<div class="pd-leg"><span>📷 foto langsung dari kamera</span><span>🖼️ boleh dari galeri / screenshot</span><span class="pd-tag">#tag COO</span> wajib tag COO</div></div>`;
+    PANDUAN.hm.forEach(p => {
+      h += `<div class="pd-sesi"><b>🕐 ${_pdE(p.rng)}</b><span>${_pdE(p.sesi)}</span>${p.istirahat ? `<i>☕ ${_pdE(p.istirahat)}</i>` : ''}</div><div class="pd-grid">` + p.items.map(_pdKartu).join('') + '</div>';
+    });
+    h += `<div class="pd-sesi"><b>📅 Laporan Bulanan</b><span>SETIAP BULAN</span></div><div class="pd-grid">
+      <div class="pd-card"><div class="pd-ch"><span class="pd-no">1</span><b>Input Budget Revenue</b></div><div class="pd-jam">📅 Setiap tanggal 2</div><div class="pd-ln">Budget Revenue wajib di-input di Sheet Budget Google Sheet Daily Occupancy Report.</div></div>
+      <div class="pd-card"><div class="pd-ch"><span class="pd-no">2</span><b>Monthly Report</b></div><div class="pd-jam">📅 Setiap tanggal 5</div><div class="pd-wa"><div class="pd-wa-h">💬 REPORT WA + EMAIL <span class="pd-tag">#tag COO</span></div><div class="pd-grp"><small>WA GROUP</small>VHM - KKI #OPS</div><div class="pd-grp"><small>EMAIL</small>coo.versehotels@gmail.com</div><div class="pd-ln"><b>Isi:</b> Business Performance, Activity, Training &amp; Project Report</div><div class="pd-ln"><b>Format:</b> Planning vs Actual, format PPTX atau PDF</div><div class="pd-ln"><b>Note:</b> Wajib memuat data aktual vs target bulan sebelumnya</div></div></div>
+      <div class="pd-card"><div class="pd-ch"><span class="pd-no">3</span><b>Action Plan</b></div><div class="pd-jam">📅 Setiap tanggal 28</div><div class="pd-wa"><div class="pd-wa-h">💬 REPORT WA + EMAIL <span class="pd-tag">#tag COO</span></div><div class="pd-grp"><small>WA GROUP</small>(Unit) Operational, lalu Pin Chat 30 hari ke depan</div><div class="pd-grp"><small>EMAIL</small>coo.versehotels@gmail.com</div><div class="pd-ln"><b>Isi:</b> Business Plan, Activity, Project &amp; Training Plan</div><div class="pd-ln"><b>Format:</b> Budget Revenue &amp; Rencana Program kegiatan bulan berikutnya</div></div></div></div>`;
+    return h;
+  }
+  function _pdBriefing() {
+    const B = PANDUAN.briefing;
+    const box = (no, judul, items, cls, extra) => `<div class="pd-card ${cls || ''}"><div class="pd-ch">${no ? `<span class="pd-no sq">${no}</span>` : ''}<b>${_pdE(judul)}</b>${extra || ''}</div><ul>${items.map(x => `<li>${_pdE(x)}</li>`).join('')}</ul></div>`;
+    let h = `<div class="pd-intro">Panduan poin wajib briefing harian untuk setiap departemen.<div class="pd-leg"><span>Briefing internal departemen: <b>${_pdE(B.jam_internal)}</b></span><span>Briefing bersama Hotel Manager: <b>${_pdE(B.jam_hm)}</b></span></div></div>
+      <div class="pd-wajib">⚠️ <b>WAJIB:</b> ${_pdE(B.wajib)}</div><div class="pd-grid">`;
+    B.dept.forEach(d => { h += box(d[0], d[1], d[2]); });
+    h += `<div class="pd-card pd-lap"><div class="pd-ch"><b>💻 Wajib buka di laptop saat briefing</b></div><ol>${B.laptop.map(x => `<li><b>${_pdE(x[0])}</b> — ${_pdE(x[1])}</li>`).join('')}</ol></div>`;
+    h += box('06', 'Corporate', B.corporate, '', ' <span class="pd-tag">Jika ada visit</span>');
+    h += box('', 'Catatan HM untuk Closing Briefing (17.30)', B.closing);
+    return h + '</div>';
+  }
+  function pdRender() {
+    const tabs = document.getElementById('pd-tabs'), body = document.getElementById('pd-body'), dl = document.getElementById('pd-dl');
+    if (!body) return;
+    const hm = pdBolehHM();
+    tabs.innerHTML = (hm ? `<button class="${pdTab === 'hm' ? 'on' : ''}" onclick="pdPilih('hm')">Panduan Harian HM</button>` : '') +
+      `<button class="${pdTab === 'briefing' ? 'on' : ''}" onclick="pdPilih('briefing')">Standar Briefing</button>`;
+    body.innerHTML = pdTab === 'hm' ? _pdHM() : _pdBriefing();
+    if (dl) { dl.href = PD_PDF[pdTab]; dl.setAttribute('download', pdTab === 'hm' ? 'Panduan Harian HM.pdf' : 'Standar Briefing Verse Hotel.pdf'); }
+    const sub = document.getElementById('pd-sub'); if (sub) sub.textContent = pdTab === 'hm' ? 'Daily Tasklist + Report WA' : 'Standar Briefing Verse Hotel';
+    const n = body.querySelector('.pd-now'); if (n && pdTab === 'hm') setTimeout(() => n.scrollIntoView({ block: 'center' }), 60);
+  }
+  // Label jam (pengingat) di setiap kategori task HM + tombol poin briefing untuk semua role
+  const PD_JAM_TASK = [
+    ['Check Area Parkir', '06.45–07.00'], ['Check Breakfast Menu', '07.00–07.15'], ['Check Night Audit Report', '07.15–07.30'],
+    ['Morning Briefing', '07.45–08.15'], ['Menyetor Transaksi ke Bank', '09.30–10.00'], ['Talenta Checking', '09.30–10.30'],
+    ['Check Closing Breakfast', '10.00–10.30'], ['Standby Review Collection', '11.00–13.00'], ['Department Visit', '14.00–14.45'],
+    ['Utility Check', '14.00–14.30'], ['Afternoon Briefing', '14.45–15.00'], ['Guest Review Check & Reply', '15.00–16.00'],
+    ['Closing Briefing', '17.30–18.00']
+  ];
+  function pdTandaiJam() {
+    const root = document.getElementById('tasklist-content'); if (!root) return;
+    const hm = currentRole && currentRole.startsWith('HM ');
+    root.querySelectorAll('.task-cat-header').forEach(hd => {
+      if (hd.parentNode.querySelector('.pd-tjam')) return;
+      const t = (hd.querySelector('.task-cat-title') || {}).textContent || '';
+      const brief = /^(Morning|Afternoon|Closing) Briefing/.test(t.trim());
+      const j = hm ? (PD_JAM_TASK.find(x => t.trim().startsWith(x[0])) || [])[1] : null;
+      if (!j && !brief) return;
+      const d = document.createElement('div'); d.className = 'pd-tjam';
+      d.innerHTML = (j ? `<span>🕐 ${j} <small>pengingat</small></span>` : '') + (brief ? `<button type="button" onclick="event.stopPropagation();pdBuka('briefing')">📋 Poin briefing</button>` : '');
+      hd.insertAdjacentElement('afterend', d);
+    });
+  }
 
   async function jtMaybeShowHome() {
     const card = document.getElementById('jt-home-card');
