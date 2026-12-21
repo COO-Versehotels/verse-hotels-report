@@ -28,6 +28,7 @@
 .rc2-btn{display:flex;gap:6px;margin-top:6px}.rc2-btn span{flex:1;text-align:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 6px;font-size:12px;font-weight:800;color:#475569;cursor:pointer;background:#fff}
 .rc2-ok.on{background:#dcfce7 !important;border-color:#22c55e !important;color:#15803d !important}.rc2-no.on{background:#fee2e2 !important;border-color:#ef4444 !important;color:#b91c1c !important}.rc2-tk.on{background:#f59e0b !important;border-color:#f59e0b !important;color:#fff !important}.rc2-tk.b.on{background:#dc2626 !important;border-color:#dc2626 !important}
 .rc2-temuan{margin-top:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px}
+.rc2-tim.on{background:#1d4ed8 !important;border-color:#1d4ed8 !important;color:#fff !important}.rc2-timket{font-size:11px;font-weight:700;color:#1e3a8a;margin:6px 0 0}
 .rc2-cek{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#334155;margin:2px 0 6px}
 .rc2-hasil{background:#fff7ed;border:1.5px solid #fb923c;border-radius:12px;padding:10px;font-size:12px;font-weight:700;color:#9a3412;margin:6px 0 10px}
 .rc2-hist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rc2-hist span{font-size:10.5px;font-weight:700;background:#f0fdf4;color:#166534;border-radius:6px;padding:2px 6px}.rc2-hist span.bad{background:#fee2e2;color:#991b1b}
@@ -5131,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.21-06';
+  const APP_VERSION = '2026.12.21-07';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -33879,6 +33880,23 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
   // ====== RENDER GRID ======
   // SLA batas waktu follow-up (jam) berdasarkan tingkat keparahan
+  // 21 Des 2026: status follow up kamar dari cek terakhir, mengikuti Defect Tracker (detail.fu diisi DB):
+  //  selesai  = semua defect kamar Done → tidak perlu follow up lagi, tapi HM wajib cek ulang
+  //  menunggu = defect yang belum Done semuanya Pending (barang / PR) → tetap perlu follow up, tidak dihitung terlambat
+  function rcFu(c) {
+    if (!c || (c.cleanliness !== 'Sedang' && c.cleanliness !== 'Buruk')) return { perlu: false };
+    const fu = (c.detail && c.detail.fu) || null;
+    if (fu && fu.st === 'selesai') return { perlu: false, cekUlang: true, fu };
+    const menunggu = !!(fu && fu.st === 'menunggu');
+    const sla = rcSlaHours(c.cleanliness), el = rcHoursSince(c.checked_at);
+    return { perlu: true, menunggu, fu, overdue: !menunggu && !!sla && el !== null && el > sla };
+  }
+  function rcFuKet(f) {
+    if (!f) return '';
+    if (f.cekUlang) return '✅ Sudah selesai di Defect Tracker — HM wajib cek ulang kamar ini';
+    if (f.menunggu) return '⏳ Menunggu barang (Pending di Defect Tracker)' + (f.fu && f.fu.ket ? ': ' + f.fu.ket : '') + ' — tidak dihitung terlambat';
+    return '';
+  }
   function rcSlaHours(cleanliness) {
     if (cleanliness === 'Buruk') return 24;
     if (cleanliness === 'Sedang') return 72;
@@ -33985,10 +34003,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       }
     });
     // Kamar yang cek terakhirnya masih Sedang/Buruk → perlu di-follow-up & check ulang
-    const followupRooms = Object.keys(latestByRoom).filter(rn => {
-      const c = latestByRoom[rn];
-      return c.cleanliness === 'Sedang' || c.cleanliness === 'Buruk';
-    });
+    const followupRooms = Object.keys(latestByRoom).filter(rn => rcFu(latestByRoom[rn]).perlu);
+    const cekUlangRooms = Object.keys(latestByRoom).filter(rn => rcFu(latestByRoom[rn]).cekUlang);
 
     let html = '';
     for (const f of floorOrder) {
@@ -33999,14 +34015,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       for (const rm of rms) {
         const cnt = cntMap[rm.r] || 0;
         const latest = latestByRoom[rm.r];
-        const needsFollowup = latest && (latest.cleanliness === 'Sedang' || latest.cleanliness === 'Buruk');
+        const _fu = rcFu(latest);
+        const needsFollowup = _fu.perlu;
         const isRecurring = (recurCountMap[rm.r] || 0) >= 3;
-        let isOverdue = false;
-        if (needsFollowup) {
-          const sla = rcSlaHours(latest.cleanliness);
-          const elapsed = rcHoursSince(latest.checked_at);
-          if (sla && elapsed !== null && elapsed > sla) isOverdue = true;
-        }
+        const isOverdue = !!_fu.overdue;
         let cls = 'rc-room-cell';
         if (needsFollowup && latest.detail && latest.detail.verif_of) cls += ' rc-terlewat';
         if (isOverdue) cls += ' needs-followup overdue';
@@ -34017,7 +34029,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const isOO = latest && latest.room_status === 'OO' && ((rcUserRoleType === 'CE' && latest.user_role === 'CE') || rcUserRoleType === 'HK');
         if (isOO) cls += ' rc-oo-room';
         const cntBadge = (cnt >= 2 && !needsFollowup) ? '<span class="rc-cnt">' + cnt + '</span>' : '';
-        const fuBadge = needsFollowup ? '<span class="rc-fu-badge">' + (isOverdue ? '⏰' : '⚠️') + '</span>' : '';
+        const fuBadge = needsFollowup ? '<span class="rc-fu-badge">' + (isOverdue ? '⏰' : _fu.menunggu ? '⏳' : '⚠️') + '</span>' : (_fu.cekUlang ? '<span class="rc-fu-badge" title="Selesai di Defect Tracker — HM wajib cek ulang">🔁</span>' : '');
         const recurBadge = isRecurring ? '<span class="rc-recur-badge">🔁</span>' : '';
         const ooBadge = isOO ? '<span class="rc-oo-badge">🔧</span>' : '';
         html += '<div class="' + cls + '" onclick="rcOpenRoom(\'' + rm.r.replace(/'/g, "\\'") + '\')">';
@@ -34032,14 +34044,21 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       html += '</div></div>';
     }
     wrap.innerHTML = html;
-    rcRenderFollowUpAlert(followupRooms, latestByRoom, recurCountMap);
+    rcRenderFollowUpAlert(followupRooms, latestByRoom, recurCountMap, cekUlangRooms);
   }
 
   // ====== FOLLOW-UP ALERT (kamar Sedang/Buruk yang belum di-check ulang) ======
-  function rcRenderFollowUpAlert(followupRooms, latestByRoom, recurCountMap) {
+  function rcRenderFollowUpAlert(followupRooms, latestByRoom, recurCountMap, cekUlangRooms) {
     const box = document.getElementById('rc-followup-alert');
     if (!box) return;
+    cekUlangRooms = cekUlangRooms || [];
+    // Kamar yang defect-nya sudah selesai di Defect Tracker → HM wajib cek ulang
+    const cekUlangHtml = cekUlangRooms.length ? '<div style="background:#ecfdf5;border:1.5px solid #34d399;border-radius:12px;padding:10px 12px;margin-top:8px;">' +
+      '<div style="font-weight:800;font-size:13px;color:#065f46;margin-bottom:4px;">🔁 ' + cekUlangRooms.length + ' Kamar Sudah Selesai di Defect Tracker — HM Wajib Cek Ulang</div>' +
+      '<div style="font-size:11px;color:#065f46;margin-bottom:6px;line-height:1.5;">Semua defect kamar ini sudah Done. Cek ulang kamarnya untuk memastikan hasilnya benar-benar beres.</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + cekUlangRooms.map(rn => '<span onclick="rcOpenRoom(\'' + rn.replace(/'/g, "\\'") + '\')" style="cursor:pointer;background:#059669;color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;">🔁 ' + rn + '</span>').join('') + '</div></div>' : '';
     if (!followupRooms || followupRooms.length === 0) {
+      if (cekUlangHtml) { box.style.display = 'block'; box.innerHTML = cekUlangHtml; return; }
       box.style.display = 'none';
       box.innerHTML = '';
       return;
@@ -34053,9 +34072,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const cards = followupRooms
       .map(rn => {
         const c = latestByRoom[rn];
-        const sla = rcSlaHours(c.cleanliness);
         const elapsed = rcHoursSince(c.checked_at);
-        const isOverdue = sla && elapsed !== null && elapsed > sla;
+        const isOverdue = rcFu(c).overdue;
         if (isOverdue) overdueCount++;
         return { rn, c, elapsed: elapsed || 0, isOverdue };
       })
@@ -34069,6 +34087,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const note = (c.detail && c.detail.verif_of ? '<b style="color:#7e22ce">🟪 Terlewat HM (ditemukan ' + escHtml2(c.checker_name || c.user_role) + ')</b> ' : '') + (c.followup_notes ? escHtml2(c.followup_notes) : '<i style="color:#9ca3af;">(catatan follow up tidak diisi)</i>');
         const assetNote = c.asset_notes ? '<div style="margin-top:3px;font-size:11px;color:#78350f;">📦 Asset: ' + escHtml2(c.asset_notes) + '</div>' : '';
         const slaLine = '<div style="margin-top:3px;font-size:10px;font-weight:700;color:' + color + ';">' + (isOverdue ? '⏰ TERLAMBAT — sudah ' : '🕐 Sudah ') + rcFmtHours(elapsed) + ' belum di-follow up' + (isOverdue ? '!' : '') + '</div>';
+        const fuLine = rcFu(c).menunggu ? '<div style="margin-top:3px;font-size:10.5px;font-weight:800;color:#1d4ed8;">' + escHtml2(rcFuKet(rcFu(c))) + '</div>' : '';
         const recurLine = isRecurring ? '<div style="margin-top:2px;font-size:10px;font-weight:700;color:#7c3aed;">🔁 Recurring — sudah ' + recurCountMap[rn] + 'x bermasalah bulan ini</div>' : '';
         return '<div onclick="rcOpenRoom(\'' + rn.replace(/'/g, "\\'") + '\')" style="background:' + bg + ';border:1.5px solid ' + border + ';border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer;">' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -34076,7 +34095,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             '<span style="font-size:10px;color:' + color + ';font-weight:700;">' + c.cleanliness + '</span>' +
           '</div>' +
           '<div style="margin-top:4px;font-size:12px;color:#374151;line-height:1.4;">📝 ' + note + '</div>' +
-          assetNote + slaLine + recurLine +
+          assetNote + slaLine + fuLine + recurLine +
         '</div>';
       }).join('');
     box.style.display = 'block';
@@ -34085,7 +34104,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         '<div style="font-weight:800;font-size:13px;color:#9a3412;margin-bottom:4px;">🚨 ' + followupRooms.length + ' Kamar Perlu Follow Up & Check Ulang' + (overdueCount > 0 ? ' <span style="color:#7f1d1d;">(' + overdueCount + ' TERLAMBAT)</span>' : '') + '</div>' +
         '<div style="font-size:11px;color:#9a3412;margin-bottom:8px;line-height:1.5;">Kamar-kamar ini pengecekan terakhirnya masih "Sedang"/"Buruk". Follow up masalahnya lalu check ulang sampai hasilnya "Baik". Tap kartu untuk buka riwayatnya.</div>' +
         cards +
-      '</div>';
+      '</div>' + cekUlangHtml;
   }
 
   function rcGetFloor(roomNo) {
@@ -34497,7 +34516,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         h += '<div class="rc-photo-grid">' + _rcThumbs(d.foto, s.k, 'foto') + '</div>' +
           '<div class="rc2-btn"><span class="rc2-ok' + (d.st === 'ok' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'ok\')">✓ OK</span><span class="rc2-no' + (d.st === 'no' ? ' on' : '') + '" onclick="rcV2St(\'' + s.k + '\',\'no\')">✗ Masalah</span></div>';
         if (d.st === 'no') h += '<div class="rc2-temuan"><textarea class="rc-textarea" rows="2" placeholder="Catatan temuan (wajib)..." oninput="rcV2.slot[\'' + s.k + '\'].note=this.value">' + _rcEsc(d.note) + '</textarea>' +
-          '<div style="font-size:11px;font-weight:700;color:#991b1b;margin:6px 0 4px;">📷 Foto temuan close-up (wajib)</div><div class="rc-photo-grid">' + _rcThumbs(d.temuan, s.k, 'temuan') + '</div></div>';
+          '<div style="font-size:11px;font-weight:700;color:#991b1b;margin:6px 0 4px;">📷 Foto temuan close-up (wajib)</div><div class="rc-photo-grid">' + _rcThumbs(d.temuan, s.k, 'temuan') + '</div>' + _rcTimHtml('rcV2', s.k, d.tim) + '</div>';
       }
       h += '</div>';
     });
@@ -34520,6 +34539,49 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     try { blockCameraOnlyInputsOnDesktop(); } catch (e) {}
   }
   function rcV2St(k, st) { if (!rcV2) return; rcV2.slot[k].st = st; rcV2Render(); }
+  // 21 Des 2026: setiap temuan wajib pilih tim (HK / ENG) → otomatis masuk Defect Tracker tim itu
+  function _rcTimHtml(obj, k, tim) {
+    return '<div style="font-size:11px;font-weight:800;color:#1e3a8a;margin:8px 0 0;">🛠️ Follow up oleh tim (wajib) — otomatis masuk Defect Tracker</div>' +
+      '<div class="rc2-btn"><span class="rc2-tim' + (tim === 'HK' ? ' on' : '') + '" onclick="rcTimPilih(\'' + obj + '\',\'' + k + '\',\'HK\')">🧹 HK</span><span class="rc2-tim' + (tim === 'ENG' ? ' on' : '') + '" onclick="rcTimPilih(\'' + obj + '\',\'' + k + '\',\'ENG\')">🔧 ENG</span></div>';
+  }
+  function rcTimPilih(obj, k, tim) {
+    const o = obj === 'rcVer' ? rcVer : rcV2; if (!o || !o.slot[k]) return;
+    o.slot[k].tim = tim;
+    if (obj === 'rcVer') rcVerRender(); else rcV2Render();
+    try { rcDrafSimpan(); } catch (e) {}
+  }
+  // Buat / tautkan defect untuk setiap bagian bermasalah. Defect yang masih terbuka di lokasi yang sama dipakai lagi (tidak dobel).
+  // slotList: [{k, l, note, tim, ref}] — ref = objek slot di form (menyimpan id defect supaya Simpan ulang tidak dobel)
+  async function rcDefectDariSlot(slotList, fotoTemuan, tingkat, saveBtn) {
+    const ids = [], baru = [];
+    const hari = new Date(Date.now() + 7 * 3600000).toISOString().split('T')[0];
+    const target = new Date(Date.now() + 7 * 3600000 + (tingkat === 'Buruk' ? 1 : 3) * 86400000).toISOString().split('T')[0];
+    for (const s of slotList) {
+      if (s.ref.def) { ids.push(s.ref.def); continue; }
+      if (saveBtn) saveBtn.textContent = '⏳ Masuk Defect Tracker...';
+      const lokasi = 'Kamar ' + rcCurrentRoom + ' — ' + s.l;
+      let id = null;
+      try {
+        const { data: ada } = await supa.from('defects').select('id').eq('hotel', rcCurrentHotel).eq('location', lokasi).neq('status', 'Done').order('created_at', { ascending: false }).limit(1);
+        if (ada && ada.length) id = ada[0].id;
+      } catch (e) {}
+      if (!id) {
+        const row = {
+          id: 'def_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          hotel: rcCurrentHotel, area: 'Room', category: s.tim, location: lokasi, description: s.note,
+          pic: currentUserName || currentRole, priority: tingkat === 'Buruk' ? 'High' : 'Medium', status: 'Open',
+          date_report: hari, date_target: target,
+          photo_defect: JSON.stringify((fotoTemuan[s.k] || []).slice(0, 6)),
+          created_by: currentUserName || currentRole, updated_by: currentUserName || currentRole, source: 'room_check'
+        };
+        const { data: out, error } = await supa.from('defects').insert(row).select('id').single();
+        if (error) throw new Error('Gagal masuk Defect Tracker (' + (error.message || 'koneksi') + '). Ketuk Simpan lagi.');
+        id = out.id; baru.push(id);
+      }
+      s.ref.def = id; ids.push(id);
+    }
+    return { ids, baru };
+  }
   function rcV2Bathtub(v) { rcV2Opsi('bathtub', v); }
   function rcV2Opsi(o, v) { if (!rcV2) return; if (o === 'sauna') rcV2.tanpaSauna = !!v; else rcV2.tanpaBathtub = !!v; rcV2Render(); try { rcDrafSimpan(); } catch (e) {} }
   function rcV2Hapus(k, jenis, i) { if (!rcV2) return; rcV2.slot[k][jenis].splice(i, 1); rcV2Render(); }
@@ -34547,6 +34609,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       else if (!d.st) kurang.push('OK/Masalah ' + s.l);
       else if (d.st === 'no' && !d.note.trim()) kurang.push('catatan temuan ' + s.l);
       else if (d.st === 'no' && !d.temuan.length) kurang.push('foto temuan ' + s.l);
+      else if (d.st === 'no' && !d.tim) kurang.push('tim HK/ENG ' + s.l);
     }
     if (kurang.length) return { ok: false, pesan: '⚠️ Belum lengkap: ' + kurang.slice(0, 3).join(', ') + (kurang.length > 3 ? ' (+' + (kurang.length - 3) + ' lagi)' : '') };
     const masalah = slots.filter(s => rcV2.slot[s.k].st === 'no');
@@ -34556,7 +34619,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   function rcV2Detail() {
     const slot = {};
-    rcV2Slots().forEach(s => { const d = rcV2.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'no' ? d.note.trim() : '' }; });
+    rcV2Slots().forEach(s => { const d = rcV2.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'no' ? d.note.trim() : '' }; if (d.st === 'no') { slot[s.k].tim = d.tim || null; slot[s.k].def = d.def || null; } });
     return { v: 2, bathtub: !rcV2.tanpaBathtub, sauna: !_rcTanpa('sauna'), slot };
   }
   async function rcV2Upload(saveBtn) {
@@ -34621,7 +34684,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         '<div class="rc2-btn"><span class="rc2-ok' + (d.st === 'sesuai' ? ' on' : '') + '" onclick="rcVerSt(\'' + s.k + '\',\'sesuai\')">✓ Sesuai</span><span class="rc2-no' + (d.st === 'terlewat' ? ' on' : '') + '" onclick="rcVerSt(\'' + s.k + '\',\'terlewat\')">✗ Terlewat</span></div>';
       if (d.st === 'terlewat') h += '<div class="rc2-temuan"><textarea class="rc-textarea" rows="2" placeholder="Masalah yang ditemukan (wajib)..." oninput="rcVer.slot[\'' + s.k + '\'].note=this.value">' + _rcEsc(d.note) + '</textarea>' +
         '<div class="rc-photo-grid" style="margin-top:6px">' + d.temuan.map((p, i) => '<div class="rc-photo-thumb"><img src="' + p.dataUrl + '"><button class="rc-photo-del" onclick="rcVer.slot[\'' + s.k + '\'].temuan.splice(' + i + ',1);rcVerRender()">×</button></div>').join('') +
-        '<label class="rc-photo-add"><span>+</span>Foto<input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="rcVerFoto(event,\'' + s.k + '\')"></label></div></div>';
+        '<label class="rc-photo-add"><span>+</span>Foto<input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="rcVerFoto(event,\'' + s.k + '\')"></label></div>' + _rcTimHtml('rcVer', s.k, d.tim) + '</div>';
       h += '</div>';
     });
     const tl = rcVer.slots.filter(s => rcVer.slot[s.k].st === 'terlewat');
@@ -34649,7 +34712,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (!rcVer) return;
     if (window._peekMode) { showToast('👁️ Mode Intip — tidak disimpan'); return; }
     const kurang = [];
-    rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; if (!d.st) kurang.push(s.l); else if (d.st === 'terlewat' && (!d.note.trim() || !d.temuan.length)) kurang.push(s.l + ' (catatan + foto)'); });
+    rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; if (!d.st) kurang.push(s.l); else if (d.st === 'terlewat' && (!d.note.trim() || !d.temuan.length)) kurang.push(s.l + ' (catatan + foto)'); else if (d.st === 'terlewat' && !d.tim) kurang.push(s.l + ' (tim HK/ENG)'); });
     if (kurang.length) { showToast('⚠️ Belum lengkap: ' + kurang.slice(0, 3).join(', ') + (kurang.length > 3 ? '…' : '')); return; }
     const tl = rcVer.slots.filter(s => rcVer.slot[s.k].st === 'terlewat');
     if (tl.length && !rcVer.tingkat) { showToast('⚠️ Pilih tingkat: Sedang atau Buruk'); return; }
@@ -34668,18 +34731,24 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           photos.push({ url: p.url, area: s.area, slot: s.k, label: s.l, temuan: true });
         }
       }
-      const slot = {}; rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'terlewat' ? d.note.trim() : '' }; });
+      let verDef = { ids: [], baru: [] };
+      if (tl.length) {
+        const foto = {}; photos.forEach(p => { (foto[p.slot] = foto[p.slot] || []).push(p.url); });
+        verDef = await rcDefectDariSlot(tl.map(s => ({ k: s.k, l: s.l, note: rcVer.slot[s.k].note.trim(), tim: rcVer.slot[s.k].tim, ref: rcVer.slot[s.k] })), foto, rcVer.tingkat, btn);
+      }
+      const slot = {}; rcVer.slots.forEach(s => { const d = rcVer.slot[s.k]; slot[s.k] = { label: s.l, st: d.st, note: d.st === 'terlewat' ? d.note.trim() : '' }; if (d.st === 'terlewat') { slot[s.k].tim = d.tim || null; slot[s.k].def = d.def || null; } });
       const row = {
         hotel: rcCurrentHotel, room_no: rcCurrentRoom, checked_by: rcGetUserEmail(), checker_name: currentUserName || currentRole,
         user_role: rcUserRoleType, month_key: rcCurrentMonthKey, room_status: rcVer.hm.room_status || null,
         cleanliness: tl.length ? rcVer.tingkat : 'Baik', cleanliness_photos: photos,
         asset_notes: null, followup_notes: tl.length ? ('Terlewat cek HM — ' + tl.map(s => s.l + ': ' + rcVer.slot[s.k].note.trim()).join(' · ')) : null,
-        defect_ids: [], detail: { v: 2, verif_of: rcVer.hm.id, verif_hm: rcVer.hm.checker_name || '', verif_tgl: rcVer.hm.checked_at, slot }
+        defect_ids: verDef.ids, detail: { v: 2, verif_of: rcVer.hm.id, verif_hm: rcVer.hm.checker_name || '', verif_tgl: rcVer.hm.checked_at, slot }
       };
       const { data, error } = await supa.from('room_checks').insert(row).select('id').single();
       if (error) throw error;
       if (tl.length && data && data.id) { try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_verif', id: data.id }) }).catch(() => {}); } catch (e) {} }
       if (tl.length && data && data.id) { try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_temuan', id: data.id }) }).catch(() => {}); } catch (e) {} }
+      if (verDef.baru.length) { try { fetch('https://verse-defect.vercel.app/api/defect-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: verDef.baru, event: 'new' }) }).catch(() => {}); } catch (e) {} }
       showToast(tl.length ? '🔎 Verifikasi tersimpan — ' + tl.length + ' bagian terlewat, HM diberi notifikasi' : '✅ Verifikasi tersimpan — cek HM sesuai');
       rcVerClose(); await rcLoadAndRender();
     } catch (e) {
@@ -34691,7 +34760,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const ver = checks.filter(c => c.detail && c.detail.verif_of);
     const tl = ver.filter(c => Object.values(c.detail.slot || {}).some(x => x && x.st === 'terlewat')).length;
     const latest = {}; checks.slice().sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at)).forEach(c => { if (!latest[c.room_no]) latest[c.room_no] = c; });
-    const beres = Object.values(latest).filter(c => c.cleanliness === 'Baik').length;
+    const beres = Object.values(latest).filter(c => c.cleanliness === 'Baik' || rcFu(c).cekUlang).length;
     return { ver: ver.length, terlewat: tl, akurasi: ver.length ? Math.round((ver.length - tl) / ver.length * 100) : null, beres, total: totalKamar };
   }
 
@@ -34930,6 +34999,17 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         }
       }
 
+      // 2b. 21 Des 2026: setiap bagian bermasalah (v2) → Defect Tracker tim HK / ENG
+      let defectBaru = defectIds.slice();
+      if (v2) {
+        const masalah = rcV2Slots().filter(s => rcV2.slot[s.k].st === 'no');
+        if (masalah.length) {
+          const foto = {}; (photoUrls || []).filter(p => p.temuan).forEach(p => { (foto[p.slot] = foto[p.slot] || []).push(p.url); });
+          const r = await rcDefectDariSlot(masalah.map(s => ({ k: s.k, l: s.l, note: rcV2.slot[s.k].note.trim(), tim: rcV2.slot[s.k].tim, ref: rcV2.slot[s.k] })), foto, cleanliness, saveBtn);
+          r.ids.forEach(id => { if (!defectIds.includes(id)) defectIds.push(id); });
+          defectBaru = defectBaru.concat(r.baru);
+        }
+      }
       // 3. Insert room_check record
       const row = {
         hotel: rcCurrentHotel,
@@ -34953,8 +35033,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         try { fetch('/api/send-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'rc_temuan', id: insData.id }) }).catch(() => {}); } catch (e) {}
       }
       // Notifikasi Defect untuk defect yang dibuat dari Room Check (dulu tidak ada notifikasinya)
-      if (defectIds.length) {
-        try { fetch('https://verse-defect.vercel.app/api/defect-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: defectIds, event: 'new' }) }).catch(() => {}); } catch(e) {}
+      if (defectBaru.length) {
+        try { fetch('https://verse-defect.vercel.app/api/defect-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: defectBaru, event: 'new' }) }).catch(() => {}); } catch(e) {}
       }
 
       showToast('✅ Pengecekan tersimpan' + (defectIds.length > 0 ? ' (+ ' + defectIds.length + ' defect)' : ''));
@@ -35032,7 +35112,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             }
           }
         });
-        const fuCount = Object.values(latestByRoom).filter(c => c.cleanliness === 'Sedang' || c.cleanliness === 'Buruk').length;
+        const fuCount = Object.values(latestByRoom).filter(c => rcFu(c).perlu).length;
         totalFollowup += fuCount;
         const hotelSlug = h.replace(/[^a-zA-Z0-9]/g, '_');
         window._rcCooLatestData[hotelSlug] = { latestByRoom, hotelLabel: labels[h], recurCountMap, prevProblemByRoom };
@@ -35058,7 +35138,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           .sort((a,b) => a.r.localeCompare(b.r, undefined, {numeric:true}))
           .forEach(rm => {
             const latest = latestByRoom[rm.r];
-            const isFollowup = latest && (latest.cleanliness === 'Sedang' || latest.cleanliness === 'Buruk');
+            const isFollowup = rcFu(latest).perlu;
             const isChecked = !!latest;
             let bg = '#e5e7eb', color = '#6b7280', border='transparent';
             if (isFollowup) { bg = '#fee2e2'; color = '#b91c1c'; border = '#ef4444'; }
@@ -35072,7 +35152,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const escHtml3 = (s) => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         const rcFmtHours2 = (hh) => hh < 24 ? Math.floor(hh) + ' jam' : Math.floor(hh/24) + ' hari';
         const fuRoomsForHotel = Object.keys(latestByRoom)
-          .filter(rn => latestByRoom[rn].cleanliness === 'Sedang' || latestByRoom[rn].cleanliness === 'Buruk')
+          .filter(rn => rcFu(latestByRoom[rn]).perlu)
           .map(rn => ({ rn, elapsed: rcHoursSince(latestByRoom[rn].checked_at) || 0 }))
           .sort((a,b) => b.elapsed - a.elapsed)
           .map(o => o.rn);
@@ -35081,8 +35161,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           fuRoomsForHotel.forEach(rn => {
             const c = latestByRoom[rn];
             const elapsed = rcHoursSince(c.checked_at) || 0;
-            const sla = rcSlaHours(c.cleanliness);
-            const isOverdue = sla && elapsed > sla;
+            const isOverdue = rcFu(c).overdue;
             const isBuruk = c.cleanliness === 'Buruk';
             const color = isOverdue ? '#7f1d1d' : (isBuruk ? '#b91c1c' : '#c2410c');
             const bg = isOverdue ? '#fecaca' : (isBuruk ? '#fee2e2' : '#ffedd5');
@@ -35090,7 +35169,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
             const isRecurring = (recurCountMap[rn] || 0) >= 3;
             const note = c.followup_notes ? escHtml3(c.followup_notes) : '<i style="color:#9ca3af;">(catatan tidak diisi)</i>';
             const assetNote = c.asset_notes ? '<div style="margin-top:2px;font-size:10px;color:#78350f;">📦 Asset: ' + escHtml3(c.asset_notes) + '</div>' : '';
-            const slaLine = '<div style="margin-top:2px;font-size:10px;font-weight:700;color:' + color + ';">' + (isOverdue ? '⏰ TERLAMBAT — ' : '🕐 ') + 'sudah ' + rcFmtHours2(elapsed) + '</div>';
+            const slaLine = '<div style="margin-top:2px;font-size:10px;font-weight:700;color:' + color + ';">' + (isOverdue ? '⏰ TERLAMBAT — ' : '🕐 ') + 'sudah ' + rcFmtHours2(elapsed) + '</div>' + (rcFu(c).menunggu ? '<div style="margin-top:2px;font-size:10px;font-weight:800;color:#1d4ed8;">' + escHtml3(rcFuKet(rcFu(c))) + '</div>' : '');
             const recurLine = isRecurring ? '<div style="margin-top:2px;font-size:10px;font-weight:700;color:#7c3aed;">🔁 Recurring — ' + recurCountMap[rn] + 'x bulan ini</div>' : '';
             html += '<div onclick="rcCooShowRoomDetail(\'' + hotelSlug + '\',\'' + rn.replace(/'/g, "\\'") + '\')" style="cursor:pointer;background:' + bg + ';border:1.5px solid ' + border + ';border-radius:8px;padding:6px 9px;margin-bottom:5px;">' +
               '<span style="background:' + color + ';color:white;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:800;">' + (isOverdue ? '⏰' : (isBuruk ? '❌' : '⚠️')) + ' ' + rn + ' — ' + c.cleanliness + '</span>' +
@@ -35149,10 +35228,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     let slaHtml = '';
     if (isBuruk || isSedang) {
       const elapsed = rcHoursSince(c.checked_at) || 0;
-      const sla = rcSlaHours(c.cleanliness);
-      const isOverdue = sla && elapsed > sla;
+      const _f = rcFu(c);
+      const isOverdue = !!_f.overdue;
       const fmtH = elapsed < 24 ? Math.floor(elapsed) + ' jam' : Math.floor(elapsed/24) + ' hari';
-      slaHtml = '<div style="font-size:11px;font-weight:700;margin-bottom:6px;color:' + (isOverdue ? '#7f1d1d' : '#c2410c') + ';">' + (isOverdue ? '⏰ TERLAMBAT — sudah ' : '🕐 Sudah ') + fmtH + ' belum di-follow up' + (isOverdue ? ' (lewat SLA)' : '') + '</div>';
+      slaHtml = _f.cekUlang ? '<div style="font-size:11px;font-weight:800;margin-bottom:6px;color:#047857;">' + rcFuKet(_f) + '</div>'
+        : '<div style="font-size:11px;font-weight:700;margin-bottom:6px;color:' + (isOverdue ? '#7f1d1d' : '#c2410c') + ';">' + (isOverdue ? '⏰ TERLAMBAT — sudah ' : '🕐 Sudah ') + fmtH + ' belum di-follow up' + (isOverdue ? ' (lewat SLA)' : '') + '</div>' + (_f.menunggu ? '<div style="font-size:11px;font-weight:800;margin-bottom:6px;color:#1d4ed8;">' + _rcEsc(rcFuKet(_f)) + '</div>' : '');
     }
     const recurCount = (store.recurCountMap && store.recurCountMap[roomNo]) || 0;
     const recurHtml = recurCount >= 3 ? '<div style="font-size:11px;font-weight:700;color:#7c3aed;margin-bottom:6px;">🔁 Recurring Issue — sudah ' + recurCount + 'x bermasalah bulan ini, kemungkinan perlu perbaikan permanen</div>' : '';
@@ -36398,7 +36478,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // 21 Des 2026: 📘 PANDUAN — Panduan Harian HM (Daily Tasklist + Report WA) & Standar Briefing
   // Data = sumber yang sama dengan PDF (/panduan/*.pdf). Label jam di task HM hanya PENGINGAT.
   // =====================================================================
-  const PANDUAN = {"hm": [{"rng": "06.45–08.00", "sesi": "PAGI", "istirahat": null, "items": [{"no": 1, "judul": "Check Area Parkir, Tempat Pembuangan Sampah & Pos Security", "jam": "06.45–07.00", "cek": ["Cek kebersihan & keamanan area parkir", "Cek kondisi tempat pembuangan sampah", "Cek pos security & petugas"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Nama Petugas Security Incharge?", "Kondisi Area Parkir?", "Kondisi Area Sampah?"]}, {"no": 2, "judul": "Check Breakfast Menu, Taste & Setup", "jam": "07.00–07.15", "cek": ["Cek kelengkapan & variasi menu breakfast", "Taste test makanan & minuman", "Cek kerapihan & kebersihan setup area breakfast"], "upload": "📷 Foto Main Course, Appetizer, Drink + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Menu Sold Out / Not Available?", "Kualitas Penyajian?", "Rasa Makanan yang perlu di Koreksi?"], "wa": [1]}, {"no": 3, "judul": "Check Night Audit Report", "jam": "07.15–07.30", "cek": ["VHP Transaction Check", "Guest Keycard Check", "Deposit Check", "Master Card Check"], "upload": "🖼️ Upload foto / PDF report", "tanya": ["Ada transaksi yang salah?", "Supporting dokumen sudah lengkap?", "Total Room Inhouse Guest?", "Total Guest Keycard di FO?", "Total Stock Guest Keycard?", "Total Room Deposit Cash?"], "wa": [3, 4]}, {"no": 4, "judul": "Room Move / Change Report", "jam": "07.30–07.45", "wa": [2]}, {"no": 5, "judul": "Departure List", "jam": "07.45–08.00", "wa": [5], "tambahan": "Dikirim saat Morning Briefing berlangsung"}]}, {"rng": "07.45–10.30", "sesi": "PAGI", "istirahat": null, "items": [{"no": 6, "judul": "Morning Briefing", "jam": "07.45–08.15", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Apakah pekerjaan Afternoon dan Night Shift kemarin sesuai dengan MJA?"], "tambahan": "<b>Night Shift wajib ikut<\/b> Morning Briefing sekaligus handover ke shift pagi. Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}, {"no": 7, "judul": "Laporan Transaksi FO", "jam": "08.30–10.00", "wa": [6]}, {"no": 8, "judul": "Menyetor Transaksi ke Bank", "jam": "09.30–10.00", "cek": ["Setor seluruh Cash Transaction ke Bank"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "wa": [7]}, {"no": 9, "judul": "Talenta Checking", "jam": "09.30–10.30", "cek": ["Pastikan seluruh team tidak ada yang terlambat, mengikuti schedule, tidak ada pengajuan tanpa komunikasi"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Staff Absen?", "Total Staff Late In?"], "wa": [8]}, {"no": 10, "judul": "Check Closing Breakfast", "jam": "10.00–10.30", "cek": ["Cek cleanliness resto & kitchen"], "upload": "📷 Foto Area Resto, Area Kitchen, Sisa Makanan + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Kondisi Area Resto?", "Kondisi Area Kitchen?", "Total Actual Pax Breakfast?", "Total Actual Pax No Show?"]}]}, {"rng": "11.00–15.00", "sesi": "SIANG", "istirahat": "13.00–14.00 Istirahat", "items": [{"no": 11, "judul": "Standby Review Collection", "jam": "11.00–13.00", "cek": ["Standby di area FO sebagai leading: semua Room ED di-collect", "Review OTA, Google & TripAdvisor sesuai target 100% Room ED", "Guest feedback yang masuk segera ditindaklanjuti"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Total tamu yang di-approach saat collect review?", "Total Good Review Collect?", "Total Guest Feedback Collect?"]}, {"no": 12, "judul": "Department Visit", "jam": "14.00–14.45", "cek": ["Kunjungan ke FO, HK, ENG, SEC & F&B — cek kebersihan, kerapihan & progress kerja"], "upload": "📷 1 foto langsung per departemen (5 foto)", "tanya": ["Per departemen: kondisi bersih, rapih atau ada yang perlu diperbaiki?"]}, {"no": 13, "judul": "Utility Check", "jam": "14.00–14.30", "cek": ["GWT (Grey Water Tank) — cek kondisi & level", "RWT (Raw Water Tank) — cek kondisi & level", "Genset — cek kondisi, fuel & fungsi"], "upload": "📷 1 foto langsung per item (3 foto)", "tanya": ["Per item: kondisi bersih, rapih atau ada yang perlu diperbaiki?"], "tambahan": "Dikerjakan bersamaan dengan kunjungan ke ENG"}, {"no": 14, "judul": "Afternoon Briefing", "jam": "14.45–15.00", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya", "GRPS Data Check"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "15.00–18.00", "sesi": "SORE", "istirahat": null, "items": [{"no": 15, "judul": "Guest Review Check & Reply", "jam": "15.00–16.00", "cek": ["Cek & balas semua review (Google, TripAdvisor, Agoda, Traveloka, Booking.com, Tiket.com, Ctrip) dengan bahasa sopan & profesional", "Review buruk: analisa & jelaskan secara rinci"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Bad Review Today?"]}, {"no": 16, "judul": "Pengecekan Kamar", "jam": "16.00–17.15", "cek": ["Buka menu 🏨 Pengecekan Kamar, pilih nomor kamar", "Foto setiap bagian langsung dari kamera: Room Number Sign, Entrance, Ceiling Entrance, Toilet Bowl, Wastafel, Shower, Bathtub/Jacuzzi*, Sauna*, Ceiling Bathroom, Ranjang, AC Indoor, Telepon, TV, Ceiling Bedroom", "Tandai ✓ OK / ✗ Masalah per bagian; Masalah wajib foto temuan close-up"], "upload": null, "tanya": [], "tambahan": "Semua OK → otomatis <b>Baik<\/b>. Ada masalah → HM pilih <b>Sedang<\/b> (follow up 72 jam) atau <b>Buruk<\/b> (24 jam). Tidak ada kamar dicek → wajib isi alasan. *Hanya bila kamar punya"}, {"no": 17, "judul": "Closing Briefing + Pembahasan Defect Tracker", "jam": "17.30–18.00", "cek": ["Check MJA vs Actual Morning Shift", "Man Power Planning besok (siapa masuk, siapa libur)", "Draft MJA Tomorrow", "Defect Open tanpa kendala barang dikerjakan; Defect Pending terkait barang sudah ada PR di VHP"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Pekerjaan shift pagi sesuai MJA?", "Hasil check Worksheet SPV sesuai Actual & SOP?", "Room Sold Tomorrow?", "Event Tomorrow?", "Total DW diliburkan besok (jika OCC low)?", "Total Defect Open / Pending / Done?"], "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "18.00–19.00", "sesi": "SORE / MALAM", "istirahat": null, "items": [{"no": 18, "judul": "GRPS Report", "jam": "18.00–19.00", "wa": [9]}, {"no": 19, "judul": "Room Overview Report", "jam": "18.00–19.00", "wa": [10]}, {"no": 20, "judul": "Daily Defect Report", "jam": "18.30–19.00", "wa": [12]}, {"no": 21, "judul": "Submit Daily Tasklist & Kirim Report", "jam": "18.30–19.00", "cek": ["Pastikan semua task sudah ✓ Sudah atau ✗ Tidak Dikerjakan dengan alasan", "Tekan Submit, lalu salin ringkasan"], "upload": null, "tanya": [], "wa": [11]}]}], "wa": {"1": {"nama": "#1 Breakfast Check", "grup": "Quality Control", "tag": false, "format": "Foto/video time stamp kondisi buffet pagi + penjelasan menu soldout, rasa atau tampilan yang kurang", "note": "Foto/video diambil mandiri oleh HM, bukan dokumentasi dari pihak lain"}, "2": {"nama": "#2 Room Move / Change Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture Room Change Report VHP User HM, full page sampai jam laptop HM", "note": "Jelaskan alasan perpindahan kamar. Sertakan dokumen pendukung jika ada komplain atau kerusakan (Foto/Video Kerusakan kamar, Worksheet Room Checker, Action yang akan dilakukan)"}, "3": {"nama": "#3 Night Audit Report", "grup": "Owner First & Front Office", "tag": false, "format": "Link + screen capture", "note": "Pastikan link, data, dan angka sudah di check + diverifikasi HM (Segala temuan kesalahan transaksi yang ditemukan setelah HM kirim Report menjadi tanggung jawab HM)"}, "4": {"nama": "#4 Night Audit Scan", "grup": "Owner First & Front Office", "tag": false, "format": "Scan dokumen yang sudah ditandatangani HM", "note": "Dokumen fisik wajib ditandatangani HM sebelum di-scan. Hasil jelas dan terbaca, JPG atau PDF resolusi tinggi"}, "5": {"nama": "#5 Departure List", "grup": "Verse Hotels - Guest Review", "tag": false, "format": "Screen Capture Departure List VHP", "note": "Jelaskan Booking Source room departure dan Total Departure sebagai pembanding Target Pencapaian Review GRPS sore hari"}, "6": {"nama": "#6 Laporan Transaksi FO", "grup": "Front Office", "tag": false, "format": "JPG & Teks", "note": "1. Check Inbox Gmail HM judul Laporan Transaksi FO. 2. Klik bagikan via WA, pilih kirim via WA Web (JPG otomatis terunduh & teks otomatis tersalin). 3. Cari Group WA Front Office, attach JPG temuan yang harus ditindaklanjuti, lalu paste chat yang tersalin. 4. Jelaskan temuan transaksi FO yang salah (jika ada) dengan action follow up-nya"}, "7": {"nama": "#7 Bukti Setor", "grup": "Verse# Setoran & AR", "tag": false, "format": "Scan bukti transfer / setoran tunai (format JPG)", "note": "HM membuat E-branch BCA lalu setor. Nominal harus terlihat jelas. Kirim JPG, bukan PDF, dengan Reply Chat di Nominal Setor yang dikirimkan Corp. Jika nominal berbeda, jelaskan di caption"}, "8": {"nama": "#8 Talenta Check", "grup": "HR & Unit Head", "tag": false, "format": "Screenshot Talenta Web User HM, full page sampai jam laptop", "note": "Cek kehadiran dan anomali absensi harian. Jika ada absen, jadwal tidak sesuai atau terlambat, jelaskan di caption"}, "9": {"nama": "#9 GRPS Report", "grup": "Verse Hotels - Guest Review", "tag": true, "format": "PDF + screen capture + penjelasan review buruk", "note": "Wajib jelaskan setiap review bintang 1-3: hasil investigasi, foto/video cek kamar, worksheet RA & Checker, punishment di Talenta jika ada pelanggaran SOP"}, "10": {"nama": "#10 Room Overview Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture VHP + penjelasan OO, VCU, VDN, ODN", "note": "Jelaskan VCU, VDN, ODN. Room OO: alasan OO, Nomor PR (jika butuh barang), dokumentasi time stamp cek Actual Room OO oleh HM hari itu"}, "11": {"nama": "#11 Daily Tasklist Report", "grup": "Quality Control", "tag": false, "format": "Copy & kirim dari aplikasi Daily Task", "note": "Pakai fitur salin ringkasan, jangan ketik ulang manual agar format konsisten"}, "12": {"nama": "#12 Daily Defect Report", "grup": "(Unit) Operational", "tag": true, "format": "Copy & kirim dari aplikasi Defect Tracker", "note": "Perbarui semua status defect sebelum menyalin. Jelaskan jika masih banyak yang Open / Pending itu karena apa"}}, "briefing": {"jam_internal": "06.45 · 22.45", "jam_hm": "07.45 · 14.45 · 17.30", "dept": [["01", "Front Office", ["Last Night Occupancy — Occ %, Room Sold, ARR, Revenue", "Forecast Update — Occ, Expected Arrival (EA), Expected Departure (ED)", "GRPS + rating, ranking & total review tiap platform OTA (bad review wajib dibahas)", "Guest feedback — ada berapa & kendalanya apa, agar HM bisa approach departemen terkait di briefing", "Share issue / informasi / kendala lainnya (jika ada)"]], ["02", "Housekeeping", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["03", "Engineering", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["04", "Security", ["Update hasil patroli shift sebelumnya", "Total karyawan yang di-body checking di shift-nya (HM cocokkan dengan absensi Talenta)", "Activity plan shift sekarang", "Share issue / informasi / kendala lainnya (jika ada)"]], ["05", "Hotel Manager", ["Respons & analisis seluruh poin briefing yang diperlukan", "Refresh / update SOP Verse", "Penyelesaian masalah atau bottleneck"]]], "laptop": [["Room OO", "ada berapa, kurang apa, dan progresnya"], ["Purchase Request", "mana yang gantung, belum dibuat, dan urgent; HM koordinasi dengan Team Purchasing"], ["Defect Tracker", "defect yang Open & Progress, serta kendalanya"], ["Talenta", "cek absensi karyawan"], ["Check Guest Review", "Check GRPS Target vs Actual Review Collection. Check review Google, TripAdvisor, Agoda, Traveloka, Booking.com, Tiket.com, Expedia (dibahas tuntas jika ada Bad Review, untuk nanti dijelaskan kepada Management pada saat Report Review di WA Group)"]], "corporate": ["Memastikan Standar Briefing sesuai dengan Standar Verse, baik secara urutan, waktu, kelengkapan, dan poin yang disampaikan", "Membahas issue yang ditemukan", "Untuk HR: refresh SOP yang ada di Talenta, baik yang sudah ada maupun yang terbaru, untuk memastikan seluruh karyawan selalu update mengenai SOP dan Announcement yang ada di Talenta"], "closing": ["Compare MJA vs Actual — jika tidak sesuai, jelaskan penyebabnya", "Man power planning besok (daily worker consumption) berdasarkan forecast besok dan perubahan schedule yang dibuat"], "wajib": "Night Shift wajib ikut Morning Briefing sekaligus melakukan handover (serah terima) ke shift pagi."}};
+  const PANDUAN = {"hm": [{"rng": "06.45–08.00", "sesi": "PAGI", "istirahat": null, "items": [{"no": 1, "judul": "Check Area Parkir, Tempat Pembuangan Sampah & Pos Security", "jam": "06.45–07.00", "cek": ["Cek kebersihan & keamanan area parkir", "Cek kondisi tempat pembuangan sampah", "Cek pos security & petugas"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Nama Petugas Security Incharge?", "Kondisi Area Parkir?", "Kondisi Area Sampah?"]}, {"no": 2, "judul": "Check Breakfast Menu, Taste & Setup", "jam": "07.00–07.15", "cek": ["Cek kelengkapan & variasi menu breakfast", "Taste test makanan & minuman", "Cek kerapihan & kebersihan setup area breakfast"], "upload": "📷 Foto Main Course, Appetizer, Drink + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Menu Sold Out / Not Available?", "Kualitas Penyajian?", "Rasa Makanan yang perlu di Koreksi?"], "wa": [1]}, {"no": 3, "judul": "Check Night Audit Report", "jam": "07.15–07.30", "cek": ["VHP Transaction Check", "Guest Keycard Check", "Deposit Check", "Master Card Check"], "upload": "🖼️ Upload foto / PDF report", "tanya": ["Ada transaksi yang salah?", "Supporting dokumen sudah lengkap?", "Total Room Inhouse Guest?", "Total Guest Keycard di FO?", "Total Stock Guest Keycard?", "Total Room Deposit Cash?"], "wa": [3, 4]}, {"no": 4, "judul": "Room Move / Change Report", "jam": "07.30–07.45", "wa": [2]}, {"no": 5, "judul": "Departure List", "jam": "07.45–08.00", "wa": [5], "tambahan": "Dikirim saat Morning Briefing berlangsung"}]}, {"rng": "07.45–10.30", "sesi": "PAGI", "istirahat": null, "items": [{"no": 6, "judul": "Morning Briefing", "jam": "07.45–08.15", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Apakah pekerjaan Afternoon dan Night Shift kemarin sesuai dengan MJA?"], "tambahan": "<b>Night Shift wajib ikut<\/b> Morning Briefing sekaligus handover ke shift pagi. Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}, {"no": 7, "judul": "Laporan Transaksi FO", "jam": "08.30–10.00", "wa": [6]}, {"no": 8, "judul": "Menyetor Transaksi ke Bank", "jam": "09.30–10.00", "cek": ["Setor seluruh Cash Transaction ke Bank"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "wa": [7]}, {"no": 9, "judul": "Talenta Checking", "jam": "09.30–10.30", "cek": ["Pastikan seluruh team tidak ada yang terlambat, mengikuti schedule, tidak ada pengajuan tanpa komunikasi"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Staff Absen?", "Total Staff Late In?"], "wa": [8]}, {"no": 10, "judul": "Check Closing Breakfast", "jam": "10.00–10.30", "cek": ["Cek cleanliness resto & kitchen"], "upload": "📷 Foto Area Resto, Area Kitchen, Sisa Makanan + 1 video (maks 1 menit), langsung dari kamera", "tanya": ["Kondisi Area Resto?", "Kondisi Area Kitchen?", "Total Actual Pax Breakfast?", "Total Actual Pax No Show?"]}]}, {"rng": "11.00–15.00", "sesi": "SIANG", "istirahat": "13.00–14.00 Istirahat", "items": [{"no": 11, "judul": "Standby Review Collection", "jam": "11.00–13.00", "cek": ["Standby di area FO sebagai leading: semua Room ED di-collect", "Review OTA, Google & TripAdvisor sesuai target 100% Room ED", "Guest feedback yang masuk segera ditindaklanjuti"], "upload": "📷 Ambil foto langsung dari kamera (wajib)", "tanya": ["Total tamu yang di-approach saat collect review?", "Total Good Review Collect?", "Total Guest Feedback Collect?"]}, {"no": 12, "judul": "Department Visit", "jam": "14.00–14.45", "cek": ["Kunjungan ke FO, HK, ENG, SEC & F&B — cek kebersihan, kerapihan & progress kerja"], "upload": "📷 1 foto langsung per departemen (5 foto)", "tanya": ["Per departemen: kondisi bersih, rapih atau ada yang perlu diperbaiki?"]}, {"no": 13, "judul": "Utility Check", "jam": "14.00–14.30", "cek": ["GWT (Grey Water Tank) — cek kondisi & level", "RWT (Raw Water Tank) — cek kondisi & level", "Genset — cek kondisi, fuel & fungsi"], "upload": "📷 1 foto langsung per item (3 foto)", "tanya": ["Per item: kondisi bersih, rapih atau ada yang perlu diperbaiki?"], "tambahan": "Dikerjakan bersamaan dengan kunjungan ke ENG"}, {"no": 14, "judul": "Afternoon Briefing", "jam": "14.45–15.00", "cek": ["Cek Grooming Team sesuai standar (rambut, seragam, kebersihan)", "Pastikan informasi management tersampaikan dengan baik", "Review & solusi guest complaint dari shift hari sebelumnya", "GRPS Data Check"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": [], "opsional": true, "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "15.00–18.00", "sesi": "SORE", "istirahat": null, "items": [{"no": 15, "judul": "Guest Review Check & Reply", "jam": "15.00–16.00", "cek": ["Cek & balas semua review (Google, TripAdvisor, Agoda, Traveloka, Booking.com, Tiket.com, Ctrip) dengan bahasa sopan & profesional", "Review buruk: analisa & jelaskan secara rinci"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Total Bad Review Today?"]}, {"no": 16, "judul": "Pengecekan Kamar", "jam": "16.00–17.15", "cek": ["Buka menu 🏨 Pengecekan Kamar, pilih nomor kamar", "Foto setiap bagian langsung dari kamera: Room Number Sign, Entrance, Ceiling Entrance, Toilet Bowl, Wastafel, Shower, Bathtub/Jacuzzi*, Sauna*, Ceiling Bathroom, Ranjang, AC Indoor, Telepon, TV, Ceiling Bedroom", "Tandai ✓ OK / ✗ Masalah per bagian; Masalah wajib catatan + foto temuan close-up + pilih tim 🧹 HK / 🔧 ENG → otomatis masuk Defect Tracker"], "upload": null, "tanya": [], "tambahan": "Semua OK → otomatis <b>Baik<\/b>. Ada masalah → <b>Sedang<\/b> (72 jam) / <b>Buruk<\/b> (24 jam). Defect <b>Pending<\/b> (barang/PR) tidak dihitung terlambat. Semua defect <b>Done<\/b> → kamar selesai, <b>HM wajib cek ulang<\/b>. Tidak ada kamar dicek → wajib isi alasan. *Hanya bila kamar punya"}, {"no": 17, "judul": "Closing Briefing + Pembahasan Defect Tracker", "jam": "17.30–18.00", "cek": ["Check MJA vs Actual Morning Shift", "Man Power Planning besok (siapa masuk, siapa libur)", "Draft MJA Tomorrow", "Defect Open tanpa kendala barang dikerjakan; Defect Pending terkait barang sudah ada PR di VHP"], "upload": "🖼️ Upload foto (boleh kamera / galeri)", "tanya": ["Pekerjaan shift pagi sesuai MJA?", "Hasil check Worksheet SPV sesuai Actual & SOP?", "Room Sold Tomorrow?", "Event Tomorrow?", "Total DW diliburkan besok (jika OCC low)?", "Total Defect Open / Pending / Done?"], "tambahan": "Poin briefing per departemen: lihat halaman <b>Standar Briefing<\/b>"}]}, {"rng": "18.00–19.00", "sesi": "SORE / MALAM", "istirahat": null, "items": [{"no": 18, "judul": "GRPS Report", "jam": "18.00–19.00", "wa": [9]}, {"no": 19, "judul": "Room Overview Report", "jam": "18.00–19.00", "wa": [10]}, {"no": 20, "judul": "Daily Defect Report", "jam": "18.30–19.00", "wa": [12]}, {"no": 21, "judul": "Submit Daily Tasklist & Kirim Report", "jam": "18.30–19.00", "cek": ["Pastikan semua task sudah ✓ Sudah atau ✗ Tidak Dikerjakan dengan alasan", "Tekan Submit, lalu salin ringkasan"], "upload": null, "tanya": [], "wa": [11]}]}], "wa": {"1": {"nama": "#1 Breakfast Check", "grup": "Quality Control", "tag": false, "format": "Foto/video time stamp kondisi buffet pagi + penjelasan menu soldout, rasa atau tampilan yang kurang", "note": "Foto/video diambil mandiri oleh HM, bukan dokumentasi dari pihak lain"}, "2": {"nama": "#2 Room Move / Change Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture Room Change Report VHP User HM, full page sampai jam laptop HM", "note": "Jelaskan alasan perpindahan kamar. Sertakan dokumen pendukung jika ada komplain atau kerusakan (Foto/Video Kerusakan kamar, Worksheet Room Checker, Action yang akan dilakukan)"}, "3": {"nama": "#3 Night Audit Report", "grup": "Owner First & Front Office", "tag": false, "format": "Link + screen capture", "note": "Pastikan link, data, dan angka sudah di check + diverifikasi HM (Segala temuan kesalahan transaksi yang ditemukan setelah HM kirim Report menjadi tanggung jawab HM)"}, "4": {"nama": "#4 Night Audit Scan", "grup": "Owner First & Front Office", "tag": false, "format": "Scan dokumen yang sudah ditandatangani HM", "note": "Dokumen fisik wajib ditandatangani HM sebelum di-scan. Hasil jelas dan terbaca, JPG atau PDF resolusi tinggi"}, "5": {"nama": "#5 Departure List", "grup": "Verse Hotels - Guest Review", "tag": false, "format": "Screen Capture Departure List VHP", "note": "Jelaskan Booking Source room departure dan Total Departure sebagai pembanding Target Pencapaian Review GRPS sore hari"}, "6": {"nama": "#6 Laporan Transaksi FO", "grup": "Front Office", "tag": false, "format": "JPG & Teks", "note": "1. Check Inbox Gmail HM judul Laporan Transaksi FO. 2. Klik bagikan via WA, pilih kirim via WA Web (JPG otomatis terunduh & teks otomatis tersalin). 3. Cari Group WA Front Office, attach JPG temuan yang harus ditindaklanjuti, lalu paste chat yang tersalin. 4. Jelaskan temuan transaksi FO yang salah (jika ada) dengan action follow up-nya"}, "7": {"nama": "#7 Bukti Setor", "grup": "Verse# Setoran & AR", "tag": false, "format": "Scan bukti transfer / setoran tunai (format JPG)", "note": "HM membuat E-branch BCA lalu setor. Nominal harus terlihat jelas. Kirim JPG, bukan PDF, dengan Reply Chat di Nominal Setor yang dikirimkan Corp. Jika nominal berbeda, jelaskan di caption"}, "8": {"nama": "#8 Talenta Check", "grup": "HR & Unit Head", "tag": false, "format": "Screenshot Talenta Web User HM, full page sampai jam laptop", "note": "Cek kehadiran dan anomali absensi harian. Jika ada absen, jadwal tidak sesuai atau terlambat, jelaskan di caption"}, "9": {"nama": "#9 GRPS Report", "grup": "Verse Hotels - Guest Review", "tag": true, "format": "PDF + screen capture + penjelasan review buruk", "note": "Wajib jelaskan setiap review bintang 1-3: hasil investigasi, foto/video cek kamar, worksheet RA & Checker, punishment di Talenta jika ada pelanggaran SOP"}, "10": {"nama": "#10 Room Overview Report", "grup": "(Unit) Operational", "tag": true, "format": "Screen capture VHP + penjelasan OO, VCU, VDN, ODN", "note": "Jelaskan VCU, VDN, ODN. Room OO: alasan OO, Nomor PR (jika butuh barang), dokumentasi time stamp cek Actual Room OO oleh HM hari itu"}, "11": {"nama": "#11 Daily Tasklist Report", "grup": "Quality Control", "tag": false, "format": "Copy & kirim dari aplikasi Daily Task", "note": "Pakai fitur salin ringkasan, jangan ketik ulang manual agar format konsisten"}, "12": {"nama": "#12 Daily Defect Report", "grup": "(Unit) Operational", "tag": true, "format": "Copy & kirim dari aplikasi Defect Tracker", "note": "Perbarui semua status defect sebelum menyalin. Jelaskan jika masih banyak yang Open / Pending itu karena apa"}}, "briefing": {"jam_internal": "06.45 · 22.45", "jam_hm": "07.45 · 14.45 · 17.30", "dept": [["01", "Front Office", ["Last Night Occupancy — Occ %, Room Sold, ARR, Revenue", "Forecast Update — Occ, Expected Arrival (EA), Expected Departure (ED)", "GRPS + rating, ranking & total review tiap platform OTA (bad review wajib dibahas)", "Guest feedback — ada berapa & kendalanya apa, agar HM bisa approach departemen terkait di briefing", "Share issue / informasi / kendala lainnya (jika ada)"]], ["02", "Housekeeping", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["03", "Engineering", ["Project & activity shift sebelumnya — selesai / tidak", "Assignment shift sekarang — project & activity", "Defect & Room OO serta pendingan PR yang dibutuhkan", "Share issue / informasi / kendala lainnya (jika ada)"]], ["04", "Security", ["Update hasil patroli shift sebelumnya", "Total karyawan yang di-body checking di shift-nya (HM cocokkan dengan absensi Talenta)", "Activity plan shift sekarang", "Share issue / informasi / kendala lainnya (jika ada)"]], ["05", "Hotel Manager", ["Respons & analisis seluruh poin briefing yang diperlukan", "Refresh / update SOP Verse", "Penyelesaian masalah atau bottleneck"]]], "laptop": [["Room OO", "ada berapa, kurang apa, dan progresnya"], ["Purchase Request", "mana yang gantung, belum dibuat, dan urgent; HM koordinasi dengan Team Purchasing"], ["Defect Tracker", "defect yang Open & Progress, serta kendalanya"], ["Talenta", "cek absensi karyawan"], ["Check Guest Review", "Check GRPS Target vs Actual Review Collection. Check review Google, TripAdvisor, Agoda, Traveloka, Booking.com, Tiket.com, Expedia (dibahas tuntas jika ada Bad Review, untuk nanti dijelaskan kepada Management pada saat Report Review di WA Group)"]], "corporate": ["Memastikan Standar Briefing sesuai dengan Standar Verse, baik secara urutan, waktu, kelengkapan, dan poin yang disampaikan", "Membahas issue yang ditemukan", "Untuk HR: refresh SOP yang ada di Talenta, baik yang sudah ada maupun yang terbaru, untuk memastikan seluruh karyawan selalu update mengenai SOP dan Announcement yang ada di Talenta"], "closing": ["Compare MJA vs Actual — jika tidak sesuai, jelaskan penyebabnya", "Man power planning besok (daily worker consumption) berdasarkan forecast besok dan perubahan schedule yang dibuat"], "wajib": "Night Shift wajib ikut Morning Briefing sekaligus melakukan handover (serah terima) ke shift pagi."}};
   const PD_PDF = { hm: '/panduan/Panduan_Harian_HM.pdf', briefing: '/panduan/Standar_Briefing_Verse_Hotel.pdf' };
   let pdTab = 'hm';
   const _pdE = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
