@@ -5130,7 +5130,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.21-02';
+  const APP_VERSION = '2026.12.21-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -14815,58 +14815,13 @@ const ROLE_TASKS = {
         </div>
         <div class="task-category">
           <div class="task-cat-header">
-            <span style="font-size:16px;">🏨</span>
-            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
-            <span class="task-cat-count">0/1</span>
-          </div>
-          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_7-num" data-orig-num="7">7</div>
-              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_7-upload">
-              <div class="task-upload-area" id="task_7-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
-                  <span class="task-upload-icon">📷</span>
-                  <div class="task-upload-text">
-                    <strong>Ambil Foto</strong>
-                    <span>Wajib diupload</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_7-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_7-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="task-category">
-          <div class="task-cat-header">
             <span style="font-size:16px;">🍳</span>
             <span class="task-cat-title">Check Closing Breakfast</span>
             <span class="task-cat-count">0/1</span>
           </div>
           <div class="task-item" id="task_8" data-area-task="1" onclick="toggleTask('task_8')">
             <div class="task-item-top">
-              <div class="task-number" id="task_8-num" data-orig-num="8">8</div>
+              <div class="task-number" id="task_8-num" data-orig-num="7">7</div>
               <span class="task-text">Cek Cleanliness Resto, Kitchen</span>
             </div>
             <div class="task-status-row">
@@ -14945,6 +14900,51 @@ const ROLE_TASKS = {
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Total Actual Pax No Show?</label>
                 <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏨</span>
+            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_7-num" data-orig-num="8">8</div>
+              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_7-upload">
+              <div class="task-upload-area" id="task_7-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
+                  <span class="task-upload-icon">📷</span>
+                  <div class="task-upload-text">
+                    <strong>Ambil Foto</strong>
+                    <span>Wajib diupload</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_7-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_7-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
               </div>
             </div>
           </div>
@@ -15675,58 +15675,13 @@ const ROLE_TASKS = {
         </div>
         <div class="task-category">
           <div class="task-cat-header">
-            <span style="font-size:16px;">🏨</span>
-            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
-            <span class="task-cat-count">0/1</span>
-          </div>
-          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_7-num" data-orig-num="7">7</div>
-              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_7-upload">
-              <div class="task-upload-area" id="task_7-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
-                  <span class="task-upload-icon">📷</span>
-                  <div class="task-upload-text">
-                    <strong>Ambil Foto</strong>
-                    <span>Wajib diupload</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_7-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_7-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="task-category">
-          <div class="task-cat-header">
             <span style="font-size:16px;">🍳</span>
             <span class="task-cat-title">Check Closing Breakfast</span>
             <span class="task-cat-count">0/1</span>
           </div>
           <div class="task-item" id="task_8" data-area-task="1" onclick="toggleTask('task_8')">
             <div class="task-item-top">
-              <div class="task-number" id="task_8-num" data-orig-num="8">8</div>
+              <div class="task-number" id="task_8-num" data-orig-num="7">7</div>
               <span class="task-text">Cek Cleanliness Resto, Kitchen</span>
             </div>
             <div class="task-status-row">
@@ -15805,6 +15760,51 @@ const ROLE_TASKS = {
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Total Actual Pax No Show?</label>
                 <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏨</span>
+            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_7-num" data-orig-num="8">8</div>
+              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_7-upload">
+              <div class="task-upload-area" id="task_7-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
+                  <span class="task-upload-icon">📷</span>
+                  <div class="task-upload-text">
+                    <strong>Ambil Foto</strong>
+                    <span>Wajib diupload</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_7-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_7-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
               </div>
             </div>
           </div>
@@ -16535,58 +16535,13 @@ const ROLE_TASKS = {
         </div>
         <div class="task-category">
           <div class="task-cat-header">
-            <span style="font-size:16px;">🏨</span>
-            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
-            <span class="task-cat-count">0/1</span>
-          </div>
-          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_7-num" data-orig-num="7">7</div>
-              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_7-upload">
-              <div class="task-upload-area" id="task_7-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
-                  <span class="task-upload-icon">📷</span>
-                  <div class="task-upload-text">
-                    <strong>Ambil Foto</strong>
-                    <span>Wajib diupload</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_7-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_7-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="task-category">
-          <div class="task-cat-header">
             <span style="font-size:16px;">🍳</span>
             <span class="task-cat-title">Check Closing Breakfast</span>
             <span class="task-cat-count">0/1</span>
           </div>
           <div class="task-item" id="task_8" data-area-task="1" onclick="toggleTask('task_8')">
             <div class="task-item-top">
-              <div class="task-number" id="task_8-num" data-orig-num="8">8</div>
+              <div class="task-number" id="task_8-num" data-orig-num="7">7</div>
               <span class="task-text">Cek Cleanliness Resto, Kitchen</span>
             </div>
             <div class="task-status-row">
@@ -16665,6 +16620,51 @@ const ROLE_TASKS = {
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Total Actual Pax No Show?</label>
                 <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏨</span>
+            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_7-num" data-orig-num="8">8</div>
+              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_7-upload">
+              <div class="task-upload-area" id="task_7-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
+                  <span class="task-upload-icon">📷</span>
+                  <div class="task-upload-text">
+                    <strong>Ambil Foto</strong>
+                    <span>Wajib diupload</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_7-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_7-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
               </div>
             </div>
           </div>
@@ -17736,58 +17736,13 @@ const ROLE_TASKS = {
         </div>
         <div class="task-category">
           <div class="task-cat-header">
-            <span style="font-size:16px;">🏨</span>
-            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
-            <span class="task-cat-count">0/1</span>
-          </div>
-          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
-            <div class="task-item-top">
-              <div class="task-number" id="task_7-num" data-orig-num="7">7</div>
-              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
-            </div>
-            <div class="task-status-row">
-              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
-              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
-            </div>
-            <div class="task-upload-wrap" id="task_7-upload">
-              <div class="task-upload-area" id="task_7-upload-area">
-                <label class="task-upload-btn">
-                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
-                  <span class="task-upload-icon">📷</span>
-                  <div class="task-upload-text">
-                    <strong>Ambil Foto</strong>
-                    <span>Wajib diupload</span>
-                  </div>
-                </label>
-              </div>
-              <div class="file-preview-list" id="task_7-filelist"></div>
-            </div>
-            <div class="task-note-wrap" id="task_7-note">
-              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
-                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
-                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-              <div style="margin-bottom:8px;">
-                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
-                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="task-category">
-          <div class="task-cat-header">
             <span style="font-size:16px;">🍳</span>
             <span class="task-cat-title">Check Closing Breakfast</span>
             <span class="task-cat-count">0/1</span>
           </div>
           <div class="task-item" id="task_8" data-area-task="1" onclick="toggleTask('task_8')">
             <div class="task-item-top">
-              <div class="task-number" id="task_8-num" data-orig-num="8">8</div>
+              <div class="task-number" id="task_8-num" data-orig-num="7">7</div>
               <span class="task-text">Cek Cleanliness Resto, Kitchen</span>
             </div>
             <div class="task-status-row">
@@ -17866,6 +17821,51 @@ const ROLE_TASKS = {
               <div style="margin-bottom:8px;">
                 <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">4. Total Actual Pax No Show?</label>
                 <textarea class="task-note task-q4" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="task-category">
+          <div class="task-cat-header">
+            <span style="font-size:16px;">🏨</span>
+            <span class="task-cat-title">Standby Review Collection — 11.00–13.00 WIB</span>
+            <span class="task-cat-count">0/1</span>
+          </div>
+          <div class="task-item" id="task_7" onclick="toggleTask('task_7')">
+            <div class="task-item-top">
+              <div class="task-number" id="task_7-num" data-orig-num="8">8</div>
+              <span class="task-text">Standby di area FO sebagai Leading untuk memastikan Semua Room ED di Collect. Review OTA, Google & TripAdvisor sesuai target 100% Room ED. Guest Feedback yang masuk sudah ditindak lanjuti dengan segera.</span>
+            </div>
+            <div class="task-status-row">
+              <button class="status-btn" onclick="setStatus(event,'task_7','done')">✓ Sudah</button>
+              <button class="status-btn" onclick="setStatus(event,'task_7','not')">✗ Tidak Dikerjakan</button>
+            </div>
+            <div class="task-upload-wrap" id="task_7-upload">
+              <div class="task-upload-area" id="task_7-upload-area">
+                <label class="task-upload-btn">
+                  <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(this,'task_7',true)">
+                  <span class="task-upload-icon">📷</span>
+                  <div class="task-upload-text">
+                    <strong>Ambil Foto</strong>
+                    <span>Wajib diupload</span>
+                  </div>
+                </label>
+              </div>
+              <div class="file-preview-list" id="task_7-filelist"></div>
+            </div>
+            <div class="task-note-wrap" id="task_7-note">
+              <div style="background:#fef3c7;border-left:3px solid #f59e0b;padding:8px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;color:#78350f;font-weight:600;">⚠️ Wajib isi semua keterangan</div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">1. Total Tamu yang di Approach pada saat Collect Review?</label>
+                <textarea class="task-note task-q1" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">2. Total Good Review Collect?</label>
+                <textarea class="task-note task-q2" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:12px;font-weight:700;color:var(--navy);display:block;margin-bottom:4px;">3. Total Guest Feedback Collect?</label>
+                <textarea class="task-note task-q3" rows="2" placeholder="Wajib jawab..." onclick="event.stopPropagation()" onfocus="event.stopPropagation()"></textarea>
               </div>
             </div>
           </div>
