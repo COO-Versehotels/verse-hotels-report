@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.22-03';
+  const APP_VERSION = '2026.12.22-04';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -28721,9 +28721,14 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const items = (u.items || []).filter(it => !it.kunci);
       const nOk = items.filter(it => it.status === 'sudah').length, nTdk = items.filter(it => it.status === 'tidak' || (!it.status && it.tipe === 'auto')).length, nBlm = items.filter(it => !it.status && it.tipe !== 'auto').length;
       tot += items.length; ok += nOk; tdk += nTdk; blm += nBlm;
-      h += `<div style="border:1px solid #e2e8f0;border-radius:12px;margin-top:10px;overflow:hidden;background:#fff">
-        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f1f5f9;font-weight:800;font-size:14px;color:#0f172a">${E(HMA_NAMA[u.unit] || u.unit)}
-          <span style="margin-left:auto;font-size:12px;font-weight:800;color:${nTdk ? '#b91c1c' : nBlm ? '#b45309' : '#15803d'}">✅ ${nOk} · ❌ ${nTdk}${nBlm ? ' · ⏳ ' + nBlm : ''}</span></div>` +
+      // 22 Des 2026: pemisah unit dipertegas — garis tebal + logo unit + nama besar
+      const _lg = document.getElementById('logo-hm-' + ({ LITE: 'verse-lite', LUXE: 'verse-luxe', CIREBON: 'verse-cirebon', OAK: 'oak-tree' }[u.unit] || ''));
+      const _lgSrc = _lg ? (_lg.dataset.src || '') : '';
+      h += `<div style="border:2px solid #1a3a5c;border-radius:14px;margin-top:18px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.10)">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#1a3a5c;color:#fff">
+          ${_lgSrc ? `<span style="flex:none;width:46px;height:46px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:4px"><img src="${_lgSrc}" style="max-width:100%;max-height:100%;object-fit:contain"></span>` : ''}
+          <div style="min-width:0"><div style="font-weight:800;font-size:17px;line-height:1.2">${E(HMA_NAMA[u.unit] || u.unit)}</div><div style="font-size:11.5px;opacity:.8">${E(u.role || '')}</div></div>
+          <span style="margin-left:auto;font-size:13px;font-weight:800;background:#fff;border-radius:999px;padding:4px 10px;color:${nTdk ? '#b91c1c' : nBlm ? '#b45309' : '#15803d'};white-space:nowrap">✅ ${nOk} · ❌ ${nTdk}${nBlm ? ' · ⏳ ' + nBlm : ''}</span></div>` +
         (u.libur ? `<div style="padding:8px 12px;font-size:12px;color:#64748b">HM libur: ${E(u.libur)}</div>` : '') +
         items.map(it => {
           const st = it.status === 'sudah' ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">✅ Dikirim</span>'
