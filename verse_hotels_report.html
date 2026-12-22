@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.22-01';
+  const APP_VERSION = '2026.12.22-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -29029,7 +29029,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (ok && gagal) showToast(gagal + ' foto gagal diupload');
   }
   // Wajib sebelum kirim laporan HRM: laporan HM yang jamnya sudah lewat harus sudah diaudit
-  const HMA_BATAS = { breakfast: 7.25, roommove: 7.75, talenta: 10.5, grps: 19 };   // 22 Des 2026: ikut jadwal Panduan Harian HM
+  const HMA_BATAS = { breakfast: 7.25, roommove: 7.75, talenta: 10.5, grps: 19, roomover: 19, defect: 19 };   // 22 Des 2026: ikut jadwal Panduan Harian HM; semua report harian wajib diaudit sebelum HRM kirim
   async function hmaCekKirim() {
     if (!hmaBoleh() || window._peekMode) return true;
     try { await hmaMuat(); } catch (e) { return true; }
