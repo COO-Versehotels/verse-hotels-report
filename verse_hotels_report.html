@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.21-07';
+  const APP_VERSION = '2026.12.22-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -28679,6 +28679,13 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const dm=await _fetchDefectsMap(ids);
       const box=document.getElementById('ars-isi'); if(!box) return;
       box.innerHTML=(items.length||rc.length) ? _buildDetailUnifiedHTML(role, r.hotel, items, rc, dm) : '<div class="ars-kosong">Detail tugas tidak tersedia untuk laporan ini.</div>';
+      // 22 Des 2026: laporan Ops HR Manager → tampilkan Audit Laporan HM (bukti WA / alasan) paling atas
+      if (role === 'Ops HR Manager') {
+        const a = document.createElement('div'); a.id = 'ars-hma'; a.innerHTML = '<div class="ars-kosong">⏳ Memuat Audit Laporan HM…</div>';
+        box.prepend(a);
+        try { const { data, error } = await supa.rpc('hm_audit_baca', { p_tanggal: r.tanggal }); if (error) throw error; a.innerHTML = _hmaDetailHTML(data); }
+        catch (e) { a.innerHTML = '<div class="ars-kosong">Audit Laporan HM gagal dimuat: ' + _hmaEsc(e.message || e) + '</div>'; }
+      }
     }catch(e){ const box=document.getElementById('ars-isi'); if(box) box.innerHTML='<div class="ars-kosong">Gagal memuat detail.</div>'; }
   }
   function arsTutup(){ document.getElementById('ars-ov')?.remove(); }
@@ -28697,6 +28704,43 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     } else showToast('✓ Laporan ditandai sudah dicek');
   }
 
+  // 22 Des 2026: ringkasan Audit Laporan HM untuk detail laporan Ops HR Manager (Dashboard COO / Arsip)
+  function _hmaDetailHTML(d) {
+    const units = (d && d.units) || [];
+    if (!units.length) return '<div class="ars-kosong">Belum ada Audit Laporan HM untuk tanggal ini.</div>';
+    const E = _hmaEsc;
+    let tot = 0, ok = 0, tdk = 0, blm = 0;
+    let h = '';
+    units.forEach(u => {
+      const items = (u.items || []).filter(it => !it.kunci);
+      const nOk = items.filter(it => it.status === 'sudah').length, nTdk = items.filter(it => it.status === 'tidak' || (!it.status && it.tipe === 'auto')).length, nBlm = items.filter(it => !it.status && it.tipe !== 'auto').length;
+      tot += items.length; ok += nOk; tdk += nTdk; blm += nBlm;
+      h += `<div style="border:1px solid #e2e8f0;border-radius:12px;margin-top:10px;overflow:hidden;background:#fff">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f1f5f9;font-weight:800;font-size:14px;color:#0f172a">${E(HMA_NAMA[u.unit] || u.unit)}
+          <span style="margin-left:auto;font-size:12px;font-weight:800;color:${nTdk ? '#b91c1c' : nBlm ? '#b45309' : '#15803d'}">✅ ${nOk} · ❌ ${nTdk}${nBlm ? ' · ⏳ ' + nBlm : ''}</span></div>` +
+        (u.libur ? `<div style="padding:8px 12px;font-size:12px;color:#64748b">HM libur: ${E(u.libur)}</div>` : '') +
+        items.map(it => {
+          const st = it.status === 'sudah' ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">✅ Dikirim</span>'
+            : it.status === 'tidak' ? '<span style="background:#fee2e2;color:#b91c1c;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">❌ Tidak dikirim</span>'
+            : it.tipe === 'auto' ? '<span style="background:#fee2e2;color:#b91c1c;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">❌ Belum terkirim</span>'
+            : '<span style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">⏳ Belum diaudit</span>';
+          const bukti = (it.bukti || []).map(u2 => `<a href="${E(u2)}" target="_blank" rel="noopener" style="display:block"><img src="${E(thumbSrc_(u2))}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0"></a>`).join('');
+          return `<div style="padding:9px 12px;border-top:1px solid #f1f5f9">
+            <div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;color:#0f172a">${E(it.label)}</div>
+            <div style="font-size:11px;color:#64748b">${E(it.grup || '')}${it.jam ? ' · ' + E(it.jam) : ''}${it.tipe === 'auto' ? ' · otomatis dari aplikasi' : ''}</div>${it.info ? `<div style="font-size:11.5px;color:#334155;margin-top:2px">${E(it.info)}</div>` : ''}</div>${st}</div>` +
+            (it.status === 'tidak' && it.alasan ? `<div style="margin-top:6px;font-size:12.5px;background:#fff7ed;border-left:3px solid #f97316;border-radius:6px;padding:6px 9px;color:#7c2d12"><b>Alasan:</b> ${E(it.alasan)}</div>` : '') +
+            (bukti ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${bukti}</div>` : '') + '</div>';
+        }).join('') + '</div>';
+    });
+    return `<div style="border:2px solid #0284c7;border-radius:14px;padding:12px;margin-bottom:14px;background:#f0f9ff">
+      <div style="font-weight:800;font-size:15px;color:#075985">📋 Audit Laporan HM — Report WA</div>
+      <div style="font-size:12px;color:#0c4a6e;margin-top:2px">Diaudit Ops HR Manager: bukti screenshot grup WA bila dikirim, alasan bila tidak.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;font-weight:800">
+        <span style="background:#dcfce7;color:#166534;border-radius:8px;padding:4px 10px">✅ ${ok} dikirim</span>
+        <span style="background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 10px">❌ ${tdk} tidak dikirim</span>
+        ${blm ? `<span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:4px 10px">⏳ ${blm} belum diaudit</span>` : ''}
+        <span style="color:#475569;padding:4px 2px">dari ${tot} report</span></div>${h}</div>`;
+  }
   // Batas kirim laporan (12 Nov 2026): HM, Corporate & F&B Manager 20.00 · HOD 19.30
   function dspJamBatas(role) { role = String(role || ''); return (role.startsWith('HM ') || /Corporate$|^HR Officer$|^Ops HR Manager$|^F&B Manager$/.test(role)) ? '20.00' : '19.30'; }
   // ===== AUDIT LAPORAN HM (23 Nov 2026) — diisi Ops HR Manager, paling bawah Tasklist HRM, paling atas WA report HRM =====
@@ -28985,7 +29029,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (ok && gagal) showToast(gagal + ' foto gagal diupload');
   }
   // Wajib sebelum kirim laporan HRM: laporan HM yang jamnya sudah lewat harus sudah diaudit
-  const HMA_BATAS = { breakfast: 7.5, roommove: 7.5, talenta: 10.5, grps: 17.5 };
+  const HMA_BATAS = { breakfast: 7.25, roommove: 7.75, talenta: 10.5, grps: 19 };   // 22 Des 2026: ikut jadwal Panduan Harian HM
   async function hmaCekKirim() {
     if (!hmaBoleh() || window._peekMode) return true;
     try { await hmaMuat(); } catch (e) { return true; }
