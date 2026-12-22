@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.22-02';
+  const APP_VERSION = '2026.12.22-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -9921,9 +9921,15 @@
     if (lama.length) cek.push(`<div class="dvk-c w">⚠️ <span>Jabatan ini sudah punya <b>${lama.length} HP aktif</b>: ${lama.slice(0, 2).map(a => _umrEsc(String(a.label || '').split(' · ').pop()) + ' · dipakai ' + _devLalu(a.last_seen_at)).join('; ')}.<br>Ganti HP / HP kedua? Pastikan ke karyawannya.</span></div>`);
     const ps = r.pin_salah || 0;
     cek.push(`<div class="dvk-c ${ps >= 3 ? 'w' : 'n'}">🔑 <span>PIN benar · percobaan PIN salah sebelumnya (24 jam): <b>${ps}×</b></span></div>`);
+    // 22 Des 2026: laptop / komputer minta akses → default "perangkat tambahan" (HP lama TIDAK dicabut).
+    // Tombol cabut HP lama hanya jadi pilihan utama kalau yang minta juga HP (ganti HP).
+    const _hpBaru = /^📱/.test(_devJenis(r.user_agent));
     const tombol = lama.length
-      ? `<button class="dva-b hijau" onclick="devappSetujuiMinta(${r.id}, true)">✓ Setujui · ganti HP (cabut ${lama.length === 1 ? 'HP lama' : lama.length + ' HP lama'})</button>
+      ? (_hpBaru
+        ? `<button class="dva-b hijau" onclick="devappSetujuiMinta(${r.id}, true)">✓ Setujui · ganti HP (cabut ${lama.length === 1 ? 'HP lama' : lama.length + ' HP lama'})</button>
          <button class="dva-b abu" onclick="devappSetujuiMinta(${r.id}, false)">✓ Setujui sebagai HP tambahan</button>`
+        : `<button class="dva-b hijau" onclick="devappSetujuiMinta(${r.id}, false)">✓ Setujui sebagai perangkat tambahan (HP lama tetap aktif)</button>
+         <button class="dva-b abu" onclick="devappSetujuiMinta(${r.id}, true)">Setujui & cabut ${lama.length === 1 ? 'HP lama' : lama.length + ' HP lama'}</button>`)
       : `<button class="dva-b hijau" onclick="devappSetujuiMinta(${r.id}, false)">✓ Setujui</button>`;
     return `<div class="dvk">
       <div class="dvk-t">${_umrEsc(r.label || '(tanpa nama)')}</div>
