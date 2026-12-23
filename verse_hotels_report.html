@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.23-03';
+  const APP_VERSION = '2026.12.23-04';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30082,7 +30082,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (r.status !== 'diajukan') return '';
     if (!r.cek_ai) return '<div class="tf-info" style="background:#f1f5f9;color:#475569;font-size:12px">🤖 Cek Claude: <b>sedang dicek otomatis</b> — hasil keluar ±3 menit setelah HM kirim. Buka ulang halaman untuk melihat hasilnya.</div>';
     const g = { sesuai: ['#ecfdf5', '#065f46', '✅ Cek Claude: penjelasan HM sesuai data'], tidak: ['#fef2f2', '#7f1d1d', '⚠️ Cek Claude: penjelasan HM tidak sesuai data'], sistem: ['#eff6ff', '#1e3a8a', '🛠️ Cek Claude: kesalahan baca sistem (HM benar)'], ragu: ['#fffbeb', '#78350f', '🔎 Cek Claude: perlu dicek manual'] }[r.cek_ai_hasil] || ['#f8fafc', '#334155', '🤖 Cek Claude'];
-    return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b><br>${_arsEsc(r.cek_ai)}</div>`;
+    // 23 Des 2026: format 3 baris (Kesimpulan / Alasan / Yang perlu HM lakukan) — label tebal, tiap baris terpisah
+    const isi = String(r.cek_ai).split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => {
+      const m = x.match(/^(Kesimpulan|Alasan|Yang perlu HM lakukan)\s*:\s*(.*)$/i);
+      return m ? `<div style="margin-top:6px"><b>${_arsEsc(m[1])}:</b> ${_arsEsc(m[2])}</div>` : `<div style="margin-top:6px">${_arsEsc(x)}</div>`;
+    }).join('');
+    return `<div class="tf-info" style="background:${g[0]};color:${g[1]}"><b>${g[2]}</b>${isi}</div>`;
   }
   function tfCatatanForm(kunci) {
     const r = _tfRows.find(x => x.kunci === kunci) || {};
