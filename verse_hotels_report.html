@@ -5132,7 +5132,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.22-04';
+  const APP_VERSION = '2026.12.23-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -33353,12 +33353,21 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       });
       const defectsMap = _defPub;
 
-      if ((!items || items.length === 0) && rcItems.length === 0) {
+      const _isHRM = role === 'Ops HR Manager';
+      if ((!items || items.length === 0) && rcItems.length === 0 && !_isHRM) {
         content.innerHTML = '<div style="text-align:center;padding:40px;color:#aaa;">Tidak ada data dokumentasi.</div>';
         return;
       }
 
-      content.innerHTML = _buildDetailUnifiedHTML(role, hotel, items, rcItems, defectsMap);
+      content.innerHTML = (items.length || rcItems.length) ? _buildDetailUnifiedHTML(role, hotel, items, rcItems, defectsMap) : '';
+      // 23 Des 2026: link Dokumentasi report Ops HR Manager → Audit Laporan HM (screenshot WA / alasan) paling atas
+      if (_isHRM) {
+        const a = document.createElement('div'); a.id = 'pub-hma'; a.style.marginBottom = '14px';
+        a.innerHTML = '<div style="text-align:center;padding:20px;color:#aaa;">⏳ Memuat Audit Laporan HM…</div>';
+        content.prepend(a);
+        try { const kd = new URLSearchParams(location.search).get('r'); const D = kd ? await _rpc('hm_audit_publik', { p_kode: kd }) : null; a.innerHTML = D ? _hmaDetailHTML(D) : '<div style="text-align:center;padding:20px;color:#aaa;">Audit Laporan HM tidak tersedia untuk link ini.</div>'; }
+        catch (e) { a.innerHTML = '<div style="text-align:center;padding:20px;color:#e74c3c;">Audit Laporan HM gagal dimuat.</div>'; }
+      }
 
     } catch(e) {
       content.innerHTML = '<div style="text-align:center;padding:40px;color:#e74c3c;">Gagal memuat data.</div>';
