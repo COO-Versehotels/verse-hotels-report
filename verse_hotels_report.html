@@ -29682,11 +29682,29 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (currentRole === 'Chief Engineering Corporate') {
       el.innerHTML = `${_lskSaya(saya, nmBl)}${saya ? '<div style="height:12px"></div>' : ''}<div class="ars-box lsk-box"><div class="ars-h"><b>🎯 Live Score · ENG SPV 4 Unit</b>${live}</div>
         <div class="lsk-sub">${nmBl} · klik untuk detail</div>
-        <div class="lsk-list">${hod.map(h => _lskBaris(h, 'ENG SPV ' + LSK_UNIT[h.unit])).join('')}</div>${kaki}</div>`;
+        <div class="lsk-list">${hod.map(h => _lskBaris(h, 'ENG SPV ' + LSK_UNIT[h.unit])).join('')}</div>${kaki}</div>${_lskPanelCE(saya, hod)}`;
       return;
     }
     if (!saya) { el.style.display = 'none'; el.innerHTML = ''; return; }
     el.innerHTML = _lskSaya(saya, nmBl);
+  }
+  // 25 Des 2026: panel "Yang bisa dilakukan CE" — CE tidak menilai HOD, jadi skor hasil kerjanya naik lewat pembinaan ENG SPV 4 unit
+  function _lskPanelCE(me, hod){
+    if (!me) return '';
+    const esc = _arsEsc, it = (me.items || []).filter(i => i.nilai != null && i.grup === 'hasil').sort((a, b) => a.nilai - b.nilai);
+    const saran = l => /progress/i.test(l) ? 'Cek defect berstatus Progress yang lama tidak bergerak; tanyakan kendalanya ke ENG SPV unit (barang/PR/teknisi).'
+      : /defect|kecepatan/i.test(l) ? 'Dorong ENG SPV menutup defect Open lebih cepat; review defect tertua tiap unit setiap minggu.'
+      : /spv|rata/i.test(l) ? 'Bina ENG SPV yang skornya paling rendah (lihat daftar di atas): kunjungan, arahan kerja, dan pastikan laporan harian tepat waktu.'
+      : /complaint|fasilitas/i.test(l) ? 'Telusuri complaint fasilitas kamar dari GRPS bersama HK & ENG; cari penyebab berulang dan perbaiki akarnya.'
+      : 'Tinjau poin ini bersama ENG SPV unit.';
+    const rendah = it.filter(i => i.nilai < 70).slice(0, 3);
+    const hodAktif = (hod || []).filter(h => h.aktif && h.total != null).sort((a, b) => a.total - b.total);
+    const low = hodAktif[0];
+    return `<div class="ars-box lsk-box" style="margin-top:12px"><div class="ars-h"><b>🧭 Peran &amp; Yang Bisa Dilakukan CE</b></div>
+      <div class="lsk-sub">CE tidak menilai HOD. Skor CE naik kalau kinerja ENG SPV 4 unit naik — peran CE adalah membina dan mengawal mereka.</div>
+      ${rendah.length ? rendah.map(i => `<div class="lsk-it"><div class="lsk-ith"><b>${esc(i.label)}</b><span class="lsk-src">${Math.round(i.nilai)}</span></div><small>${saran(i.label)}</small></div>`).join('') : '<div class="ars-kosong">Poin Hasil kerja sudah ≥ 70. Pertahankan.</div>'}
+      ${low ? `<div class="lsk-warn">👉 Prioritas pembinaan: <b>ENG SPV ${esc(LSK_UNIT[low.unit])}</b> (skor ${low.total}).</div>` : ''}
+      <div class="dsp-cat2">Rincian lengkap tiap poin: klik kartu "Skor Saya" di atas.</div></div>`;
   }
   function _lskBlnNm(t){ if (!t) return ''; const d = new Date(String(t).slice(0, 10) + 'T00:00:00Z'); return ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
 
