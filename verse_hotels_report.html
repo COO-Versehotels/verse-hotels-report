@@ -4854,6 +4854,11 @@
         <p style="font-size:13px;color:var(--gray-400);margin-top:4px;">Verse Group Hotels</p>
       </div>
 
+      <div id="profil-update-card" style="display:none;margin:0 16px 14px;background:#1a3a5c;color:#fff;border-radius:14px;padding:12px 14px;align-items:center;gap:10px;">
+        <div style="font-size:24px;">📲</div>
+        <div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:13.5px;">Versi baru Verse Apps tersedia</div><div id="profil-update-note" style="font-size:11.5px;opacity:.85;"></div></div>
+        <button onclick="window.open(_updInfo && _updInfo.url,'_blank')" style="border:none;background:#22c55e;color:#fff;border-radius:10px;padding:9px 12px;font-weight:800;font-size:12.5px;cursor:pointer;">Update</button>
+      </div>
       <div class="tema-pilih">
         <div class="tema-pilih-j">🎨 Tema tampilan <small>(tersimpan di HP ini)</small></div>
         <div class="tema-pilih-b"><button type="button" data-tema-pilih="gelap" onclick="tbSetTema('gelap')">🌙 Gelap</button><button type="button" data-tema-pilih="terang" onclick="tbSetTema('terang')">☀️ Terang</button></div>
@@ -6286,20 +6291,28 @@
   }
 
   // Pemberitahuan versi APK baru (info versi terbaru di /app-version.json)
-  async function checkAppUpdate() {
+  // 24 Des 2026: dicek ulang saat app dibuka kembali & tiap beberapa jam; ✕ hanya menyembunyikan 2 jam;
+  // kartu "Update" tetap ada di halaman Profil selama versi HP lebih lama dari versi terbaru.
+  let _updInfo = null, _updCek = 0;
+  async function checkAppUpdate(paksa) {
     try {
+      if (!paksa && Date.now() - _updCek < 5 * 60000) return;
       const App = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
       if (!App || !App.getInfo) return;
+      _updCek = Date.now();
       const info = await App.getInfo();
       const cur = parseInt(info && info.build, 10) || 0;
       const res = await fetch('/app-version.json?t=' + Date.now());
       if (!res.ok) return;
       const v = await res.json();
-      if (!v || !v.latestBuild || !v.url || cur >= v.latestBuild) return;
+      const card = document.getElementById('profil-update-card');
+      if (!v || !v.latestBuild || !v.url || cur >= v.latestBuild) { _updInfo = null; if (card) card.style.display = 'none'; document.getElementById('update-banner')?.remove(); return; }
+      _updInfo = v;
+      if (card) { card.style.display = 'flex'; const n = document.getElementById('profil-update-note'); if (n) n.textContent = v.note || 'Install di atas versi lama — login tetap tersimpan.'; }
+      if (document.getElementById('update-banner')) return;
       const key = 'verse_update_dismiss_' + v.latestBuild;
       const until = parseInt(localStorage.getItem(key) || '0', 10);
       if (until > Date.now()) return;
-      document.getElementById('update-banner')?.remove();
       const b = document.createElement('div');
       b.id = 'update-banner';
       b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);z-index:9400;background:#1a3a5c;color:#fff;border-radius:14px;padding:12px 12px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.3);display:flex;align-items:center;gap:10px;max-width:500px;margin:0 auto;';
@@ -6310,9 +6323,11 @@
         <button id="upd-x" style="border:none;background:none;color:#fff;opacity:.7;font-size:18px;cursor:pointer;">✕</button>`;
       document.body.appendChild(b);
       b.querySelector('#upd-go').onclick = () => { window.open(v.url, '_blank'); };
-      b.querySelector('#upd-x').onclick = () => { localStorage.setItem(key, String(Date.now() + 12 * 3600000)); b.remove(); };
+      b.querySelector('#upd-x').onclick = () => { localStorage.setItem(key, String(Date.now() + 2 * 3600000)); b.remove(); };
     } catch(e) {}
   }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkAppUpdate, 1500); });
+  setInterval(() => { checkAppUpdate(true); }, 3 * 3600000);
 
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(checkAppUpdate, 4000);
