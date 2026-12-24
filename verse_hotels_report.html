@@ -2260,6 +2260,7 @@
   .jt-gc { display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; border-bottom:1px solid #EEECF5; border-left:1px solid #EEECF5; min-height:40px; } .jt-gc.today { box-shadow:inset 0 0 0 2px #4A3AA7; } .jt-gc.edit { cursor:pointer; }
   .jt-sec { grid-column:1 / -1; background:#434343; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:.06em; padding:7px 12px; }
   .jt-sec.unit { background:#2B1F7A; }
+  @keyframes rfspin { to { transform: rotate(360deg); } }
   .jt-legend { display:flex; flex-wrap:wrap; gap:10px 16px; font-size:11.5px; color:#5E5A73; padding:8px 4px; }
   #jt-sheet, #jt-akses { display:none; position:fixed; inset:0; background:rgba(20,14,50,.55); z-index:9999; align-items:flex-end; justify-content:center; }
   .jt-sheet-in { width:100%; max-width:520px; background:#fff; border-radius:28px 28px 0 0; padding:12px 20px 26px; max-height:90vh; overflow-y:auto; box-sizing:border-box; }
@@ -3643,6 +3644,7 @@
         <div class="tb-tt"><b>Tasklist</b><span>Verse Hotels Group</span></div>
         <span id="today-date" style="display:none">15 Apr</span>
         <button class="tb-tema-btn" onclick="tbGantiTema()" title="Ganti tema Gelap / Terang" aria-label="Ganti tema"><span data-tema-lbl>🌙 Gelap</span></button>
+        <button class="notif-bell" onclick="appRefresh(this)" title="Segarkan data" aria-label="Segarkan" style="position:relative;background:rgba(255,255,255,0.15);border:none;border-radius:50%;width:36px;height:36px;font-size:17px;cursor:pointer;margin-right:6px;"><span class="rf-ic" style="display:inline-block;">🔄</span></button>
         <button class="notif-bell" onclick="openNotifInbox()" title="Notifikasi" style="position:relative;background:rgba(255,255,255,0.15);border:none;border-radius:50%;width:36px;height:36px;font-size:17px;cursor:pointer;">🔔<span class="notif-badge" style="display:none;position:absolute;top:-3px;right:-3px;background:#ef4444;color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;font-size:10px;font-weight:800;line-height:18px;text-align:center;"></span></button>
       </div>
       <div class="tb-jam" data-tb-jam><div><span class="tb-jd"></span><span class="tb-jj"><b class="tb-hm"></b><b class="tb-s"></b><small>WIB</small></span></div><span class="tb-live"><i></i><b>LIVE</b></span></div>
@@ -4668,6 +4670,7 @@
         <p id="coo-date">Verse Group Hotels</p>
       </div>
       <div class="topbar-right coo-tr">
+        <span class="notif-bell" style="position:relative;" onclick="appRefresh(this)" title="Segarkan data" aria-label="Segarkan"><span class="rf-ic" style="display:inline-block;">🔄</span></span>
         <span class="notif-bell" style="position:relative;" onclick="openNotifInbox()" title="Notifikasi">🔔<span class="notif-badge" style="display:none;position:absolute;top:-6px;right:-8px;background:#ef4444;color:#fff;border-radius:999px;min-width:17px;height:17px;padding:0 4px;font-size:10px;font-weight:800;line-height:17px;text-align:center;"></span></span>
         <button class="coo-hamb" onclick="cooMenu(1)" aria-label="Menu">☰</button>
       </div>
@@ -37022,6 +37025,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const fmt = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + JT_BULAN[d.getUTCMonth()]; };
     let h = '';
     // filter
+    h += '<div class="jt-chips"><button class="jt-chip on" onclick="jtFull()" style="font-weight:800;">📋 Lihat tabel penuh</button></div>';
     h += '<div class="jt-chips"><select class="jt-sel" onchange="jtSetPer(this.value)">' + jtPeriodes().map(x => '<option value="' + _jtEsc(x.periode) + '"' + (x.periode === jtPer ? ' selected' : '') + '>Periode ' + fmt(x.mulai) + ' – ' + fmt(x.selesai) + '</option>').join('') + '</select>';
     h += '<input class="jt-search" id="jt-q" placeholder="Cari nama…" value="' + _jtEsc(jtQ) + '" oninput="jtSearch(this.value)" style="flex:1 1 140px;max-width:260px;"></div>';
     if (units.length > 1) h += '<div class="jt-chips"><button class="jt-chip' + (jtUnit === 'ALL' ? ' on' : '') + '" onclick="jtSetUnit(\'ALL\')">Semua unit</button>' + units.map(u => '<button class="jt-chip' + (jtUnit === u ? ' on' : '') + '" onclick="jtSetUnit(\'' + u + '\')"><span class="jt-dot" style="background:' + _jtUC(u).bg + '"></span>' + JT_UNIT_NAMA[u] + '</button>').join('') + '</div>';
@@ -37093,6 +37097,59 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     body.innerHTML = h;
     try { const on = body.querySelector('.jt-day.on'); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - 130); } catch (e) {}
     if (keepSearch) { const q = document.getElementById('jt-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  }
+
+
+  // 25 Des 2026: tampilan jadwal penuh seperti Google Sheet (semua tanggal 1 periode, geser kiri-kanan, nama tetap di kiri)
+  function jtFull() {
+    if (!jtData) return;
+    const p = jtPerInfo(); if (!p) return;
+    document.getElementById('jt-full')?.remove();
+    const rows = jtRows(), n = _jtDayDiff(p.selesai, p.mulai) + 1, today = _jtDayDiff(_jtHariIni(), p.mulai);
+    const multi = [...new Set(rows.map(b => b.unit))].length > 1;
+    const BL = JT_BULAN;
+    const warna = { pagi: '#E9F5EC;color:#1D5A34', siang: '#FFF1DC;color:#7A4A05', malam: '#E7E4F7;color:#3B2F7A', off: '#6FA8DC;color:#0B1F33', bo: '#EEEEEE;color:#1E1B2E', x: '#FFFFFF;color:#5E5A73' };
+    let t = '<table style="border-collapse:collapse;font-size:12px;min-width:100%;background:#fff;color:#1E1B2E;">';
+    t += '<thead><tr><th style="position:sticky;left:0;top:0;z-index:4;background:#2B1F7A;color:#fff;text-align:left;padding:8px 10px;min-width:170px;">Nama</th>';
+    for (let i = 0; i < n; i++) {
+      const d = _jtAddDay(p.mulai, i), sun = d.getUTCDay() === 0;
+      t += '<th style="position:sticky;top:0;z-index:3;background:' + (sun ? '#F6B26B;color:#000' : '#2B1F7A;color:#fff') + ';padding:4px 2px;min-width:44px;font-size:11px;' + (i === today ? 'outline:3px solid #FFE94D;outline-offset:-3px;' : '') + (d.getUTCDate() === 1 ? 'border-left:3px solid #000;' : '') + '">' + JT_HARI[d.getUTCDay()] + '<br><b>' + d.getUTCDate() + '</b><br><small>' + BL[d.getUTCMonth()] + '</small></th>';
+    }
+    t += '<th style="position:sticky;top:0;z-index:3;background:#2B1F7A;color:#fff;padding:4px 8px;">Hari kerja</th></tr></thead><tbody>';
+    let lu = null, ld = null;
+    rows.forEach(b => {
+      if (multi && b.unit !== lu) { t += '<tr><td colspan="' + (n + 2) + '" style="background:' + _jtUC(b.unit).bg + ';color:' + _jtUC(b.unit).fg + ';font-weight:800;padding:6px 10px;position:sticky;left:0;">' + JT_UNIT_NAMA[b.unit].toUpperCase() + '</td></tr>'; lu = b.unit; ld = null; }
+      if (b.dept !== ld) { t += '<tr><td colspan="' + (n + 2) + '" style="background:#E3E0EE;font-weight:800;padding:4px 10px;position:sticky;left:0;">' + _jtEsc(JT_DEPT_NAMA[b.dept] || b.dept) + '</td></tr>'; ld = b.dept; }
+      const eo = {}; (b.eo || []).forEach(x => { eo[String(x).slice(0, 10)] = 1; });
+      const st = _jtStat(b);
+      t += '<tr><td style="position:sticky;left:0;z-index:2;background:#fff;padding:5px 10px;border-bottom:1px solid #E3E0EE;white-space:nowrap;"><b>' + _jtEsc(_jtNm(b)) + '</b><br><small style="color:#6B6782;">' + _jtEsc(b.jabatan || '') + '</small></td>';
+      for (let i = 0; i < n; i++) {
+        const code = b.kode[i] || '', g = _jtGrp(code), ch = code !== b.master[i];
+        const tgl = _jtAddDay(p.mulai, i).toISOString().slice(0, 10), isEO = !!eo[tgl];
+        const bg = isEO ? '#F4CCCC;color:#7A1F1F' : ch ? '#FFFF00;color:#000' : warna[g];
+        t += '<td style="background:' + bg + ';text-align:center;font-weight:800;padding:6px 2px;border:1px solid #EEECF5;' + (i === today ? 'box-shadow:inset 0 0 0 2px #4A3AA7;' : '') + '"' + (isEO ? ' title="EO (Extra Off)"' : '') + '>' + _jtEsc(code) + (isEO ? '<br><small>EO</small>' : '') + '</td>';
+      }
+      t += '<td style="text-align:center;font-weight:800;border-bottom:1px solid #E3E0EE;padding:0 8px;">' + st.t.kerja + '</td></tr>';
+    });
+    t += '</tbody></table>';
+    const leg = '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 12px;font-size:11.5px;background:#fff;color:#1E1B2E;border-top:1px solid #E3E0EE;">'
+      + '<span><b style="background:#F4CCCC;padding:1px 8px;border-radius:5px;">Pink</b> EO (Extra Off)</span><span><b style="background:#FFFF00;padding:1px 8px;border-radius:5px;">Kuning</b> beda dari Master</span><span><b style="background:#6FA8DC;padding:1px 8px;border-radius:5px;">Biru</b> dayoff</span><span><b style="background:#F6B26B;padding:1px 8px;border-radius:5px;">Oranye</b> hari Minggu</span><span>Garis tebal = pergantian bulan · kotak ungu/kuning = hari ini</span></div>';
+    const ov = document.createElement('div');
+    ov.id = 'jt-full';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#F4F2FB;display:flex;flex-direction:column;';
+    ov.innerHTML = '<div style="background:linear-gradient(120deg,#2B1F7A,#4A3AA7);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;display:flex;align-items:center;gap:10px;flex:none;">'
+      + '<button onclick="document.getElementById(\'jt-full\').remove()" style="width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:18px;">←</button>'
+      + '<div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:15px;">Jadwal penuh · ' + _jtEsc(document.getElementById('jt-sub')?.textContent || '') + '</div><div style="font-size:11px;opacity:.85;">Periode ' + p.mulai + ' s/d ' + p.selesai + ' · geser ke samping untuk melihat semua tanggal</div></div></div>'
+      + '<div style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;">' + t + '</div>' + leg;
+    document.body.appendChild(ov);
+    try { const x = ov.querySelector('th[style*="outline"]'); if (x) x.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+  }
+
+  // 25 Des 2026: tombol segarkan di samping lonceng — muat ulang data tanpa menutup aplikasi
+  function appRefresh(el) {
+    try { const ic = el && el.querySelector('.rf-ic'); if (ic) ic.style.animation = 'rfspin .8s linear infinite'; } catch (e) {}
+    try { if (typeof showToast === 'function') showToast('🔄 Menyegarkan…'); } catch (e) {}
+    setTimeout(() => { try { location.reload(); } catch (e) {} }, 350);
   }
 
   // ---- ubah shift ----
