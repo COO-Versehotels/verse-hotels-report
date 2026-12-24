@@ -119,6 +119,76 @@ public class VerseBiometricPlugin extends Plugin {
         }
     }
 
+    /**
+     * Build 30 (24 Des 2026): simpan video ke galeri (album "Verse Apps" di Movies) lalu buka menu share
+     * Android dengan tipe file yang benar (video/mp4), supaya WA menerima sebagai video.
+     * JS: shareFile({ url, fileName, mimeType, saveGallery }) — file diunduh langsung oleh native (tanpa base64).
+     */
+    @PluginMethod
+    public void shareFile(final PluginCall call) {
+        final String url = call.getString("url", "");
+        final String name = call.getString("fileName", "verse_" + System.currentTimeMillis() + ".mp4");
+        final String mime = call.getString("mimeType", "video/mp4");
+        final boolean saveGallery = Boolean.TRUE.equals(call.getBoolean("saveGallery", true));
+        if (url == null || !url.startsWith("https://")) { call.reject("URL tidak valid"); return; }
+        new Thread(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                con.setConnectTimeout(20000); con.setReadTimeout(60000); con.setInstanceFollowRedirects(true);
+                int code = con.getResponseCode();
+                if (code < 200 || code >= 300) throw new Exception("unduh gagal (" + code + ")");
+                try (java.io.InputStream in = con.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                }
+                con.disconnect();
+                if (f.length() == 0) throw new Exception("file kosong");
+                boolean saved = false;
+                if (saveGallery && mime.startsWith("video/") && Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        ContentResolver resolver = getContext().getContentResolver();
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+                        values.put(MediaStore.Video.Media.MIME_TYPE, mime);
+                        values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Verse Apps");
+                        values.put(MediaStore.Video.Media.IS_PENDING, 1);
+                        Uri g = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                        if (g != null) {
+                            try (OutputStream os = resolver.openOutputStream(g); java.io.FileInputStream fis = new java.io.FileInputStream(f)) {
+                                byte[] buf = new byte[65536]; int n;
+                                while ((n = fis.read(buf)) > 0) os.write(buf, 0, n);
+                            }
+                            values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0);
+                            resolver.update(g, values, null, null);
+                            saved = true;
+                        }
+                    } catch (Exception ignore) { /* share tetap jalan */ }
+                }
+                final Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                final boolean savedF = saved;
+                getActivity().runOnUiThread(() -> {
+                    try {
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType(mime);
+                        send.putExtra(Intent.EXTRA_STREAM, uri);
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        Intent chooser = Intent.createChooser(send, "Bagikan video");
+                        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        getActivity().startActivity(chooser);
+                        JSObject ret = new JSObject();
+                        ret.put("ok", true); ret.put("saved", savedF);
+                        call.resolve(ret);
+                    } catch (Exception e) { call.reject("Gagal membagikan: " + e.getMessage()); }
+                });
+            } catch (Exception e) {
+                call.reject("Gagal menyiapkan video: " + e.getMessage());
+            }
+        }).start();
+    }
+
     /** Bagikan foto lewat menu share Android (WA, dll). Pakai uri galeri atau base64. */
     @PluginMethod
     public void shareImage(PluginCall call) {

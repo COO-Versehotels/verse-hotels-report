@@ -1348,7 +1348,11 @@
     opacity: 0;
     transition: all .3s;
     pointer-events: none;
-    white-space: nowrap;
+    white-space: normal;           /* 24 Des 2026: pesan panjang turun ke baris baru, tidak terpotong */
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    line-height: 1.35;
   }
   .toast.show {
     opacity: 1;
@@ -5132,7 +5136,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.23-04';
+  const APP_VERSION = '2026.12.24-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -6097,16 +6101,33 @@
   // 24 Des 2026: video sudah ber-cap waktu (CAP_...) bisa langsung dibagikan ke WA dari draft, tanpa menunggu submit laporan.
   async function bagikanVideo(url, btn) {
     const set = (t) => { if (btn) btn.textContent = t; };
+    const d = _videoDirect(url);
+    const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    // 24 Des 2026: di APK, cara browser (navigator.share / unduh) tidak jalan → video tidak tersimpan.
+    if (native) {
+      const plugin = _nativePhotoPlugin();
+      if (plugin && plugin.shareFile) {   // APK Build 30+: simpan ke Galeri (Movies/Verse Apps) + menu share sebagai video
+        try {
+          set('⏳ Menyiapkan…');
+          const abs = new URL(d.src || url, location.href).href;
+          const r = await plugin.shareFile({ url: abs, fileName: 'CAP_video_' + Date.now() + '.mp4', mimeType: 'video/mp4', saveGallery: true });
+          if (r && r.saved) showToast('✅ Video juga tersimpan di Galeri (album Verse Apps)');
+        } catch (e) { if (!/abort|cancel/i.test(String(e && e.message))) showToast('Gagal membagikan video — coba lagi'); }
+        finally { set('📤 Bagikan'); }
+        return;
+      }
+      // APK lama: buka di Google Drive → ⋮ → Kirim salinan → WhatsApp
+      if (d.id) { window.open(d.buka, '_blank'); showToast('Video dibuka di Google Drive → tekan ⋮ → Kirim salinan → WhatsApp'); return; }
+    }
     try {
       set('⏳ Menyiapkan…');
-      const d = _videoDirect(url);
       const blob = await (await fetch(d.src || url)).blob();
       const nama = 'CAP_video_' + Date.now() + '.mp4';
       const f = new File([blob], nama, { type: 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama;
       document.body.appendChild(a); a.click(); a.remove();
-      showToast('📥 Video bercap tersimpan di HP (folder Download) — kirim dari sana ke WA');
+      showToast('📥 Video tersimpan di folder Download — kirim dari sana ke WA');
     } catch (e) {
       if (!/abort|cancel/i.test(String(e && e.message))) showToast('Gagal membagikan video');
     } finally { set('📤 Bagikan'); }
@@ -12725,7 +12746,8 @@ function hodHasUploadForTask(item) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+    clearTimeout(showToast._t);   // 24 Des 2026: pesan panjang tampil lebih lama (maks 6 detik)
+    showToast._t = setTimeout(() => t.classList.remove('show'), Math.min(6000, Math.max(2500, String(msg || '').length * 60)));
   }
 
 const TASK_LABEL_MAP = {
