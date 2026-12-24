@@ -6724,9 +6724,44 @@
         if (!blob) break;
         if (blob.size / 1024 > maxKB && q > 0.2) q -= 0.1; else break;
       }
+      c.width = 0; c.height = 0;   // 24 Des 2026: lepas memori kanvas segera (10 foto berturut-turut bikin HP kehabisan memori)
       if (!blob) return await caraLama();
       return new File([blob], file.name, { type: 'image/jpeg' });
     } catch (e) { console.warn('prosesFotoUpload:', e); return await caraLama(); }
+  }
+
+  // 24 Des 2026: kasus 10 foto hanya 1 yang masuk. Penyebab: bila foto gagal diproses (gambar tak bisa dibuka/memori HP penuh),
+  // prosesFotoUpload diam-diam mengembalikan FILE ASLI dari galeri (tanpa cap waktu, tanpa kompres). File asli itu kemudian
+  // tidak bisa dibaca lagi saat diupload ("File tidak bisa dibaca dari HP"). Versi ketat ini: salin isi file ke memori dulu
+  // (dicoba 3x), proses; kalau gagal coba cara hemat memori (decode langsung diperkecil); kalau tetap gagal → null (TIDAK diantrekan).
+  async function _salinFileAman(f) {
+    for (let i = 0; i < 3; i++) {
+      try { const buf = await f.arrayBuffer(); if (buf && buf.byteLength) return new File([buf], f.name || 'foto.jpg', { type: f.type || 'image/jpeg', lastModified: f.lastModified }); } catch (e) {}
+      await new Promise(r => setTimeout(r, 400));
+    }
+    return null;
+  }
+  async function _prosesFotoHemat(file, maxKB, maxW, waktuMs) {
+    if (typeof createImageBitmap !== 'function') return null;
+    try {
+      const bmp = await createImageBitmap(file, { resizeWidth: maxW, resizeQuality: 'medium' });
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const ctx = c.getContext('2d'); ctx.drawImage(bmp, 0, 0); try { bmp.close(); } catch (e) {}
+      _gambarCapWaktu(ctx, c.width, waktuMs);
+      let q = 0.8, blob = null;
+      for (;;) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!blob) break; if (blob.size / 1024 > maxKB && q > 0.2) q -= 0.1; else break; }
+      c.width = 0; c.height = 0;
+      return blob ? new File([blob], file.name, { type: 'image/jpeg' }) : null;
+    } catch (e) { return null; }
+  }
+  async function prosesFotoUploadKetat(fileAsli, maxKB, maxW, waktuMs) {
+    const salinan = await _salinFileAman(fileAsli);
+    if (!salinan) return null;
+    let hasil = await prosesFotoUpload(salinan, maxKB, maxW, waktuMs);
+    if (hasil && hasil !== salinan && hasil.size > 0) return hasil;
+    await new Promise(r => setTimeout(r, 300));
+    hasil = await _prosesFotoHemat(salinan, maxKB, maxW, waktuMs);
+    return (hasil && hasil.size > 0) ? hasil : null;
   }
 
   async function stampImageTimestamp(file, waktuMs) {
@@ -9659,6 +9694,52 @@
       <div class="bc-note" style="line-height:1.5;padding:0 4px;">"Dibaca" = pesan sudah dibuka di 🔔 Notifikasi atau notifikasinya diketuk. Hanya terlihat di layar kunci belum terhitung.</div>`;
   }
 
+  // 24 Des 2026: ketuk notifikasi "X membalas ..." → tampilan seperti chat WA khusus role itu + broadcast yang dibalas
+  async function bcChatBalasan(n) {
+    document.getElementById('bc-chat')?.remove();
+    const judul = ((/membalas "([\s\S]*)"\s*$/.exec(n.title || '') || [])[1] || '').trim();
+    const role = String(n.sender || (/💬\s*(.*?)\s+membalas/.exec(n.title || '') || [])[1] || '').trim();
+    const ov = document.createElement('div');
+    ov.id = 'bc-chat';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#efeae2;display:flex;flex-direction:column;';
+    ov.innerHTML = `<div style="background:linear-gradient(120deg,#6d28d9,#8b5cf6);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px;display:flex;align-items:center;gap:12px;flex:none;">
+        <button id="bc-chat-x" style="width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:18px;cursor:pointer;flex:none;">←</button>
+        <div style="min-width:0;flex:1;"><div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(role || 'Balasan')}</div><div style="font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Balasan broadcast · ${escapeHtml(judul)}</div></div>
+        <button id="bc-chat-all" style="display:none;border:none;background:rgba(255,255,255,0.18);color:#fff;border-radius:10px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer;flex:none;">Semua penerima</button></div>
+      <div id="bc-chat-b" style="flex:1;overflow-y:auto;padding:14px 12px calc(20px + env(safe-area-inset-bottom,0px));max-width:640px;width:100%;margin:0 auto;box-sizing:border-box;"><div style="text-align:center;color:#64748b;font-size:12px;padding:20px;">⏳ Memuat percakapan…</div></div>`;
+    document.body.appendChild(ov);
+    document.getElementById('bc-chat-x').onclick = () => ov.remove();
+    const jam = (t) => new Date(new Date(t).getTime() + 7 * 3600000).toISOString().slice(11, 16);
+    const tgl = (t) => { const d = new Date(new Date(t).getTime() + 7 * 3600000).toISOString(); return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
+    const gel = (kanan, isi, wkt, extra) => `<div style="display:flex;justify-content:${kanan ? 'flex-end' : 'flex-start'};margin:6px 0;"><div style="max-width:84%;background:${kanan ? '#e9ddff' : '#fff'};border-radius:${kanan ? '14px 14px 3px 14px' : '14px 14px 14px 3px'};padding:8px 11px 6px;box-shadow:0 1px 1px rgba(0,0,0,.12);">${isi}<div style="text-align:right;font-size:10.5px;color:#64748b;margin-top:3px;">${wkt}${extra || ''}</div></div></div>`;
+    const tengah = (t) => `<div style="text-align:center;margin:10px 0 4px;"><span style="background:#dbeafe;color:#475569;font-size:11px;font-weight:700;padding:3px 10px;border-radius:8px;">${t}</span></div>`;
+    let id = null, det = null;
+    try {
+      const rows = (await _adminRpc('notif_history')) || [];
+      const batas = new Date(n.created_at).getTime() + 60000;
+      const cocok = rows.filter(r => r.source === 'broadcast' && String(r.title || '').trim() === judul && new Date(r.created_at).getTime() <= batas)
+        .sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+      if (cocok.length) { id = cocok[0].id; det = await _adminRpc('notif_detail', { p_id: id }); }
+    } catch (e) {}
+    const box = document.getElementById('bc-chat-b'); if (!box || !document.getElementById('bc-chat')) return;
+    const nt = det && det.notif, p = det && (det.penerima || []).find(x => x.role === role);
+    let h = '';
+    if (nt) {
+      h += tengah(tgl(nt.created_at));
+      h += gel(true, `<div style="font-weight:800;font-size:13px;color:#4c1d95;">${escapeHtml(nt.title)}</div><div style="font-size:13px;color:#1f2937;white-space:pre-wrap;margin-top:2px;">${escapeHtml(nt.body)}</div>`, jam(nt.created_at), p && p.dibaca_at ? ' <span style="color:#2563eb;">✓✓</span>' : ' ✓');
+      if (p && p.dibaca_at) h += `<div style="text-align:right;font-size:10.5px;color:#64748b;margin:-2px 4px 4px;">dibaca ${jam(p.dibaca_at)}</div>`;
+      else h += `<div style="text-align:right;font-size:10.5px;color:#b45309;margin:-2px 4px 4px;">belum dibuka oleh ${escapeHtml(role)}</div>`;
+    }
+    const isiBalas = (p && p.balasan) || n.body || '';
+    const wBalas = (p && p.balas_at) || n.created_at;
+    if (!nt) h += tengah(tgl(n.created_at));
+    h += gel(false, `<div style="font-weight:800;font-size:12px;color:#6d28d9;margin-bottom:2px;">${escapeHtml(role)}</div><div style="font-size:13.5px;color:#111827;white-space:pre-wrap;">${escapeHtml(isiBalas)}</div>`, jam(wBalas));
+    if (!nt) h += `<div style="text-align:center;color:#94a3b8;font-size:11.5px;margin-top:14px;">Pesan broadcast aslinya tidak ditemukan di riwayat.</div>`;
+    box.innerHTML = h;
+    box.scrollTop = box.scrollHeight;
+    if (id) { const all = document.getElementById('bc-chat-all'); all.style.display = ''; all.onclick = () => bcDetail(id); }
+  }
+
   async function bcLoadJadwal() {
     const el = document.getElementById('bc-jlist');
     if (!el) return;
@@ -11575,14 +11656,15 @@
     let files = Array.from(input.files);
     if (!files.length) return;
     // 10 Des 2026: slot dokumentasi Breakfast — video maks 1 menit & baru direkam; slot foto hanya gambar
-    if (_area && _jenis === 'video') {
+    const _fuVideo = !_area && _jenis === 'video' && input.dataset.fu === '1';   // 24 Des 2026: slot Follow Up boleh video (rekam / pilih file)
+    if ((_area || _fuVideo) && _jenis === 'video') {
       const lolos = [];
       for (const f of files) {
         if (!(f.type || '').startsWith('video/')) { showToast('⚠️ Slot ini khusus video'); continue; }
         if (f.size > 250 * 1024 * 1024) { showToast('⚠️ Video terlalu besar (maks 250 MB). Rekam ulang lebih pendek.'); continue; }
         const d = await _durasiVideo(f);
         if (d != null && d > 61) { showToast('⚠️ Video ' + Math.round(d) + ' detik — maksimal 1 menit. Silakan rekam ulang.'); continue; }
-        if (f.lastModified && (Date.now() - f.lastModified) > 10 * 60000) { showToast('⚠️ Video harus baru direkam (maks 10 menit lalu). Silakan rekam ulang dari kamera.'); continue; }
+        if ((_area || input.hasAttribute('capture')) && f.lastModified && (Date.now() - f.lastModified) > 10 * 60000) { showToast('⚠️ Video harus baru direkam (maks 10 menit lalu). Silakan rekam ulang dari kamera.'); continue; }
         lolos.push(f);
       }
       files = lolos;
@@ -11614,6 +11696,7 @@
       return;
     }
     const today = _hariIniTL();
+    let _gagalFoto = 0;
     for (const file of toAdd) {
       // Foto (dari kamera maupun galeri) → cap timestamp+hotel/role + kompres dalam SATU langkah
       // (file non-gambar seperti PDF/Word/Video dikirim apa adanya)
@@ -11629,7 +11712,11 @@
           showToast('⚠️ ' + ((e && e.message) || 'Gagal menempelkan cap waktu') + ' — silakan rekam ulang');
           continue;
         }
-      } else processedFile = await prosesFotoUpload(file, 150, 1024, waktu);
+      } else {
+        processedFile = (file.type || '').startsWith('image/') ? await prosesFotoUploadKetat(file, 150, 1024, waktu) : await prosesFotoUpload(file, 150, 1024, waktu);
+        if (!processedFile) { _gagalFoto++; await new Promise(r => setTimeout(r, 60)); continue; }
+        if ((file.type || '').startsWith('image/')) await new Promise(r => setTimeout(r, 60));   // beri napas HP antar foto
+      }
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       // Bersihkan karakter yang TIDAK diterima Cloudinary di public_id (misal "&" di "F&B Manager")
       const safeRole = currentRole.replace(/[^a-zA-Z0-9]+/g, '_');
@@ -11651,6 +11738,7 @@
       _areaSesudahUpload(taskId);
       _jadwalkanUpload(job);              // langsung jalan (maks 2 foto sekaligus) sambil foto berikutnya diproses
     }
+    if (_gagalFoto) showToast('⚠️ ' + _gagalFoto + ' foto tidak bisa dibaca dari HP dan TIDAK ikut terkirim — mohon pilih ulang foto tersebut');
     try { input.value = ''; } catch(e) {}
   }
 
@@ -28482,6 +28570,22 @@ ROLE_TASKS["Front Office Supervisor Oak Tree Mahakam Blok M"] = {
                   <span>Boleh kamera langsung / pilih dari galeri</span>
                 </div>
               </label>
+              <label class="task-upload-btn">
+                <input type="file" accept="video/*" capture="environment" data-jenis="video" data-fu="1" onchange="handleFileUpload(this,'fu${i}',true)">
+                <span class="task-upload-icon">🎥</span>
+                <div class="task-upload-text">
+                  <strong>Rekam Video</strong>
+                  <span>Rekam langsung dari kamera HP (maks 1 menit)</span>
+                </div>
+              </label>
+              <label class="task-upload-btn">
+                <input type="file" accept="video/*" multiple data-jenis="video" data-fu="1" onchange="handleFileUpload(this,'fu${i}',false)">
+                <span class="task-upload-icon">📁</span>
+                <div class="task-upload-text">
+                  <strong>Pilih File Video</strong>
+                  <span>Upload video dari galeri / file HP (maks 1 menit)</span>
+                </div>
+              </label>
             </div>
             <div class="file-preview-list" id="fu${i}-filelist"></div>
           </div>
@@ -31370,7 +31474,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return isAdmin ? { label: 'Buka Device Approval', run: () => openDeviceApproval() } : null;
     }
     if (n.source === 'balasan') {
-      return isAdmin ? { label: 'Lihat balasan di Broadcast', run: () => openBroadcast() } : null;
+      return isAdmin ? { label: 'Buka percakapan', run: () => bcChatBalasan(n) } : null;
     }
     if (!window._peekMode) {
       if (/Laporan Night Audit/i.test(t)) return { label: 'Buka Laporan Night Audit', run: () => naBukaKartu() };   // 26 Nov 2026
