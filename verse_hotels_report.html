@@ -29929,6 +29929,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   async function naBukaKartu() {
     const diCoo = currentRole === 'COO' || currentRole === 'CEO';
     go(diCoo ? 'coo' : 'home');
+    if (diCoo) { await new Promise(r => setTimeout(r, 350)); try { cooBuka('na'); } catch(e) {} }
     try { await naMaybeShow(); } catch(e) {}
     const el = document.getElementById(diCoo ? 'na-coo' : 'na-home');
     if (el && el.style.display !== 'none') setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
@@ -30359,6 +30360,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const coo = currentRole === 'COO' || currentRole === 'CEO', id = coo ? 'lsk-coo' : 'lsk-home';
     go(coo ? 'coo' : 'home');
     setTimeout(async () => {
+      if (coo) { try { cooBuka('skor'); } catch(e) {} }
       const el = document.getElementById(id); if (el) { el.style.display = 'block'; el.scrollIntoView({ behavior:'smooth', block:'start' }); }
       await lskMuat(id);
       const D = LSK.data || {}, semua = [...(D.hod || []), ...(D.lain || [])];
@@ -30442,6 +30444,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (tgl) DSP.tgl = tgl;
     const coo = currentRole === 'COO' || currentRole === 'CEO', id = coo ? 'dsp-coo' : 'dsp-home';
     go(coo ? 'coo' : 'home');
+    // 25 Des 2026: di Dashboard COO (bentuk kartu) Kedisiplinan = panel Laporan Harian — langsung buka panel itu di tanggal notifikasi, filter "Tidak kirim"
+    if (coo) { setTimeout(() => { ARS.tgl = tgl || _arsHariIni(); LH.unit = 'semua'; LH.pos = 'semua'; LH.st = tgl ? 'tidak' : null; cooBuka('laporan'); arsMuat('lh-isi'); }, 350); return; }
     setTimeout(() => { dspMuat(id); document.getElementById(id)?.scrollIntoView({ behavior:'smooth', block:'start' }); }, 350);
   }
   function arsBukaHariIni(){
@@ -30449,6 +30453,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     ARS.tgl = _arsHariIni();
     const coo = currentRole === 'COO' || currentRole === 'CEO', id = coo ? 'ars-coo' : 'ars-home';
     go(coo ? 'coo' : 'home');
+    if (coo) { setTimeout(() => { LH.unit = 'semua'; LH.pos = 'semua'; LH.st = 'tidak'; cooBuka('laporan'); arsMuat('lh-isi'); }, 350); return; }
     setTimeout(() => { arsMuat(id); document.getElementById(id)?.scrollIntoView({ behavior:'smooth', block:'start' }); }, 350);
   }
 
