@@ -5144,7 +5144,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.26-02';
+  const APP_VERSION = '2026.12.26-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30629,7 +30629,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('lebar', 'ck-g12', 'meeting', 'Google Meet', esc(mtRingkas()), '', 'mtOpen()'),
       kartu('', 'ck-g2', 'skor', 'Live Score', esc(skorSub), num(skor == null ? '…' : skor, skor == null ? '' : 'rata-rata'), "cooBuka('skor')"),
       kartu('', 'ck-g3', 'jadwal', 'Jadwal Tim', esc(offSub), num(off, O && !O.gagal ? 'day off hari ini' : ''), 'jtOpen()'),
-      kartu('', 'ck-g4', 'defect', 'Defect Tracker', D ? ((D.lama ? D.lama + ' lewat 3 hari' : '4 unit') + (window._cooDfk.pesan ? ' · ' + window._cooDfk.pesan + ' pesan' : '')) : '4 unit', num(D ? (D.open || 0) : dG ? '—' : '…', D ? 'open' : ''), 'dfkBuka()'),
+      kartu('', 'ck-g4', 'defect', 'Defect Tracker', D ? ((D.lama_open != null ? (D.lama_open ? D.lama_open + ' open lewat 3 hari' : '4 unit') : (D.lama ? D.lama + ' lewat 3 hari' : '4 unit')) + (window._cooDfk.pesan ? ' · ' + window._cooDfk.pesan + ' pesan' : '')) : '4 unit', num(D ? (D.open || 0) : dG ? '—' : '…', D ? 'open' : ''), 'dfkBuka()'),
       kartu('', 'ck-g5', 'kand', 'Kandidat', K ? (K.hm ? K.hm + ' tunggu interview HM' : 'Dalam proses HR') + (K.pesan ? ' · ' + K.pesan + ' pesan' : '') : 'Dalam proses HR', num(K ? K.proses : kG ? '—' : '…', K ? 'proses' : ''), "kduBuka('')"),
       kartu('lebar', 'ck-g6', 'kamar', 'Pengecekan Kamar', 'Room check HM bulan ini' + (R ? ' · ' + R.total + ' kamar' : '') + (R && R.fu ? ' · ' + R.fu + ' perlu follow up' : ''),
         R ? num((R.total ? Math.round(100 * R.cek / R.total) : 0) + '%', R.cek + ' / ' + R.total) + `<div class="ck-bar"><i style="width:${R.total ? Math.max(2, Math.round(100 * R.cek / R.total)) : 0}%"></i></div>` : num('…'), "cooBuka('kamar')"),
