@@ -5144,7 +5144,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.26-01';
+  const APP_VERSION = '2026.12.26-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -5410,7 +5410,7 @@
     const session = loadSessionToday();
     if (!session) return false;
     try { if (session.name) currentUserName = session.name; } catch(e) {}
-    if (!window._peekMode && !localStorage.getItem('verse_role_bound')) {
+    if (!window._peekMode && !window._lihatSaja && !localStorage.getItem('verse_role_bound')) {
       _rpc('device_bind_role', { p_device_id: getOrCreateDeviceId(), p_role: session.role })
         .then(r => { if (r === 'ok') localStorage.setItem('verse_role_bound', '1'); }).catch(() => {});
     }
@@ -5449,11 +5449,23 @@
   // Semua penyimpanan ke server diblokir selama window._peekMode aktif.
   // =============================================================
   window._peekMode = null;
+  const _UPL_URL_A = 'https://api.cloudinary.com/';
   (function () {
     const _origFetch = window.fetch.bind(window);
     let _lastPeekToast = 0;
     window.fetch = function (input, init) {
       try {
+        if (window._lihatSaja && window._asistenAktif) {
+          const url = typeof input === 'string' ? input : ((input && input.url) || '');
+          const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          const isRpc = url.indexOf(SUPA_URL + '/rest/v1/rpc/') === 0;   // RPC baca boleh; RPC tulis ditolak database
+          const tulis = method !== 'GET' && method !== 'HEAD' && !isRpc &&
+            (url.indexOf(SUPA_URL) === 0 || url.indexOf('/api/send-push') >= 0 || url.indexOf(_UPL_URL_A) === 0 || url.indexOf('script.google.com') >= 0);
+          if (tulis) {
+            if (Date.now() - _lastPeekToast > 3000) { _lastPeekToast = Date.now(); try { showToast('👁️ Asisten COO — hanya lihat, tidak ada yang disimpan'); } catch(e) {} }
+            return Promise.resolve(new Response('{"message":"Akun Asisten COO hanya bisa melihat"}', { status: 403, headers: { 'Content-Type': 'application/json' } }));
+          }
+        }
         if (window._peekMode) {
           const url = typeof input === 'string' ? input : ((input && input.url) || '');
           const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -5483,7 +5495,7 @@
   const SESI_VA_KEY = 'verse_sesi';
   let SESI_VA = ''; try { SESI_VA = localStorage.getItem(SESI_VA_KEY) || ''; } catch(e) {}
   function setSesiVA(t) { SESI_VA = t || ''; try { if (t) localStorage.setItem(SESI_VA_KEY, t); else localStorage.removeItem(SESI_VA_KEY); } catch(e) {} }
-  const _RPC_TANPA_SESI = /\/rest\/v1\/rpc\/(app_sesi_cek|verify_pin|device_check|device_migrate|device_label_by_pin|tasklist_sesi_device|laporan_publik|device_kode|device_minta_lokasi)$/;
+  const _RPC_TANPA_SESI = /\/rest\/v1\/rpc\/(app_sesi_cek|verify_pin|device_check|device_migrate|device_label_by_pin|tasklist_sesi_device|asisten_coo_masuk|laporan_publik|device_kode|device_minta_lokasi)$/;
   let _sesiJanji = null;
   function _roleSesiAktif() {
     try { if (typeof currentRole !== 'undefined' && currentRole) return currentRole; } catch(e) {}
@@ -5491,6 +5503,14 @@
   }
   function _ambilSesiVA(origFetch) {
     if (_sesiJanji) return _sesiJanji;
+    if (window._lihatSaja) {
+      _sesiJanji = origFetch(SUPA_URL + '/rest/v1/rpc/asisten_coo_masuk', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY },
+        body: JSON.stringify({ p_device_id: getOrCreateDeviceId(), p_user_agent: navigator.userAgent })
+      }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.ok && j.sesi) { setSesiVA(j.sesi); _sesiDicekT = Date.now(); } return SESI_VA; })
+        .catch(() => SESI_VA).finally(() => { setTimeout(() => { _sesiJanji = null; }, 0); });
+      return _sesiJanji;
+    }
     const role = _roleSesiAktif();
     if (!role) return Promise.resolve('');
     let dev = ''; try { dev = getOrCreateDeviceId(); } catch(e) {}
@@ -5546,8 +5566,18 @@
   // DEVICE APPROVAL GATE — HP baru wajib disetujui COO dulu
   // =============================================================
   const DEVICE_ID_KEY = 'verse_device_id';
+  // 26 Des 2026: AKUN ASISTEN COO (Claude) — melihat semua seperti COO, TIDAK bisa mengubah apa pun.
+  // Dibuka lewat ?asisten=1 di browser yang disetujui COO (Device Approval). Pengaman utama ada di database
+  // (sesi hanya_lihat → semua penulisan ditolak); di sini penulisan juga dicegah sebelum terkirim.
+  const ASISTEN_KEY = 'verse_asisten', ASISTEN_DEV_KEY = 'verse_asisten_dev';
+  window._lihatSaja = (function () { try { return localStorage.getItem(ASISTEN_KEY) === '1' || new URLSearchParams(location.search).get('asisten') === '1'; } catch (e) { return false; } })();
 
   function getOrCreateDeviceId() {
+    if (window._lihatSaja) {
+      let a = localStorage.getItem(ASISTEN_DEV_KEY);
+      if (!a) { a = 'asisten-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)); localStorage.setItem(ASISTEN_DEV_KEY, a); }
+      return a;
+    }
     let id = localStorage.getItem(DEVICE_ID_KEY);
     if (!id) {
       id = (crypto.randomUUID ? crypto.randomUUID() : 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -5560,6 +5590,7 @@
   // Kalau ID lama di HP ini sudah approved, statusnya dibawa ke ID baru (tidak perlu approve ulang).
   let _nativeDeviceModel = '';
   async function _initNativeDeviceId() {
+    if (window._lihatSaja) return;
     const bio = _getNativeBiometric();
     if (!bio) return;
     let info = null;
@@ -5791,6 +5822,35 @@
     else doLogin();
   }
 
+  async function asistenMasuk() {
+    let r = null;
+    try { r = await _rpc('asisten_coo_masuk', { p_device_id: getOrCreateDeviceId(), p_user_agent: navigator.userAgent }); } catch (e) { r = null; }
+    if (!r || !r.ok) {
+      const st = (r && r.status) || 'gagal';
+      const msg = st === 'pending' ? 'Menunggu persetujuan COO.<br>Dashboard COO → Device Approval → <b>Asisten COO (Claude)</b><br><br>Kode: <b style="font-size:26px;letter-spacing:4px;">' + escapeHtml(r.kode || '----') + '</b>'
+        : st === 'dicabut' ? 'Akses Asisten COO sudah dicabut COO.' : st === 'role' ? 'Browser ini tidak terdaftar sebagai Asisten COO.' : 'Tidak bisa terhubung — coba lagi.';
+      document.getElementById('device-gate-overlay')?.remove();
+      const o = document.createElement('div'); o.id = 'device-gate-overlay';
+      o.style.cssText = 'position:fixed;inset:0;background:#0f2540;z-index:9999999;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;';
+      o.innerHTML = '<div style="background:#fff;border-radius:20px;padding:28px 22px;max-width:360px;width:100%;text-align:center;"><div style="font-size:40px;">👁️</div><div style="font-size:18px;font-weight:800;color:#1a2744;margin:6px 0 10px;">Asisten COO (Claude)</div><div style="font-size:14px;color:#444;line-height:1.5;">' + msg + '</div><button onclick="asistenMasuk()" style="margin-top:18px;width:100%;padding:13px;border:none;border-radius:12px;background:#1a3a5c;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">🔄 Cek Lagi</button></div>';
+      document.body.appendChild(o);
+      return;
+    }
+    document.getElementById('device-gate-overlay')?.remove();
+    setSesiVA(r.sesi); _sesiDicekT = Date.now();
+    try { localStorage.setItem(ASISTEN_KEY, '1'); } catch (e) {}
+    window._asistenAktif = true;
+    try { currentUserName = 'Asisten COO (Claude)'; } catch (e) {}
+    cooOpenedFrom = 'splash';
+    loginAsCOO();
+    if (!document.getElementById('asisten-banner')) {
+      const b = document.createElement('div'); b.id = 'asisten-banner';
+      b.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99998;background:#111827;color:#fff;font:700 12px system-ui,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;';
+      b.textContent = '👁️ Asisten COO (Claude) · hanya lihat';
+      document.body.appendChild(b);
+    }
+  }
+
   function showDeviceGateScreen(status, deviceId) {
     const old = document.getElementById('device-gate-overlay');
     if (old) old.remove();
@@ -5863,6 +5923,7 @@
   async function checkDeviceApproval() {
     // Link laporan publik (WA share) tidak digembok — cuma alur login utama
     if (_isLinkPublik()) return;
+    if (window._lihatSaja) return asistenMasuk();
 
     const deviceId = getOrCreateDeviceId();
     try {
@@ -6389,6 +6450,7 @@
   }
 
   async function _appLockOnLoad() {
+    if (window._lihatSaja) return;
     if (document.getElementById('device-gate-overlay')) return;
     if (_isLinkPublik()) return;
     if (currentRole) return; // sudah dipulihkan (mis. resume kamera)
@@ -8664,6 +8726,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _logBukaApp(); });
   async function logUserLogin(jenis) {
+    if (window._lihatSaja) return;
     if (window._peekMode) return;
     if (!currentRole) return;
     try {
@@ -10888,6 +10951,7 @@
 
   function logoutToSplash() {
     if (window._peekMode) { exitPeekMode(); return; }
+    if (window._lihatSaja) { try { localStorage.removeItem(ASISTEN_KEY); localStorage.removeItem('team_session'); } catch(e) {} setSesiVA(''); location.href = location.pathname; return; }
     try { catatKejadianLokasi('logout', currentRole, currentHotel); } catch (e) {}
     tutupGpsGate();
     // Hapus session tersimpan (akun terakhir diingat untuk tombol fingerprint)
@@ -31427,6 +31491,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // ======================================================
   let _pushListenersAdded = false;
   async function registerPushNotifications() {
+    if (window._lihatSaja) return;
     if (window._peekMode) return;
     if (!isRunningInCapacitorApp()) return;
     if (!currentRole) return; // COO/CEO juga didaftarkan (untuk notifikasi approval HP & broadcast)
