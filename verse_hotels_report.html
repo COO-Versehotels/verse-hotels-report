@@ -5144,7 +5144,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.24-01';
+  const APP_VERSION = '2026.12.26-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30006,10 +30006,14 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     'VOUCHER ADA, TAMU TIDAK ADA DI VHP': ['No-show', 'Cancel', 'Pindah tanggal', 'Tamu diinput dengan nama lain', 'Lainnya'],
     'HARGA BEDA': ['Selisih ditagih ke tamu', 'Salah input rate (sudah dikoreksi)', 'Lainnya'],
     'KAMAR LEBIH DARI VOUCHER': ['Tamu menambah kamar (ditagih ke tamu)', 'Double running (sudah dikoreksi)', 'Lainnya'],
-    'VOUCHER CANCEL TAPI TAMU ADA DI VHP': ['Tamu pesan ulang (voucher baru)', 'Tamu bayar langsung', 'Lainnya']
+    'VOUCHER CANCEL TAPI TAMU ADA DI VHP': ['Tamu pesan ulang (voucher baru)', 'Tamu bayar langsung', 'Lainnya'],
+    // 26 Des 2026: booking OTA sudah cancel tapi tamu menginap -> risiko tidak dibayar OTA
+    'BOOKING OTA SUDAH CANCEL – TAMU MENGINAP': ['Tamu bayar langsung di hotel (Guest Folio + bukti bayar)', 'Tamu pesan ulang di OTA (voucher baru sudah diupload FO)', 'Lainnya']
   };
   function tfCaraV(r) {
     const j = r.jenis || '';
+    if (/SUDAH CANCEL – TAMU MENGINAP/.test(j)) return `<div class="tf-info" style="background:#fee2e2;color:#7f1d1d;border:1.5px solid #dc2626"><b>🚨 RISIKO TIDAK DIBAYAR OTA</b> — booking OTA tamu ini sudah dibatalkan, tetapi tamu tetap menginap tanpa voucher aktif.</div>` +
+      `<div class="tf-cara"><b>Cara menyelesaikan:</b><br><b>A.</b> <b>Bila tamu pesan ulang di OTA: FO upload voucher baru ke folder tanggal ini</b> → tertutup otomatis saat dicek ulang.<br><b>B.</b> Bila tamu bayar langsung / lainnya: HM tekan "Jelaskan" + lampirkan Guest Folio & bukti bayar → menunggu persetujuan COO.</div>`;
     const A = /WALK-IN/.test(j) ? 'FO upload Guest Folio + bukti bayar ke folder tanggal ini' : /VOUCHER BELUM ADA/.test(j) ? 'FO upload voucher OTA ke folder tanggal ini'
       : /TIPE KAMAR/.test(j) ? 'Bila upgrade berbayar: FO upload Guest Folio / bukti bayar upgrade ke folder' : 'Koreksi data di VHP bila salah input';
     const fold = /WALK-IN|VOUCHER BELUM ADA/.test(j);
@@ -30201,7 +30205,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       <div id="tf-fo" style="${vch ? 'display:none' : ''}"><label>Nama karyawan</label><input type="text" id="tf-kar" placeholder="Nama FO yang bertanggung jawab">
         <label style="display:block;margin-top:8px">Nominal yang diganti (Rp)</label><input type="number" id="tf-nom" inputmode="numeric" placeholder="${r.nominal ? Number(r.nominal) : '0'}" value="${r.nominal ? Number(r.nominal) : ''}"></div>
       <label>Keterangan</label><textarea id="tf-ket" rows="3" placeholder="${/WALK-IN/.test(r.jenis || '') ? 'Mis. house use untuk staf corporate, disetujui HM — tidak ada folio' : /VOUCHER BELUM ADA/.test(r.jenis || '') ? 'Mis. tamu walk-in, salah pilih sumber booking di VHP (sudah dikoreksi)' : vch ? 'Mis. upgrade gratis disetujui HM karena kamar Executive penuh / tamu langganan' : 'Mis. memo potong gaji no. …, dipotong gaji Desember'}"></textarea>
-      <label>Bukti: foto atau PDF ${/WALK-IN/.test(r.jenis || '') ? '(memo house use / complimentary bila ada)' : /VOUCHER BELUM ADA/.test(r.jenis || '') ? '(screenshot sumber booking di VHP bila ada)' : vch ? '(Guest Folio / bukti bayar / layar VHP) — wajib untuk upgrade berbayar' : '(memo / struk / layar VHP) — wajib'}</label><input type="file" id="tf-file" accept="image/*,application/pdf,.pdf" multiple>
+      <label>Bukti: foto atau PDF ${/SUDAH CANCEL – TAMU MENGINAP/.test(r.jenis || '') ? '(Guest Folio + bukti bayar tamu) — wajib bila tamu bayar langsung' : /WALK-IN/.test(r.jenis || '') ? '(memo house use / complimentary bila ada)' : /VOUCHER BELUM ADA/.test(r.jenis || '') ? '(screenshot sumber booking di VHP bila ada)' : vch ? '(Guest Folio / bukti bayar / layar VHP) — wajib untuk upgrade berbayar' : '(memo / struk / layar VHP) — wajib'}</label><input type="file" id="tf-file" accept="image/*,application/pdf,.pdf" multiple>
       ${lama.length ? `<div style="font-size:12px;color:#334155;font-weight:700">Bukti sebelumnya (tetap terkirim, tambahkan yang kurang di atas):</div><div class="tf-foto">${lama.map((u, i) => `<label class="tf-lama"><input type="checkbox" class="tf-lama-c" value="${i}" checked><img src="${_arsEsc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></label>`).join('')}</div><div style="font-size:11px;color:#64748b">Hilangkan centang untuk membuang bukti lama.</div>` : ''}
       <div id="tf-st" style="font-size:12px;color:#64748b"></div>
       <button type="button" id="tf-kirim" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px" onclick="tfAjukan('${_arsEsc(kunci)}')">Kirim ke COO untuk disetujui</button>
