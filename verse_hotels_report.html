@@ -3392,6 +3392,16 @@
   #kas-ov .kas-list{background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden}
   #kas-ov .kas-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-top:1px solid #f1f5f9}#kas-ov .kas-row:first-child{border-top:none}
   #kas-ov .kas-row.now{background:#ecfdf5}
+  #kas-ov details.kas-dt{background:#fff;border:1px solid #dcfce7;border-radius:12px;margin-top:6px;padding:0 10px}
+  #kas-ov details.kas-dt summary{cursor:pointer;list-style:none;padding:9px 0;font-size:12.5px;color:#334155;display:flex;gap:6px;align-items:center}
+  #kas-ov details.kas-dt summary::-webkit-details-marker{display:none}#kas-ov details.kas-dt summary::before{content:'›';color:#94a3b8;font-weight:800;transition:transform .15s}
+  #kas-ov details.kas-dt[open] summary::before{transform:rotate(90deg)}#kas-ov details.kas-dt summary span{margin-left:auto;font-weight:800;color:#065f46}
+  #kas-ov .kas-tx{display:flex;gap:8px;padding:8px 0;border-top:1px solid #f1f5f9;font-size:12px;color:#334155}
+  #kas-ov .kas-tx-a{flex:1;min-width:0}#kas-ov .kas-tx-a b{color:#0f172a}#kas-ov .kas-tx-a small{display:block;color:#94a3b8;font-size:10.5px;margin-top:1px}
+  #kas-ov .kas-tx-u{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#kas-ov .kas-tx-u span{background:#f1f5f9;border-radius:999px;padding:2px 8px;font-size:10.5px;color:#475569}
+  #kas-ov .kas-tx-u span i{font-style:normal;font-weight:800;color:#0f172a;margin-left:2px}
+  #kas-ov .kas-tx-v{font-weight:800;color:#065f46;white-space:nowrap}#kas-ov .kas-tx-k{font-size:11px;color:#94a3b8;padding:6px 0}
+  #kas-ov .kas-l .kas-tx b{display:inline;font-size:12px}
   #kas-ov .kas-all{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;font-size:12px;color:#475569}#kas-ov .kas-all b{font-size:14px;color:#065f46}
   #kas-ov .kas-hero{background:linear-gradient(160deg,#ffffff,#f0fdf4);border:1px solid #bbf7d0;border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(6,95,70,.08)}
   #kas-ov .kas-hero-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#0f172a}
@@ -5230,7 +5240,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-23';
+  const APP_VERSION = '2026.12.27-24';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30134,6 +30144,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const hariLbl = t => t === H.hari ? 'Hari ini' : t === _arsGeser(H.hari, -1) ? 'Kemarin' : (HR[dt(t).getUTCDay()] + ', ' + kasTglPendek(t));
     const rentang = tg => { tg = tg.filter(t => t < H.hari || true); const a = tg[0], b = tg[tg.length - 1]; return tg.length === 1 ? kasTglPendek(a) : kasTglPendek(a) + ' – ' + kasTglPendek(b); };
     const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Uang tunai keluar <b>${kasRp(k.amount)}</b></div>${kasTglPendek(k.tgl)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Kasir mencatat uang <b>keluar</b> tanpa keterangan koreksi — refund tunai ke tamu atau salah posting? Tidak mengurangi setoran. HM wajib menjelaskan lewat Temuan Laporan FO.</div></div>`;
+    const artNama = a => /misc/i.test(a.art) ? (a.ket || 'Misc') : (a.art + (a.ket ? ' ' + a.ket : ''));
+    const trxHtml = x => { const L = (x && x.trx) || []; if (!L.length) return x && x.n ? '<div class="kas-tx-k">Rincian belum tersedia</div>' : '<div class="kas-tx-k">Tidak ada pembayaran tunai</div>';
+      return L.map(t => `<div class="kas-tx"><div class="kas-tx-a"><b>Kamar ${esc(t.kamar || '-')}</b> · ${esc(t.tamu)}<small>${t.ota ? esc(t.ota) + ' · ' : ''}${kasJam(t.jam) ? 'jam ' + kasJam(t.jam) : ''}${t.user ? ' · ' + esc(t.user) : ''}</small>${(t.untuk || []).length ? `<div class="kas-tx-u">${t.untuk.map(a => `<span>${esc(artNama(a))} <i>${kasRp(a.rp).replace('Rp ', '')}</i></span>`).join('')}</div>` : '<div class="kas-tx-u"><span>tanpa posting lain di bill hari itu (bayar kamar / deposit)</span></div>'}</div><div class="kas-tx-v">${kasRp(t.rp)}</div></div>`).join(''); };
     // tab unit
     const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const c = R && R.tgl ? H.grup[R.s].u[u] : null;
       return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${c ? kasRp(c.rp).replace('Rp ', '') : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
@@ -30148,7 +30161,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         return `<div class="kas-d${merah(t) ? ' merah' : ''}"><div class="kas-d-t"><b>${hariLbl(t)}</b>${ketL(t) ? `<small>${esc(ketL(t))}</small>` : ''}</div><div class="kas-d-v">${x ? kasRp(x.masuk) + `<small>${x.n || 0} pembayaran tunai</small>` : (t === H.hari || t >= H.batasJrn ? '<small>menyusul setelah Night Audit</small>' : '<small class="kas-w">Jurnal FO belum di-upload</small>')}</div></div>`; }).join('');
       hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'WAJIB SETOR HARI INI' : 'SETORAN BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
         `<div class="kas-hero-v">${kasRp(c.rp)}${hariIniIkut ? '<small>+ uang hari ini (masuk setelah Night Audit)</small>' : ''}</div>` +
-        `<div class="kas-hero-s">Uang tunai yang diterima kasir ${esc(P)}:</div><div class="kas-ds">${rinci}</div>` +
+        `<div class="kas-hero-s">Uang tunai yang diterima kasir ${esc(P)} (ketuk hari di bawah untuk rincian posting):</div><div class="kas-ds">${rinci}</div>` +
+        tglUang.filter(t => H.kas[U] && H.kas[U][t] && (H.kas[U][t].trx || []).length).map(t => { const x = H.kas[U][t];
+          return `<details class="kas-dt"><summary><b>${hariLbl(t)}</b> · ${x.n || 0} pembayaran tunai <span>${kasRp(x.masuk)}</span></summary>${trxHtml(x)}</details>`; }).join('') +
         (c.kurang.length ? `<div class="kas-w" style="margin-top:6px">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload Night Audit — angka bisa bertambah.</div>` : '') +
         c.keluar.map(kelTeks).join('') + '</div>';
     }
@@ -30165,8 +30180,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     // riwayat setoran
     const tglS = Object.keys(H.grup).sort().reverse().filter(s => s !== (R && R.s) && H.grup[s].tgl.some(adaJrn)).slice(0, 25);
     const riw = tglS.map(s => { const g = H.grup[s], c = g.u[U], tg = g.tgl.filter(adaJrn);
-      const det = tg.map(t => { const x = H.kas[U] && H.kas[U][t]; return `<div class="kas-sub"><span>${hariLbl(t)}${ketL(t) ? ' · ' + esc(ketL(t)) : ''}</span><b>${x ? kasRp(x.masuk) : '<i class="kas-w">jurnal belum ada</i>'}</b></div>`; }).join('') + c.keluar.map(kelTeks).join('');
-      return `<div class="kas-row kas-klik" onclick="this.classList.toggle('buka')"><div class="kas-cal${merah(s) ? ' merah' : ''}"><small>${HR[dt(s).getUTCDay()]}</small><b>${dt(s).getUTCDate()}</b><small>${BL[dt(s).getUTCMonth()]}</small></div><div class="kas-l"><b>Setor ${kasRp(c.rp)}</b><small>uang ${tg.length > 1 ? 'tanggal ' + rentang(tg) : 'tanggal ' + kasTglPendek(tg[0])}${tg.length > 1 ? ' (' + tg.length + ' hari)' : ''}</small>${c.kurang.length ? `<small class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</small>` : ''}${c.keluar.length ? `<small class="kas-x">⚠️ ${c.keluar.length} uang keluar perlu dijelaskan</small>` : ''}<div class="kas-det">${det}</div></div><span class="kas-chev">›</span></div>`; }).join('');
+      const det = tg.map(t => { const x = H.kas[U] && H.kas[U][t]; return `<div class="kas-sub"><span>${hariLbl(t)}${ketL(t) ? ' · ' + esc(ketL(t)) : ''}</span><b>${x ? kasRp(x.masuk) : '<i class="kas-w">jurnal belum ada</i>'}</b></div>${x ? trxHtml(x) : ''}`; }).join('') + c.keluar.map(kelTeks).join('');
+      return `<div class="kas-row kas-klik" onclick="this.classList.toggle('buka')"><div class="kas-cal${merah(s) ? ' merah' : ''}"><small>${HR[dt(s).getUTCDay()]}</small><b>${dt(s).getUTCDate()}</b><small>${BL[dt(s).getUTCMonth()]}</small></div><div class="kas-l"><b>Setor ${kasRp(c.rp)}</b><small>uang ${tg.length > 1 ? 'tanggal ' + rentang(tg) : 'tanggal ' + kasTglPendek(tg[0])}${tg.length > 1 ? ' (' + tg.length + ' hari)' : ''}</small>${c.kurang.length ? `<small class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</small>` : ''}${c.keluar.length ? `<small class="kas-x">⚠️ ${c.keluar.length} uang keluar perlu dijelaskan</small>` : ''}<div class="kas-det" onclick="event.stopPropagation()">${det}</div></div><span class="kas-chev">›</span></div>`; }).join('');
     return tab + semua + hero + grafik +
       `<h3>Riwayat setoran ${esc(P)}</h3><div class="kas-note">Uang tunai hari ini disetor besok. Bila besok Sabtu, Minggu atau tanggal merah, disetor di hari kerja berikutnya (digabung). Ketuk untuk rincian.</div><div class="kas-list">${riw}</div>` +
       `<div class="kas-note" style="margin-top:10px">Sumber: Jurnal FO dari VHP (baris "Cash Settlement") yang di-upload Night Audit setiap selesai running.</div>`;
