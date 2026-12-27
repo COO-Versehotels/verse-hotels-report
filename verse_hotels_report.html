@@ -5171,9 +5171,27 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-12';
+  const APP_VERSION = '2026.12.27-13';
   const APP_VERSION_KEY = 'verse_app_version';
 
+  // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
+  // dibuka lagi dari latar belakang & tiap 15 menit. Hanya memuat ulang bila tidak ada form/overlay yang sedang dipakai.
+  (function _cekVersiBaru() {
+    let terakhir = 0;
+    async function cek() {
+      if (Date.now() - terakhir < 60e3) return; terakhir = Date.now();
+      try {
+        const r = await fetch('/web-version.json?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+        const v = String((await r.json()).version || '');
+        if (!v || v <= APP_VERSION) return;
+        const sibuk = document.querySelector('#grps-ov,#inv-ov,#dfk-ov,#ars-ov,#jt-full,.modal.show,textarea:focus,input:focus') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        if (sibuk) return;
+        const url = new URL(location.href); url.searchParams.set('_v', Date.now()); location.replace(url.toString());
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cek(); });
+    setInterval(() => { if (document.visibilityState === 'visible') cek(); }, 15 * 60e3);
+  })();
   (function _checkAppVersion() {
     try {
       const stored = localStorage.getItem(APP_VERSION_KEY);
