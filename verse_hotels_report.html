@@ -3365,6 +3365,7 @@
   .ck-g8 { background:linear-gradient(135deg,#0ea5e9,#2563eb); }
   .ck-g9 { background:linear-gradient(135deg,#475569,#1e293b); }
   .ck-g10 { background:linear-gradient(135deg,#14b8a6,#0f766e); }
+  .ck-g13 { background:linear-gradient(135deg,#eab308,#a16207); }
   @media (min-width:900px) {
     .ck-bento { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(142px,auto); gap:14px; padding:12px 16px 28px; }
     .ck.besar { grid-row:span 2; padding:22px; }
@@ -5160,7 +5161,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-04';
+  const APP_VERSION = '2026.12.27-05';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30621,6 +30622,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Data kartu diambil dari pemuat yang sudah ada (window._cooWajib, LSK, _cooDfk, _cooKdu, _cooRc, _cooNa).
   // =====================================================================
   const CK_IKON = {
+    bintang: '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',
     lap: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     skor: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     meeting: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/>',
@@ -30730,7 +30732,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
-      kartu('lebar', 'ck-g9', 'lain', 'Lainnya', 'Jadwal Visit · Export PDF · Intip · Manage User · Device · Broadcast', '', "cooBuka('lainnya')")
+      kartu('', 'ck-g13', 'bintang', 'GRPS Dashboard', 'Review OTA · 4 unit · tanpa PIN', '', 'grpsBuka()'),
+      kartu('', 'ck-g9', 'lain', 'Lainnya', 'Visit · PDF · Intip · User · Device · Broadcast', '', "cooBuka('lainnya')")
     ].join('');
     _ckHeroPanel();
   }
