@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-09';
+  const APP_VERSION = '2026.12.27-10';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30002,8 +30002,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   async function grpsBuka() {
     if (!grpsBoleh() || window._peekMode) { showToast('GRPS Dashboard hanya untuk HM, COO & CEO'); return; }
-    document.getElementById('grps-ov')?.remove();
-    const ov = document.createElement('div'); ov.id = 'grps-ov';
+    // 27 Des 2026: GRPS yang sudah pernah dibuka disimpan (disembunyikan) -> dibuka lagi langsung tampil, tanpa memuat ulang
+    const lama = document.getElementById('grps-ov');
+    if (lama && lama.dataset.peran === currentRole && Date.now() - (+lama.dataset.t || 0) < 6 * 3600e3) { lama.style.display = 'flex'; try { history.pushState({ grps: 1 }, ''); } catch(e) {} return; }
+    lama?.remove();
+    const ov = document.createElement('div'); ov.id = 'grps-ov'; ov.dataset.peran = currentRole; ov.dataset.t = Date.now();
     ov.innerHTML = `<div class="dfk-bar"><button type="button" class="dfk-back" onclick="grpsTutup()">← Tasklist</button><div><b>⭐ GRPS Dashboard</b><small>Masuk otomatis sebagai ${window._lihatSaja ? 'Asisten COO (hanya lihat)' : _arsEsc(getDisplayRole(currentRole))}</small></div></div><div class="dfk-load">⏳ Membuka GRPS Dashboard…</div>`;
     document.body.appendChild(ov);
     try { history.pushState({ grps: 1 }, ''); } catch(e) {}
@@ -30017,8 +30020,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     fr.onload = () => { const l = ov.querySelector('.dfk-load'); if (l) l.remove(); };
     ov.appendChild(fr);
   }
-  function grpsTutup() { document.getElementById('grps-ov')?.remove(); }
-  window.addEventListener('popstate', () => { if (document.getElementById('grps-ov')) grpsTutup(); });
+  function grpsTutup() { const o = document.getElementById('grps-ov'); if (!o) return; if (o.querySelector('iframe')) o.style.display = 'none'; else o.remove(); }
+  window.addEventListener('popstate', () => { const o = document.getElementById('grps-ov'); if (o && o.style.display !== 'none') grpsTutup(); });
 
   // =============================================================
   // INVENTORY MINIBAR (Verse Stock, Apps Script) LEWAT TASKLIST (23 Nov 2026) — HM, HOD FO, COO
