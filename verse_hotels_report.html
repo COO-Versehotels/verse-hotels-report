@@ -5267,7 +5267,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-32';
+  const APP_VERSION = '2026.12.27-33';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -5611,7 +5611,7 @@
           const url = typeof input === 'string' ? input : ((input && input.url) || '');
           const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
           const ours = url.indexOf(SUPA_URL) === 0 || url.indexOf('/api/') === 0 || url.indexOf(location.origin + '/api/') === 0;
-          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|grps_sso_buat|inv_sso_buat|inv_selisih_baca|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|robot_ringkas|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status|kas_setor_hm|kas_setoran_baca)$/.test(url.split('?')[0]);
+          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|grps_sso_buat|inv_sso_buat|inv_selisih_baca|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|robot_ringkas|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status|kas_setor_hm|kas_setoran_baca|kas_setoran_hm_baca)$/.test(url.split('?')[0]);
           if (ours && method !== 'GET' && method !== 'HEAD' && !readOnlyRpc) {
             if (Date.now() - _lastPeekToast > 3000) {
               _lastPeekToast = Date.now();
@@ -30112,12 +30112,15 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Baris tunai keluar (Cash plus tanpa remark koreksi) tidak mengurangi setoran, ditampilkan "perlu dicek HM".
   // =============================================================
   const KAS_UNIT = [['Verse Lite Gajah Mada', 'Lite'], ['Verse Luxe Wahid Hasyim', 'Luxe'], ['Verse Hotel Cirebon', 'Cirebon'], ['Oak Tree Mahakam Blok M', 'Oak']];
-  function kasBoleh() { return (currentRole === 'COO' || currentRole === 'Ops HR Manager' || currentRole === 'HR Officer'); }   // mode intip HR boleh (hanya baca)   // 27 Des: HRM ikut memeriksa
+  // 27 Des: COO, HRM & HR Officer = semua unit + status cocok/selisih; HM = unit sendiri saja, TANPA status setoran. Mode intip boleh (hanya baca).
+  const kasHm = () => /^HM /.test(currentRole || '');
+  function kasBoleh() { return currentRole === 'COO' || currentRole === 'Ops HR Manager' || currentRole === 'HR Officer' || kasHm(); }
+  const kasUL = d => (d && Array.isArray(d.unit)) ? KAS_UNIT.filter(x => d.unit.includes(x[0])) : KAS_UNIT;
   async function kasMuat(paksa) {
     if (!kasBoleh()) return null;
-    const C = window._kasC; if (!paksa && C && Date.now() - C.t < 5 * 60e3) return C.d;
-    let d; try { d = await _rpc('kas_setoran_baca', { p_hari: 60 }); } catch (e) { d = { gagal: e.message || String(e) }; }
-    window._kasC = { t: Date.now(), d }; return d;
+    const C = window._kasC; if (!paksa && C && C.r === currentRole && Date.now() - C.t < 5 * 60e3) return C.d;
+    let d; try { d = kasHm() ? await _rpc('kas_setoran_hm_baca', { p_role: currentRole }) : await _rpc('kas_setoran_baca', { p_hari: 60 }); } catch (e) { d = { gagal: e.message || String(e) }; }
+    window._kasC = { t: Date.now(), d, r: currentRole }; return d;
   }
   function kasHitung(d) {
     const libur = {}, cuti = {}; (d.libur || []).forEach(x => { (x.jenis === 'cuti' ? cuti : libur)[String(x.tgl).slice(0, 10)] = x.nama; });
@@ -30145,7 +30148,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const H = kasHitung(d), s = H.kerja(H.hari) ? H.hari : H.setorTgl(H.hari), g = H.grup[s];
     if (!g) return { s, slip: 0, per: {}, cek: 0, kurang: 0, H };
     let slip = 0, cek = 0, kurang = 0; const per = {};
-    KAS_UNIT.forEach(([u, p]) => { const c = g.u[u], n = g.tgl.filter(t => !H.awalU[u] || t >= H.awalU[u]).length; per[p] = n; slip += n; cek += c.keluar.length; kurang += c.kurang.length; });
+    kasUL(d).forEach(([u, p]) => { const c = g.u[u], n = g.tgl.filter(t => !H.awalU[u] || t >= H.awalU[u]).length; per[p] = n; slip += n; cek += c.keluar.length; kurang += c.kurang.length; });
     return { s, slip, per, cek, kurang, tgl: g.tgl, H };
   }
   async function kasMaybeShow() {
@@ -30156,10 +30159,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (sub && K && K.tgl) sub.textContent = (K.s === _arsHariIni() ? 'Wajib disetor HARI INI' : 'Wajib disetor ' + _arsTglLabel(K.s)) + ' · ' + K.slip + ' slip setoran';
   }
   async function kasBuka() {
-    if (!kasBoleh()) { showToast('Setoran Cash hanya untuk COO & HR'); return; }
+    if (!kasBoleh()) { showToast('Setoran Cash tidak tersedia untuk akun ini'); return; }
     document.getElementById('kas-ov')?.remove();
     const ov = document.createElement('div'); ov.id = 'kas-ov';
-    ov.innerHTML = `<div class="kas-bar"><button type="button" onclick="kasTutup()">← Dashboard</button><div><b>💵 Setoran Cash per Unit</b><small>Dari Jurnal FO · hanya terlihat oleh COO &amp; HR</small></div></div><div class="kas-isi"><div class="kas-load">⏳ Memuat…</div></div>`;
+    ov.innerHTML = `<div class="kas-bar"><button type="button" onclick="kasTutup()">← Dashboard</button><div><b>💵 Setoran Cash per Unit</b><small>${kasHm() ? 'Unit Anda · uang tunai dari Jurnal FO' : 'Dari Jurnal FO · hanya terlihat oleh COO &amp; HR'}</small></div></div><div class="kas-isi"><div class="kas-load">⏳ Memuat…</div></div>`;
     document.body.appendChild(ov); try { history.pushState({ kas: 1 }, ''); } catch (e) {}
     const d = await kasMuat(true), isi = ov.querySelector('.kas-isi');
     if (!d || d.gagal) { isi.innerHTML = `<div class="kas-load">⚠️ ${_arsEsc((d && d.gagal) || 'Gagal memuat')}</div>`; return; }
@@ -30172,7 +30175,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function kasPilih(i) { window._kasU = i; const d = window._kasC && window._kasC.d, isi = document.querySelector('#kas-ov .kas-isi'); if (d && isi) { isi.innerHTML = kasHtml(d); isi.scrollTop = 0; } }
   function kasHtml(d) {
     const esc = _arsEsc, H = kasHitung(d), R = kasRingkas(d), hariKerja = H.kerja(H.hari);
-    const ui = Math.min(3, Math.max(0, +window._kasU || 0)), [U, P] = KAS_UNIT[ui];
+    const UL = kasUL(d), ui = Math.min(UL.length - 1, Math.max(0, +window._kasU || 0)), [U, P] = UL[ui];
     const HR = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'], HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], BL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     const dt = t => new Date(t + 'T00:00:00Z');
     const merah = t => !!H.libur[t] || !!H.cuti[t] || [0, 6].includes(dt(t).getUTCDay());
@@ -30185,7 +30188,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return L.map(t => `<div class="kas-tx"><div class="kas-tx-a"><b>Kamar ${esc(t.kamar || '-')}</b> · ${esc(t.tamu)}<small>${t.ota ? esc(t.ota) + ' · ' : ''}${kasJam(t.jam) ? 'jam ' + kasJam(t.jam) : ''}${t.user ? ' · ' + esc(t.user) : ''}</small>${(t.untuk || []).length ? `<div class="kas-tx-u">${t.untuk.map(a => `<span>${esc(artNama(a))} <i>${kasRp(a.rp).replace('Rp ', '')}</i></span>`).join('')}</div>` : '<div class="kas-tx-u"><span>tanpa posting lain di bill hari itu (bayar kamar / deposit)</span></div>'}</div><div class="kas-tx-v">${kasRp(t.rp)}</div></div>`).join(''); };
     // 27 Des: laporan setoran HM (Tasklist task "Setor Cash") dicocokkan dengan Jurnal FO — hanya terlihat di sini
     const KSH_MULAI = '2026-12-23', KSH_LIVE = '2026-12-28';
-    const hmStat = (t, x) => { if (!x || !(+x.masuk > 0) || t < KSH_MULAI) return null;
+    const hmStat = (t, x) => { if (d.hm || !x || !(+x.masuk > 0) || t < KSH_MULAI) return null;
       const r = H.setor[U] && H.setor[U][t], due = H.setorTgl(t);
       if (!r || r.tutup) { if (due < H.hari && due >= KSH_LIVE) return { c: 'x', t: r && r.tutup ? '🏦 HM: belum setor (bank tutup' + (r.tgl_lapor ? ' ' + kasTglPendek(String(r.tgl_lapor).slice(0, 10)) : '') + ')' : '❌ HM belum lapor setoran', r };
         return { c: 'w', t: r && r.tutup ? '🏦 HM: belum setor — bank tutup' : '⏳ Menunggu laporan setor HM', r }; }
@@ -30200,7 +30203,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} uang keluar perlu dijelaskan</small>` : ''}${hs ? `<small class="kas-hs ${hs.c}">${hs.t}</small>` : ''}</div>` +
         `<div class="kas-r">${x ? kasRp(x.masuk) : '—'}<span class="kas-chev">›</span></div></summary><div class="kas-slip-d">${hmDet(hs)}${x ? trxHtml(x) : '<div class="kas-tx-k">Menunggu Jurnal FO dari Night Audit</div>'}${kel.map(kelTeks).join('')}</div></details>`; };
     // tab unit: jumlah slip jatuh tempo
-    const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const n = R && R.tgl ? R.per[p] : 0, c = R && R.tgl ? H.grup[R.s].u[u] : null;
+    const tab = UL.length < 2 ? '' : `<div class="kas-tab" style="grid-template-columns:repeat(${UL.length},1fr)">${UL.map(([u, p], k) => { const n = R && R.tgl ? R.per[p] : 0, c = R && R.tgl ? H.grup[R.s].u[u] : null;
       return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${n ? n + ' slip' : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
     let hero = '';
     if (R && R.tgl) {
