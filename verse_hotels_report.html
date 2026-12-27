@@ -1766,6 +1766,8 @@
   .tf-bd{font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;white-space:nowrap;flex:none}
   .tf-b-terbuka{background:#fee2e2;color:#991b1b}.tf-b-diajukan{background:#fef3c7;color:#92400e}.tf-b-ditolak{background:#fee2e2;color:#7f1d1d}.tf-b-selesai{background:#dcfce7;color:#166534}
   .tf-tx{font-size:12px;color:#334155;margin-top:4px;line-height:1.45;word-break:break-word}
+  .tf-jd{font-size:14px;font-weight:800;color:#0f172a;margin-top:6px;line-height:1.35}
+  .tf-arti{font-size:12px;color:#1e3a8a;background:#eff6ff;border-radius:8px;padding:6px 9px;margin-top:5px;line-height:1.45}
   .tf-cara{font-size:11.5px;color:#1f2937;background:#fff7ed;border-left:3px solid #f59e0b;border-radius:6px;padding:6px 8px;margin-top:6px;line-height:1.45}
   .tf-info{font-size:11.5px;color:#334155;background:#f8fafc;border-radius:8px;padding:7px 9px;margin-top:6px;line-height:1.45}
   .tf-foto{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tf-foto img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
@@ -5144,7 +5146,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-01';
+  const APP_VERSION = '2026.12.27-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30034,12 +30036,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       return `<div class="na-row">${nama}${chips}</div>` + errHtml(u[0]) +
         (!coo && link ? `<a class="na-btn" href="${_arsEsc(link)}" target="_blank" rel="noopener">📄 Lihat laporan lengkap ${_arsEsc(u[1])}</a>` : '');
     }).join('');
-    if (diCoo) { let ok = 0, tl = 0, bl = 0, tg = 0; NA_UNITS.forEach(u => NA_JNS.forEach(j => { const r = by[u[0] + '|' + j[0]]; if (r) { if (r.telat || (j[0] === 'IH' && naIhDini(by, u[0]))) tl++; else ok++; } else if (b.lewat) bl++; else tg++; }));
-      window._cooNa = { ok, telat: tl, belum: bl, tunggu: tg, label: b.label, err: NA_UNITS.reduce((a, u) => a + errOf(u[0]).length, 0) }; try { cooKartu(); } catch(e) {} }
+    if (diCoo) { let ok = 0, tl = 0, bl = 0, tg = 0, dn = 0; NA_UNITS.forEach(u => NA_JNS.forEach(j => { const r = by[u[0] + '|' + j[0]]; if (r) { if (j[0] === 'IH' && naIhDini(by, u[0])) dn++; else if (r.telat) tl++; else ok++; } else if (b.lewat) bl++; else tg++; }));
+      window._cooNa = { ok, telat: tl, dini: dn, belum: bl, tunggu: tg, label: b.label, err: NA_UNITS.reduce((a, u) => a + errOf(u[0]).length, 0) }; try { cooKartu(); } catch(e) {} }
     const sub = coo ? 'Wajib di-upload Night Audit setelah running' : (units[0] ? units[0][1] : '') + (adaMerah ? ' · belum lengkap' : adaTelat ? ' · lengkap, ada yang terlambat' : b.lewat ? ' · lengkap' : '');
     const ketLink = !coo ? '' : adaLink ? ' · Ketuk "📄 Laporan" untuk laporan lengkap unit' : ' · Link "📄 Laporan" per unit muncul setelah email laporan 08.30 terkirim';
     const card = `<div class="na-card ${adaMerah ? 'na-merah' : (!adaTelat && b.lewat ? 'na-ok' : '')}"><div class="na-h"><div class="na-ic">📋</div><div><div class="na-t">Laporan Night Audit · ${b.label}</div><div class="na-s">${_arsEsc(sub)}</div></div></div>${isi}` +
-      (coo ? '<div class="na-note">Hijau = masuk sebelum 06.30 · Kuning = terlambat / In House diupload sebelum running · Merah = belum di-upload' + ketLink + '</div>' : '') + '</div>';
+      (coo ? '<div class="na-note">Hijau = masuk sebelum 06.30 · Kuning = terlambat (lewat 06.30) atau In House diupload sebelum running (wajib upload ulang) · Merah = belum di-upload' + ketLink + '</div>' : '') + '</div>';
     const el = document.getElementById(diCoo ? 'na-coo' : 'na-home');
     if (el) { el.innerHTML = card; el.style.display = 'block'; }
     if (!coo && adaMerah) {
@@ -30055,9 +30057,41 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Tidak bisa dikoreksi (mis. FO mengganti / potong gaji) -> HM / FO SPV tandai + foto bukti -> COO setujui / tolak.
   // =============================================================
   const TF_PENDEK = Object.fromEntries(NA_UNITS);
+  // 27 Des 2026: judul + arti temuan dalam bahasa sehari-hari (nama jenis asli tetap dipakai sistem sebagai kunci)
+  const TF_ARTI = [
+    [/^BOOKING DIPAKAI LEBIH DARI JUMLAH KAMAR/, 'Satu booking OTA ditagihkan ke lebih banyak kamar dari yang dipesan', 'Voucher OTA hanya untuk sekian kamar, tetapi nomor booking yang sama dipakai di beberapa bill / tamu di VHP. OTA hanya membayar kamar yang ada di voucher — kamar kelebihannya tidak akan dibayar.'],
+    [/^NOMINAL LEDGER BEDA/, 'Tagihan ke OTA tidak sama dengan harga di voucher', 'Jumlah yang ditagihkan ke OTA (ledger) berbeda dengan harga di voucher. OTA hanya membayar sesuai voucher, jadi selisihnya tidak akan dibayar (lebih tagih) atau hotel rugi (kurang tagih).'],
+    [/^MINIBAR BELUM DIINPUT/, 'Penjualan minibar belum dicatat di aplikasi minibar', 'Di VHP ada posting minibar, tetapi di aplikasi minibar belum ada penjualannya — stok minibar jadi tidak sesuai.'],
+    [/^LEDGER MEMAKAI BOOKING YANG SUDAH CANCEL/, 'Tagihan ke OTA memakai booking yang sudah dibatalkan', 'Ledger memakai nomor booking yang sudah cancel. OTA tidak membayar booking yang sudah dibatalkan.'],
+    [/^BOOKING ID LEDGER SALAH KETIK/, 'Nomor booking di tagihan OTA kemungkinan salah ketik', 'Nomor booking di ledger tidak ada di voucher mana pun, tetapi mirip nomor voucher tamu ini. Tagihan dengan nomor salah akan ditolak OTA.'],
+    [/^BOOKING ID LEDGER TIDAK ADA VOUCHERNYA/, 'Nomor booking di tagihan OTA tidak ada vouchernya', 'Ledger memakai nomor booking yang tidak ada vouchernya, padahal tamu ini punya voucher lain. Tagihan akan ditolak OTA.'],
+    [/^BOOKING ID LEDGER MILIK TAMU LAIN/, 'Tagihan memakai nomor booking milik tamu lain', 'Ledger tamu ini memakai nomor booking orang lain. Tagihan wajib memakai booking tamu itu sendiri.'],
+    [/^LEDGER KE OTA YANG SALAH/, 'Tagihan dikirim ke OTA yang salah', 'Ledger ditagihkan ke OTA yang berbeda dengan OTA pengirim voucher — tagihan akan ditolak.'],
+    [/^TRANSAKSI TAMBAHAN BELUM DIBAYAR/, 'Biaya tambahan tamu belum dibayar', 'Ada biaya di luar voucher (mis. upgrade, extra bed). OTA tidak membayar biaya tambahan, dan pembayaran dari tamu belum tercatat.'],
+    [/^BALANCING/, 'Selisih bill ditutup dengan posting "Additional Room"', 'FO memposting Additional Room untuk menyeimbangkan bill. OTA hanya membayar sesuai voucher, jadi selisih ini tidak akan dibayar — cari penyebab selisihnya.'],
+    [/^LAPORAN NIGHT AUDIT BELUM/, 'Laporan Night Audit belum di-upload', 'File laporan dari VHP (In House / Rev / Jurnal) belum ada di folder Drive tanggal ini.'],
+    [/^TIPE KAMAR BEDA/, 'Tipe kamar di VHP berbeda dengan voucher', 'Tamu menempati tipe kamar lain dari yang dipesan di OTA (upgrade / downgrade). HM wajib menjelaskan alasannya.'],
+    [/^WALK-IN/, 'Tamu walk-in / langsung belum ada Guest Folio & bukti bayar', 'Tamu yang tidak lewat OTA wajib punya Guest Folio dan bukti bayar di folder tanggal ini.'],
+    [/^VOUCHER BELUM ADA/, 'Tamu OTA menginap, tetapi vouchernya belum ada', 'Di VHP tamu ini tercatat dari OTA, tetapi voucher OTA-nya tidak ada di email maupun folder. Tanpa voucher, tagihan ke OTA tidak bisa dicek.'],
+    [/^VOUCHER ADA, TAMU TIDAK ADA/, 'Ada voucher OTA, tetapi tamunya tidak ada di VHP', 'Voucher sudah masuk untuk tanggal ini, tetapi tamu dengan nama ini tidak ditemukan di VHP (no-show / cancel / pindah tanggal / nama diinput berbeda).'],
+    [/^VOUCHER CANCEL TAPI TAMU ADA/, 'Voucher sudah dibatalkan, tetapi tamu tercatat menginap', 'Booking OTA tamu ini sudah cancel, tetapi di VHP tamunya ada — pastikan tamu pesan ulang atau bayar langsung.'],
+    [/^BOOKING OTA SUDAH CANCEL/, 'Booking OTA sudah dibatalkan, tetapi tamu tetap menginap', 'Tidak ada voucher aktif untuk tamu ini — risiko kamar tidak dibayar OTA.'],
+    [/^HARGA BEDA/, 'Harga kamar di VHP berbeda dengan voucher', 'Rate di VHP tidak sama dengan harga per malam di voucher OTA.'],
+    [/^KAMAR LEBIH DARI VOUCHER/, 'Jumlah kamar di VHP lebih banyak dari voucher', 'Voucher hanya untuk sekian kamar, tetapi di VHP booking ini dipakai lebih banyak kamar.']
+  ];
+  function tfArtiHtml(r) {
+    const t = String(r.teks || ''), j = String(r.jenis || '');
+    const a = TF_ARTI.find(x => x[0].test(j) || x[0].test(t));
+    if (!a) return `<div class="tf-tx">${_arsEsc(t)}</div>`;
+    // buang judul huruf besar lama di depan teks (bisa 2 bagian, mis. "BOOKING OTA SUDAH CANCEL – TAMU MENGINAP – ")
+    let detail = t, m;
+    while ((m = /^(?:[A-Z0-9 ,.?/&()\-]|Rp){4,}? – /.exec(detail)) && m[0].length < 70) detail = detail.slice(m[0].length);
+    detail = detail.replace(/\) dipakai (\d+) bill:/, ') ditagihkan di $1 bill / tamu:').replace(/Cek double running – kelebihan kamar tidak dibayar OTA\./, 'Cek apakah ada tamu yang tercatat dobel (double running) atau ledger salah nomor booking.');
+    return `<div class="tf-jd">${_arsEsc(a[1])}</div><div class="tf-arti"><b>Artinya:</b> ${_arsEsc(a[2])}</div><div class="tf-tx"><b>Rincian:</b> ${_arsEsc(detail)}</div>`;
+  }
   let _tfRows = [];
   function tfCara(t) {
-    t = String(t || ''); let A = '', B = 'Bila tidak bisa dikoreksi (mis. FO mengganti kerugian / potong gaji): HM tekan "Tandai sudah ditindaklanjuti" + foto bukti.', tutup = 'tertutup otomatis besok';
+    t = String(t || ''); let A = '', B = 'Bila tidak bisa dikoreksi (mis. FO mengganti kerugian / potong gaji): HM tekan "Tandai sudah ditindaklanjuti" + foto bukti.', tutup = 'tertutup otomatis di laporan berikutnya setelah dikoreksi';
     // 19 Des 2026: laporan Night Audit belum di-upload -> cara menyelesaikan khusus (upload file, bukan koreksi VHP)
     if (/LAPORAN NIGHT AUDIT BELUM/.test(t)) { A = 'Night Audit upload file yang kurang (PDF dari VHP) ke folder tanggal ini di Drive'; tutup = 'tertutup otomatis ±30 menit setelah file terbaca'; B = 'Bila file sudah di-upload tapi temuan masih muncul: HM tekan "Tandai sudah ditindaklanjuti" + screenshot isi folder.'; }
     else if (/SALAH KETIK/.test(t)) { A = 'Di VHP: koreksi nomor booking pada posting ledger sesuai voucher.'; B = ''; }
@@ -30168,7 +30202,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (r.status === 'ditolak' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-cat" onclick="tfBatalTolak('${_arsEsc(r.kunci)}', this)">↩️ Batalkan tolak</button></div><div class="na-note">Batalkan bila penolakan keliru — temuan kembali ke "menunggu keputusan COO", HM tidak perlu kirim ulang.</div>`;
       if (r.status === 'diajukan' && diCoo) btn = `<div class="tf-btns"><button type="button" class="tf-ok" onclick="tfPutus('${_arsEsc(r.kunci)}', true)">✅ Setujui</button><button type="button" class="tf-cat" onclick="tfCatatanForm('${_arsEsc(r.kunci)}')">📝 Setujui + catatan</button><button type="button" class="tf-no" onclick="tfTolakForm('${_arsEsc(r.kunci)}')">❌ Tolak</button></div>`;
       return `<div class="tf-it"><div class="tf-top"><div class="tf-k">${unit}Kamar ${_arsEsc(r.kamar || '-')}<small> · ${tfTgl(r.tgl)}${r.bill && r.bill !== '-' ? ' · Bill ' + _arsEsc(r.bill) : ''}</small></div><span class="tf-bd tf-b-${r.status}">${r.sumber === 'voucher' && r.status === 'terbuka' ? 'Belum dijelaskan HM' : (lbl[r.status] || r.status)}</span></div>` +
-        `<div class="tf-tx">${_arsEsc(r.teks)}</div>${r.status === 'terbuka' || r.status === 'ditolak' ? (r.sumber === 'voucher' ? tfCaraV(r) : tfCara(r.teks)) : ''}${tl}${tolak}${r.catatan_coo ? `<div class="tf-info" style="background:#f0fdf4;color:#14532d"><b>📝 Catatan COO (untuk ke depan):</b><br>${_arsEsc(r.catatan_coo).replace(/\n/g, '<br>')}</div>` : ''}${tfCekAi(r)}${btn}</div>`;
+        `${tfArtiHtml(r)}${r.status === 'terbuka' || r.status === 'ditolak' ? (r.sumber === 'voucher' ? tfCaraV(r) : tfCara(r.teks)) : ''}${tl}${tolak}${r.catatan_coo ? `<div class="tf-info" style="background:#f0fdf4;color:#14532d"><b>📝 Catatan COO (untuk ke depan):</b><br>${_arsEsc(r.catatan_coo).replace(/\n/g, '<br>')}</div>` : ''}${tfCekAi(r)}${btn}</div>`;
     };
     // 7 Des 2026: ringkasan per unit (COO/Corp). Klik angka -> langsung ke daftar unit + status itu; daftar dibungkus kartu per unit.
     const fu = semua && window._tfUnit && NA_UNITS.some(u => u[0] === window._tfUnit) ? window._tfUnit : '';
@@ -30237,7 +30271,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       '<div id="tf-daftar" style="scroll-margin-top:90px">' + filterBar +
       (aktif.length ? kartuUnit(aktif, item) : '<div class="na-note">Tidak ada temuan' + (fs ? ' ' + LBL[fs].replace(/^\S+ /, '').toLowerCase() : ' terbuka') + (fu ? ' di ' + _arsEsc(TF_PENDEK[fu] || fu) : '') + '. 👍</div>') + '</div>' +
       (riw.length ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:800;color:#1a3a5c;cursor:pointer">Riwayat selesai 14 hari (${riw.length})</summary>${kartuUnit(riw, item)}</details>` : '') +
-      `<div class="na-note">Koreksi di VHP → temuan tertutup otomatis besok. Tidak bisa dikoreksi → tandai + foto bukti, ${diCoo ? 'Bapak setujui / tolak' : 'menunggu persetujuan COO'}. Yang disetujui tidak muncul lagi di laporan.</div></div>`;
+      `<div class="na-note">Koreksi di VHP → temuan tertutup otomatis di laporan berikutnya. Tidak bisa dikoreksi → tandai + foto bukti, ${diCoo ? 'Bapak setujui / tolak' : 'menunggu persetujuan COO'}. Yang disetujui tidak muncul lagi di laporan.</div></div>`;
     el.style.display = 'block';
   }
   async function tfLompat(h, st) {
@@ -30641,12 +30675,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('', 'ck-g3', 'jadwal', 'Jadwal Tim', esc(offSub), num(off, O && !O.gagal ? 'day off hari ini' : ''), 'jtOpen()'),
       kartu('', 'ck-g4', 'defect', 'Defect Tracker', D ? ((D.lama_open != null ? (D.lama_open ? D.lama_open + ' open lewat 3 hari' : '4 unit') : (D.lama ? D.lama + ' lewat 3 hari' : '4 unit')) + (window._cooDfk.pesan ? ' · ' + window._cooDfk.pesan + ' pesan' : '')) : '4 unit', num(D ? (D.open || 0) : dG ? '—' : '…', D ? 'open' : ''), 'dfkBuka()'),
       kartu('', 'ck-g5', 'kand', 'Kandidat', K ? (K.hm ? K.hm + ' tunggu interview HM' : 'Dalam proses HR') + (K.pesan ? ' · ' + K.pesan + ' pesan' : '') : 'Dalam proses HR', num(K ? K.proses : kG ? '—' : '…', K ? 'proses' : ''), "kduBuka('')"),
-      kartu('lebar', 'ck-g6', 'kamar', 'Pengecekan Kamar', 'Room check HM bulan ini' + (R ? ' · ' + R.total + ' kamar' : '') + (R && R.fu ? ' · ' + R.fu + ' perlu follow up' : ''),
+      kartu('lebar', 'ck-g6', 'kamar', 'Pengecekan Kamar', 'Room check HM bulan ini' + (R ? ' · ' + R.total + ' kamar' : '') + (R && R.fu ? ' · ' + R.fu + ' perlu follow up' : '') + (R && R.total ? ' · HK SPV ' + Math.round((R.hk || 0) / R.total * 100) + '%' : ''),
         R ? num((R.total ? Math.round(100 * R.cek / R.total) : 0) + '%', R.cek + ' / ' + R.total) + `<div class="ck-bar"><i style="width:${R.total ? Math.max(2, Math.round(100 * R.cek / R.total)) : 0}%"></i></div>` : num('…'), "cooBuka('kamar')"),
       kartu('', 'ck-g7', 'peta', 'Peta Live', 'Posisi tim sekarang', '', 'openPetaLive()'),
       kartu('', 'ck-g8', 'minibar', 'Minibar &amp; Stok', 'Minibar · keycard · closing', '', 'invBuka()'),
       kartu('lebar', 'ck-g10', 'na', 'Night Audit', (N ? 'Upload In House · Rev · Jurnal FO · ' + N.label : 'Upload In House · Rev · Jurnal FO') + (N && N.err ? ' · ⚠️ ' + N.err + ' file bermasalah' : ''),
-        N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : (N.telat ? N.telat + ' terlambat' : 'lengkap')) : '', "cooBuka('na')"),
+        N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
       kartu('lebar', 'ck-g9', 'lain', 'Lainnya', 'Jadwal Visit · Export PDF · Intip · Manage User · Device · Broadcast', '', "cooBuka('lainnya')")
@@ -30690,7 +30724,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const R = window._cooRc;
     set('kamar', 'Room check HM bulan ini · 4 unit', R ? kotak(R.cek, 'Kamar dicek') + kotak(R.total, 'Total kamar') + kotak((R.total ? Math.round(100 * R.cek / R.total) : 0) + '%', 'Coverage') + kotak(R.fu || 0, 'Follow up') : '');
     const N = window._cooNa;
-    set('na', N ? 'Tanggal bisnis ' + N.label + ' · batas 06.30' : 'Upload Night Audit', N ? kotak(N.ok, 'Tepat') + kotak(N.telat, 'Terlambat') + kotak(N.belum, 'Belum') + kotak(N.tunggu, 'Menunggu') : '');
+    set('na', N ? 'Tanggal bisnis ' + N.label + ' · batas 06.30' : 'Upload Night Audit', N ? kotak(N.ok, 'Tepat') + kotak(N.telat, 'Terlambat') + (N.dini ? kotak(N.dini, 'Sebelum running') : '') + kotak(N.belum, 'Belum') + kotak(N.tunggu, 'Menunggu') : '');
     const T = window._cooTf;
     set('tf', 'Temuan Jurnal FO · 4 unit', T ? kotak(T.tunggu, 'Perlu disetujui') + kotak(T.buka, 'Terbuka') + kotak(T.selesai, 'Selesai 14 hari') : '');
     set('lainnya', 'Menu & admin', '');
@@ -35506,12 +35540,18 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         .eq('month_key', monthKey)
         .order('checked_at', { ascending: false });
       if (error) throw error;
-      const checks = data || [];
+      // 27 Des 2026: HM dan HK SPV punya target & sudut pandang sendiri -> coverage dihitung terpisah per peran (tab)
+      const semuaCek = data || [];
+      const peranRc = window._rcPeran || 'HM';
+      const _rcPr = c => { const r = String(c.user_role || 'HM').toUpperCase(); return r.indexOf('HK') === 0 ? 'HK' : r.indexOf('CE') === 0 ? 'CE' : 'HM'; };
+      const checks = semuaCek.filter(c => !(c.detail && c.detail.verif_of) && _rcPr(c) === peranRc);
+      const covPeran = pr => new Set(semuaCek.filter(c => !(c.detail && c.detail.verif_of) && _rcPr(c) === pr).map(c => c.hotel + '|' + c.room_no)).size;
 
       // Aggregate per hotel
       const hotels = ['Verse Luxe Wahid Hasyim','Verse Lite Gajah Mada','Verse Hotel Cirebon','Oak Tree Mahakam Blok M'];
       const labels = {'Verse Luxe Wahid Hasyim':'Verse Luxe','Verse Lite Gajah Mada':'Verse Lite','Verse Hotel Cirebon':'Verse Cirebon','Oak Tree Mahakam Blok M':'Oak Tree'};
-      let html = '';
+      const _rcTab = (k, l) => `<button type="button" onclick="window._rcPeran='${k}';rcLoadCOORoomCheckSummary()" style="flex:1;padding:8px 6px;border-radius:10px;border:1.5px solid ${peranRc === k ? '#1a3a5c' : '#e2e8f0'};background:${peranRc === k ? '#1a3a5c' : '#fff'};color:${peranRc === k ? '#fff' : '#334155'};font-weight:800;font-size:12px;cursor:pointer">${l}</button>`;
+      let html = '<div style="display:flex;gap:6px;margin:0 0 10px">' + _rcTab('HM', 'Cek HM') + _rcTab('HK', 'Cek HK SPV') + _rcTab('CE', 'Cek CE') + '</div>';
       let totalFollowup = 0;
       window._rcCooLatestData = window._rcCooLatestData || {};
       for (const h of hotels) {
@@ -35544,7 +35584,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           '<div class="rc-coo-hotel-pct">' + checked + '/' + total + ' (' + pct + '%)</div>' +
           '<span id="rc-coo-caret-' + hotelSlug + '" style="font-size:10px;color:#94a3b8;margin-left:4px;">▼</span>' +
         '</div>';
-        { const ak = rcRingkasAkurasi(hotelChecks, total);
+        { const ak = rcRingkasAkurasi(hotelChecks.concat(semuaCek.filter(c => c.hotel === h && c.detail && c.detail.verif_of)), total);
           html += '<div style="margin:2px 0 6px;font-size:11px;font-weight:700;color:#475569;display:flex;flex-wrap:wrap;gap:4px 10px;">' +
             '<span>✅ Beres ' + ak.beres + '/' + total + '</span>' +
             '<span style="color:' + (ak.akurasi == null ? '#64748b' : ak.akurasi >= 90 ? '#15803d' : '#c2410c') + '">🎯 Akurasi cek HM ' + (ak.akurasi == null ? '—' : ak.akurasi + '%') + '</span>' +
@@ -35611,7 +35651,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (totalFollowup > 0) {
         html += '<div style="margin-top:6px;text-align:center;font-size:12px;color:#b91c1c;font-weight:800;">🚨 Total ' + totalFollowup + ' kamar di semua hotel masih perlu follow up</div>';
       }
-      window._cooRc = { cek: checkedAll, total: totalAll, fu: totalFollowup }; try { cooKartu(); } catch(e) {}
+      if (peranRc === 'HM') window._cooRc = { cek: checkedAll, total: totalAll, fu: totalFollowup, hk: covPeran('HK') };
+      else if (window._cooRc) window._cooRc.hk = covPeran('HK');
+      try { cooKartu(); } catch(e) {}
       document.getElementById('rc-coo-section-body').innerHTML = html;
     } catch (e) {
       console.error('rcLoadCOORoomCheckSummary:', e);
