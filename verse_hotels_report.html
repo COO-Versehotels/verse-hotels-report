@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-13';
+  const APP_VERSION = '2026.12.27-14';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -37282,11 +37282,15 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function _jtStat(b) {
     const t = _jtTot(b), target = _jtTarget(b);
     if (target == null) return { t, target: null, diff: 0, st: 'na', label: '' };
-    const diff = t.kerja - target;
-    // 27 Des 2026: Employee ID 01 Manager · 02 Supervisor · 03 Staff harus PAS; 04 Daily Worker boleh kurang (dipakai sesuai kebutuhan), hanya LEBIH yang ditandai
-    const dw = String(b.level || '') === '04';
+    // 27 Des 2026: baris yang jadwalnya belum diisi sama sekali (mis. F&B Kopi Roti Lino) dipisahkan, bukan "tidak sesuai"
+    if (!(t.kerja + t.off)) return { t, target, diff: 0, st: 'na', kosong: true, label: 'jadwal belum diisi' };
+    // 27 Des 2026: Employee ID 01 Manager · 02 Supervisor · 03 Staff harus PAS; 04 Daily Worker boleh kurang, hanya LEBIH yang ditandai.
+    // Security (shift 12 jam): acuan 20–21 hari (Staff boleh 20 atau 21; Daily Worker merah bila > 21).
+    const dw = String(b.level || '') === '04', sec = b.dept === 'SEC' || /^security$/i.test(String(b.jabatan || '').trim());
+    const lo = sec ? 20 : target, hi = sec ? 21 : target;
+    const diff = t.kerja > hi ? t.kerja - hi : (t.kerja < lo ? t.kerja - lo : 0);
     const st = diff === 0 ? 'ok' : (dw && diff < 0 ? 'ok' : 'bad');
-    return { t, target, diff, dw, st, label: diff === 0 ? 'sesuai' : (diff > 0 ? '+' + diff + ' hari' : '\u2212' + Math.abs(diff) + ' hari' + (dw ? ' (DW ok)' : '')) };
+    return { t, target: sec ? '20–21' : target, diff, dw, sec, st, label: diff === 0 ? 'sesuai' : (diff > 0 ? '+' + diff + ' hari' : '\u2212' + Math.abs(diff) + ' hari' + (dw ? ' (DW ok)' : '')) };
   }
   function _jtAda(b) { const t = _jtTot(b); return (t.kerja + t.off) > 0; }
   function jtSetBad(v) { jtOnlyBad = !!v; jtRender(); }
@@ -37316,7 +37320,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
     if (nTarget) {
       const pi = (jtData.periode || []).filter(x => x.periode === jtPer && x.ops != null)[0] || {};
-      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Manager, SPV & Staff (Employee ID 01–03): lebih atau kurang ditandai merah · Daily Worker (04): hanya bila LEBIH.';
+      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Manager, SPV & Staff (Employee ID 01–03): lebih atau kurang ditandai merah · Daily Worker (04): hanya bila LEBIH · Security (12 jam): 20–21 hari.' + (allRows.filter(b => _jtStat(b).kosong).length ? ' · ' + allRows.filter(b => _jtStat(b).kosong).length + ' baris jadwal belum diisi.' : '');
       if (nBad) h += '<button class="jt-alert" onclick="jtSetBad(' + (!jtOnlyBad) + ')"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i><div style="flex:1;"><b>' + nBad + ' orang total hari kerja tidak sesuai acuan</b><small>' + acuan + '</small></div><span style="font-size:12px;font-weight:800;color:#B42318;white-space:nowrap;">' + (jtOnlyBad ? 'Tampilkan semua' : 'Lihat saja') + '</span></button>';
       else h += '<div class="jt-alert good"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></i><div style="flex:1;"><b>Semua total hari kerja sesuai acuan</b><small>' + acuan + '</small></div></div>';
     }
@@ -37414,7 +37418,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       }
       // 27 Des 2026: total diberi warna seperti tampilan ringkas — merah = tidak sesuai acuan, hijau = sesuai
       const tc = st.st === 'bad' ? 'background:#D92D20;color:#fff;' : st.st === 'ok' ? 'background:#DDF3E4;color:#116B36;' : '';
-      t += '<td style="text-align:center;font-weight:800;border-bottom:1px solid #E3E0EE;padding:4px 8px;' + tc + '" title="' + _jtEsc(st.target != null ? 'Acuan ' + st.target + ' hari · ' + (st.label || '') : 'Belum ada acuan') + '">' + st.t.kerja + (st.st === 'bad' ? '<br><small style="font-size:10.5px">' + _jtEsc(st.label) + '</small>' : (st.dw && st.diff < 0 ? '<br><small style="font-size:10px">DW ok</small>' : '')) + '</td></tr>';
+      t += '<td style="text-align:center;font-weight:800;border-bottom:1px solid #E3E0EE;padding:4px 8px;' + tc + '" title="' + _jtEsc(st.target != null ? 'Acuan ' + st.target + ' hari · ' + (st.label || '') : 'Belum ada acuan') + '">' + st.t.kerja + (st.st === 'bad' ? '<br><small style="font-size:10.5px">' + _jtEsc(st.label) + '</small>' : (st.dw && st.diff < 0 ? '<br><small style="font-size:10px">DW ok</small>' : (st.kosong ? '<br><small style="font-size:10px;color:#6B6782">belum diisi</small>' : ''))) + '</td></tr>';
     });
     t += '</tbody></table>';
     const leg = '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 12px;font-size:11.5px;background:#fff;color:#1E1B2E;border-top:1px solid #E3E0EE;">'
