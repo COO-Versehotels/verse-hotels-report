@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-10';
+  const APP_VERSION = '2026.12.27-11';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -37265,7 +37265,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const t = _jtTot(b), target = _jtTarget(b);
     if (target == null) return { t, target: null, diff: 0, st: 'na', label: '' };
     const diff = t.kerja - target;
-    return { t, target, diff, st: diff === 0 ? 'ok' : 'bad', label: diff === 0 ? 'sesuai' : (diff > 0 ? '+' + diff + ' hari' : '\u2212' + Math.abs(diff) + ' hari') };
+    // 27 Des 2026: Employee ID 01 Manager · 02 Supervisor · 03 Staff harus PAS; 04 Daily Worker boleh kurang (dipakai sesuai kebutuhan), hanya LEBIH yang ditandai
+    const dw = String(b.level || '') === '04';
+    const st = diff === 0 ? 'ok' : (dw && diff < 0 ? 'ok' : 'bad');
+    return { t, target, diff, dw, st, label: diff === 0 ? 'sesuai' : (diff > 0 ? '+' + diff + ' hari' : '\u2212' + Math.abs(diff) + ' hari' + (dw ? ' (DW ok)' : '')) };
   }
   function _jtAda(b) { const t = _jtTot(b); return (t.kerja + t.off) > 0; }
   function jtSetBad(v) { jtOnlyBad = !!v; jtRender(); }
@@ -37295,7 +37298,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
     if (nTarget) {
       const pi = (jtData.periode || []).filter(x => x.periode === jtPer && x.ops != null)[0] || {};
-      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Lebih atau kurang sama-sama ditandai merah.';
+      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Manager, SPV & Staff (Employee ID 01–03): lebih atau kurang ditandai merah · Daily Worker (04): hanya bila LEBIH.';
       if (nBad) h += '<button class="jt-alert" onclick="jtSetBad(' + (!jtOnlyBad) + ')"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i><div style="flex:1;"><b>' + nBad + ' orang total hari kerja tidak sesuai acuan</b><small>' + acuan + '</small></div><span style="font-size:12px;font-weight:800;color:#B42318;white-space:nowrap;">' + (jtOnlyBad ? 'Tampilkan semua' : 'Lihat saja') + '</span></button>';
       else h += '<div class="jt-alert good"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></i><div style="flex:1;"><b>Semua total hari kerja sesuai acuan</b><small>' + acuan + '</small></div></div>';
     }
