@@ -5267,7 +5267,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-33';
+  const APP_VERSION = '2026.12.27-34';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30183,7 +30183,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const awalU = H.awalU[U], adaJrn = t => !awalU || t >= awalU;
     const tglP = t => HRP[dt(t).getUTCDay()] + ', ' + kasTglPendek(t);
     const artNama = a => /misc/i.test(a.art) ? (a.ket || 'Misc') : (a.art + (a.ket ? ' ' + a.ket : ''));
-    const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Uang tunai keluar <b>${kasRp(k.amount)}</b></div>${kasTglPendek(k.tgl || k.t)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Kasir mencatat uang <b>keluar</b> tanpa keterangan koreksi — refund tunai ke tamu atau salah posting? Tidak mengurangi setoran. HM wajib menjelaskan lewat Temuan Laporan FO.</div></div>`;
+    const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Posting tunai plus (+) <b>${kasRp(k.amount)}</b> — refund tunai atau salah posting?</div>${kasTglPendek(k.tgl || k.t)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Di Jurnal FO, uang tunai yang <b>diterima</b> tercatat minus. Baris Cash Settlement ini bernilai <b>plus</b> tanpa keterangan koreksi — bisa refund tunai ke tamu, tapi biasanya <b>salah posting</b>. Angka ini <b>tidak dihitung</b> dalam setoran. Tanda ini hilang otomatis setelah posting di-void di VHP; bila memang refund, HM jelaskan lewat Temuan Laporan FO (lampirkan Tanda Terima tamu).</div></div>`;
     const trxHtml = x => { const L = (x && x.trx) || []; if (!L.length) return '<div class="kas-tx-k">' + (x && x.n ? 'Rincian belum tersedia' : 'Tidak ada pembayaran tunai') + '</div>';
       return L.map(t => `<div class="kas-tx"><div class="kas-tx-a"><b>Kamar ${esc(t.kamar || '-')}</b> · ${esc(t.tamu)}<small>${t.ota ? esc(t.ota) + ' · ' : ''}${kasJam(t.jam) ? 'jam ' + kasJam(t.jam) : ''}${t.user ? ' · ' + esc(t.user) : ''}</small>${(t.untuk || []).length ? `<div class="kas-tx-u">${t.untuk.map(a => `<span>${esc(artNama(a))} <i>${kasRp(a.rp).replace('Rp ', '')}</i></span>`).join('')}</div>` : '<div class="kas-tx-u"><span>tanpa posting lain di bill hari itu (bayar kamar / deposit)</span></div>'}</div><div class="kas-tx-v">${kasRp(t.rp)}</div></div>`).join(''); };
     // 27 Des: laporan setoran HM (Tasklist task "Setor Cash") dicocokkan dengan Jurnal FO — hanya terlihat di sini
@@ -30200,7 +30200,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     // satu SLIP = satu tanggal transaksi
     const slip = (t, jatuh) => { const x = H.kas[U] && H.kas[U][t], hs = hmStat(t, x), kel = ((x && x.detail) || []).filter(k => !k.koreksi).map(k => Object.assign({ tgl: t }, k)), kurang = !x && t < H.batasJrn;
       return `<details class="kas-slip${merah(t) ? ' merah' : ''}"><summary><div class="kas-cal${merah(t) ? ' merah' : ''}"><small>${HR[dt(t).getUTCDay()]}</small><b>${dt(t).getUTCDate()}</b><small>${BL[dt(t).getUTCMonth()]}</small></div>` +
-        `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} uang keluar perlu dijelaskan</small>` : ''}${hs ? `<small class="kas-hs ${hs.c}">${hs.t}</small>` : ''}</div>` +
+        `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} posting tunai (+) perlu dicek</small>` : ''}${hs ? `<small class="kas-hs ${hs.c}">${hs.t}</small>` : ''}</div>` +
         `<div class="kas-r">${x ? kasRp(x.masuk) : '—'}<span class="kas-chev">›</span></div></summary><div class="kas-slip-d">${hmDet(hs)}${x ? trxHtml(x) : '<div class="kas-tx-k">Menunggu Jurnal FO dari Night Audit</div>'}${kel.map(kelTeks).join('')}</div></details>`; };
     // tab unit: jumlah slip jatuh tempo
     const tab = UL.length < 2 ? '' : `<div class="kas-tab" style="grid-template-columns:repeat(${UL.length},1fr)">${UL.map(([u, p], k) => { const n = R && R.tgl ? R.per[p] : 0, c = R && R.tgl ? H.grup[R.s].u[u] : null;
