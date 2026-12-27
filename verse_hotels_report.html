@@ -5267,7 +5267,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-34';
+  const APP_VERSION = '2026.12.28-01';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30254,7 +30254,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const it = kshItem(), box = it && it.querySelector('.ksh-box'), d = window._ksh; if (!box || !d) return;
     const esc = _arsEsc, HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     const tglP = t => HRP[new Date(t + 'T00:00:00Z').getUTCDay()] + ', ' + kasTglPendek(t);
-    const units = d.unit || [], B = d.baris || [], lihat = !!window._peekMode;
+    const units = d.unit || [], B = d.baris || [], lihat = false;   // 28 Des: mode intip boleh mencoba (simulasi, tidak tersimpan)
     let h = `<div class="ksh-h">🏦 Setoran per tanggal uang</div><div class="ksh-k">1 tanggal uang = 1 laporan. Isi nominal <b>sesuai slip</b> (rekening PT &amp; Personal) dan upload bukti setor.</div>`;
     units.forEach(u => {
       const L = B.map((b, i) => Object.assign({ i }, b)).filter(b => b.unit === u);
@@ -30271,7 +30271,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function kshBelum() { const d = window._ksh; return d ? (d.baris || []).filter(b => !b.sudah && !b.tutup).length : 0; }
   function kshCegah() {   // dipanggil dari setStatus(task "Setor Cash", done)
     const n = kshBelum(); if (!n) return false;
-    showToast('⚠️ Isi dulu setoran per tanggal (' + n + ' belum) — nominal PT/Personal + bukti slip');
+    showToast('⚠️ ' + n + ' tanggal uang belum dilaporkan — ketuk "Isi setoran" di tiap tanggal dulu');
     try { kshItem().querySelector('.ksh-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     return true;
   }
@@ -30307,7 +30307,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
   async function kshKirim(i) {
     const d = window._ksh, b = d && (d.baris || [])[i], w = document.getElementById('ksh-ov'); if (!b || !w) return;
-    if (window._peekMode) { showToast('Mode intip — tidak bisa menyimpan'); return; }
+    const intip = !!window._peekMode;
     const tutup = w.querySelector('input[name=ksh-j]:checked').value === 'tutup';
     const angka = id => Number(String(document.getElementById(id).value).replace(/[^\d]/g, '')) || 0;
     const pt = angka('ksh-pt'), ps = angka('ksh-ps'), ket = document.getElementById('ksh-ket').value.trim();
@@ -30318,13 +30318,18 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const st = document.getElementById('ksh-st'), btn = document.getElementById('ksh-kirim'); btn.disabled = true; btn.style.opacity = .6;
     try {
       const urls = lama.slice();
-      if (!tutup) for (let k = 0; k < files.length; k++) {
+      if (!tutup && intip) files.forEach(f => urls.push(URL.createObjectURL(f)));   // simulasi: foto hanya di HP ini
+      else if (!tutup) for (let k = 0; k < files.length; k++) {
         st.textContent = `⏳ Upload bukti ${k + 1} / ${files.length}…`;
         let f = files[k]; try { if (/^image\//.test(f.type)) f = await compressImage(f, 300, 1600); } catch (e) {}
         const j = await uploadDriveAman(f, 'kas_setor/' + Date.now() + '_' + k, s => { st.textContent = s === 'sinyal' ? '📶 Menunggu sinyal…' : '🔁 Mengulang upload…'; });
         urls.push(j.secure_url || j.url);
       }
       st.textContent = '⏳ Menyimpan…';
+      if (intip) {   // mode intip: simulasi di layar saja, tidak ada yang dikirim ke server
+        Object.assign(b, { sudah: !tutup, tutup, pt: tutup ? 0 : pt, personal: tutup ? 0 : ps, bukti: tutup ? [] : urls, ket, tgl_lapor: d.hari });
+        w.remove(); showToast('👁️ Contoh tersimpan (mode intip — tidak dikirim ke server)'); kshGambar(); return;
+      }
       await _rpc('kas_setor_simpan', { p_unit: b.unit, p_tgl: String(b.tgl).slice(0, 10), p_pt: tutup ? 0 : pt, p_personal: tutup ? 0 : ps, p_tutup: tutup, p_ket: ket, p_bukti: tutup ? [] : urls });
       w.remove(); showToast(tutup ? '✅ Tercatat: belum setor (bank tutup)' : '✅ Setoran tersimpan');
       await kshMount(currentRole);
