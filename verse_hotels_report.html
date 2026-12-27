@@ -5268,7 +5268,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-03';
+  const APP_VERSION = '2026.12.28-04';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30308,7 +30308,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const jen = () => { const tp = w.querySelector('input[name=ksh-j]:checked').value === 'tutup';
       document.getElementById('ksh-f').style.display = tp ? 'none' : '';
       document.getElementById('ksh-ket-l').textContent = tp ? 'Alasan belum setor (wajib)' : 'Keterangan (opsional)';
-      document.getElementById('ksh-ket').placeholder = tp ? 'Mis. bank tutup — libur Natal / cuti bersama' : 'Mis. slip Personal disetor di cabang lain'; };
+      document.getElementById('ksh-ket').placeholder = tp ? 'Mis. bank tutup — libur Natal / cuti bersama' : 'Mis. slip Personal disetor di cabang lain';
+      document.getElementById('ksh-kirim').textContent = tp ? 'Simpan laporan belum setor' : 'Simpan setoran'; };
     w.querySelectorAll('input[name=ksh-j]').forEach(x => x.onchange = jen); jen(); tot();
   }
   async function kshKirim(i) {
