@@ -1779,6 +1779,7 @@
   .tf-foto{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tf-foto img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
   .tf-btns{display:flex;gap:6px;margin-top:8px}.tf-btns button{flex:1;border:none;border-radius:10px;padding:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
   .tf-ok{background:#16a34a;color:#fff}.tf-cat{background:#dcfce7;color:#166534}.tf-no{background:#fee2e2;color:#991b1b}.tf-tandai{background:#1a3a5c;color:#fff}
+  .ksh-tot{font-size:20px;font-weight:800;color:#065f46;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px}
   .ksh-box{margin:8px 0 4px;padding:10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:6px;cursor:default}
   .ksh-h{font-weight:800;font-size:13.5px;color:#1e3a8a}.ksh-k{font-size:11.5px;color:#475569;line-height:1.45}
   .ksh-u{font-weight:800;font-size:12.5px;color:#0f172a;margin-top:4px}.ksh-u small{font-weight:600;color:#64748b}
@@ -5267,7 +5268,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-01';
+  const APP_VERSION = '2026.12.28-02';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30289,8 +30290,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       <div id="ksh-f">
         <label>Setoran ke rekening PT (Rp)</label><input type="text" inputmode="numeric" id="ksh-pt" placeholder="0" value="${b.sudah ? Number(b.pt).toLocaleString('id-ID') : ''}">
         <label style="display:block;margin-top:8px">Setoran ke rekening Personal (Rp)</label><input type="text" inputmode="numeric" id="ksh-ps" placeholder="0" value="${b.sudah ? Number(b.personal).toLocaleString('id-ID') : ''}">
-        <div id="ksh-tot" class="tf-info"></div>
-        <label style="display:block;margin-top:8px">Bukti slip setor / bukti transfer (foto atau PDF) — wajib</label><input type="file" id="ksh-file" accept="image/*,application/pdf,.pdf" multiple>
+        <label style="display:block;margin-top:8px">Total setoran (otomatis)</label><div id="ksh-tot" class="ksh-tot">Rp 0</div>
+        <label style="display:block;margin-top:10px">Upload bukti slip setor — wajib</label>
+        <div class="tf-info">Upload <b>semua slip setor bank untuk uang tanggal ${kasTglPendek(t)}</b>: slip ke rekening <b>PT</b> dan slip ke rekening <b>Personal</b>. Bila hanya setor ke salah satu rekening, cukup slip itu saja. Boleh pilih beberapa foto sekaligus.</div>
+        <input type="file" id="ksh-file" accept="image/*,application/pdf,.pdf" multiple>
         ${lama.length ? `<div style="font-size:12px;color:#334155;font-weight:700;margin-top:6px">Bukti sebelumnya (hilangkan centang untuk membuang):</div><div class="tf-foto">${lama.map((u, k) => `<label class="tf-lama"><input type="checkbox" class="ksh-lama" value="${k}" checked><img src="${_arsEsc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></label>`).join('')}</div>` : ''}
       </div>
       <label>Keterangan (opsional)</label><textarea id="ksh-ket" rows="2" placeholder="Mis. disetor 2 slip / bank tutup cuti bersama">${_arsEsc(b.ket || '')}</textarea>
@@ -30300,7 +30303,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     document.body.appendChild(w);
     const angka = el => Number(String(el.value).replace(/[^\d]/g, '')) || 0;
     const fmt = el => { const n = angka(el); el.value = n ? n.toLocaleString('id-ID') : ''; };
-    const tot = () => { document.getElementById('ksh-tot').textContent = 'Total disetor: ' + kasRp(angka(document.getElementById('ksh-pt')) + angka(document.getElementById('ksh-ps'))); };
+    const tot = () => { document.getElementById('ksh-tot').textContent = kasRp(angka(document.getElementById('ksh-pt')) + angka(document.getElementById('ksh-ps'))); };
     ['ksh-pt', 'ksh-ps'].forEach(id => { const el = document.getElementById(id); el.oninput = () => { fmt(el); tot(); }; });
     const jen = () => { document.getElementById('ksh-f').style.display = w.querySelector('input[name=ksh-j]:checked').value === 'tutup' ? 'none' : ''; };
     w.querySelectorAll('input[name=ksh-j]').forEach(x => x.onchange = jen); jen(); tot();
@@ -30315,6 +30318,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const lama = [...w.querySelectorAll('.ksh-lama:checked')].map(x => (b.bukti || [])[+x.value]).filter(Boolean);
     if (!tutup && pt + ps <= 0) { showToast('Isi nominal setoran PT dan/atau Personal'); return; }
     if (!tutup && !files.length && !lama.length) { showToast('Upload bukti slip setor'); return; }
+    if (!tutup && pt > 0 && ps > 0 && files.length + lama.length < 2) { showToast('Setor ke PT dan Personal → upload 2 slip (slip PT dan slip Personal)'); return; }
     const st = document.getElementById('ksh-st'), btn = document.getElementById('ksh-kirim'); btn.disabled = true; btn.style.opacity = .6;
     try {
       const urls = lama.slice();
