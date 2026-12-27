@@ -3392,6 +3392,12 @@
   #kas-ov .kas-list{background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden}
   #kas-ov .kas-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-top:1px solid #f1f5f9}#kas-ov .kas-row:first-child{border-top:none}
   #kas-ov .kas-row.now{background:#ecfdf5}
+  #kas-ov .kas-klik{cursor:pointer}#kas-ov .kas-chev{display:inline-block;margin-left:6px;color:#94a3b8;transition:transform .15s}
+  #kas-ov .kas-klik.buka .kas-chev{transform:rotate(90deg)}
+  #kas-ov .kas-det{display:none;margin-top:8px;border-top:1px dashed #d1fae5;padding-top:6px}#kas-ov .kas-klik.buka .kas-det{display:block}
+  #kas-ov .kas-sub{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#334155;padding:3px 0}#kas-ov .kas-sub b{white-space:nowrap}#kas-ov .kas-sub i{font-style:normal}
+  #kas-ov .kas-sub2{font-size:10.5px;color:#94a3b8;margin-top:-2px}
+  #kas-ov .kas-kel{margin-top:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px 10px;font-size:11.5px;color:#7f1d1d;line-height:1.45}
   #kas-ov .kas-l{flex:1;min-width:0}#kas-ov .kas-l b{display:block;font-size:13px;color:#0f172a}#kas-ov .kas-l small{display:block;font-size:11.5px;color:#64748b;margin-top:1px}
   #kas-ov .kas-r{font-size:14px;font-weight:800;color:#065f46;white-space:nowrap;text-align:right}
   @media (min-width:900px) {
@@ -5199,7 +5205,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-19';
+  const APP_VERSION = '2026.12.27-20';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30097,13 +30103,16 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const dariLbl = tg => 'transaksi ' + (tg.length === 1 ? kasTglPendek(tg[0]) : kasTglPendek(tg[0]) + ' – ' + kasTglPendek(tg[tg.length - 1]));
     const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const c = R && R.tgl ? H.grup[R.s].u[u] : null;
       return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${c ? kasRp(c.rp).replace('Rp ', '') : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
+    const kelTeks = k => `<div class="kas-kel"><b>⚠️ Uang tunai keluar ${kasRp(k.amount)}</b> · ${kasTglPendek(k.tgl)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<br>Di Jurnal FO tercatat Cash bernilai <b>plus</b> = uang keluar dari kasir, tanpa keterangan koreksi. Kemungkinan refund tunai ke tamu atau salah posting. <b>Tidak mengurangi setoran</b> — HM wajib menjelaskan (sudah masuk Temuan Laporan FO).</div>`;
     let atas = '';
     if (R && R.tgl) { const c = H.grup[R.s].u[U];
       atas = `<div class="kas-top"><div class="kas-h">${hariKerja ? 'Wajib setor HARI INI' : 'Hari ini libur bank · setoran berikutnya'}<b>${esc(_arsTglLabel(R.s))}</b><small>${dariLbl(R.tgl)}</small></div><div class="kas-tot">${kasRp(c.rp)}</div>` +
-        `${c.kurang.length ? `<div class="kas-w">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload — angka bisa bertambah</div>` : ''}${c.keluar.length ? `<div class="kas-x">⚠️ ${c.keluar.length} tunai keluar perlu dicek HM (lihat bawah)</div>` : ''}</div>`; }
+        `${c.kurang.length ? `<div class="kas-w">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload — angka bisa bertambah</div>` : ''}${c.keluar.length ? `<div class="kas-x">⚠️ ${c.keluar.length} uang tunai keluar perlu dijelaskan HM (tidak mengurangi setoran)</div>` + c.keluar.map(kelTeks).join('') : ''}</div>`; }
     const tglS = Object.keys(H.grup).sort().reverse().filter(s => H.grup[s].tgl.some(t => !H.awalU[U] || t >= H.awalU[U])).slice(0, 30);
     const daftar = tglS.map(s => { const g = H.grup[s], c = g.u[U], k = ket(s);
-      return `<div class="kas-row${s === (R && R.s) ? ' now' : ''}"><div class="kas-l"><b>${esc(_arsTglLabel(s))}</b><small>${dariLbl(g.tgl)}${k ? ' · ' + esc(k) : ''}</small>${c.kurang.length ? `<small class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</small>` : ''}${c.keluar.length ? `<small class="kas-x">⚠️ ${c.keluar.length} tunai keluar</small>` : ''}</div><div class="kas-r">${kasRp(c.rp)}</div></div>`; }).join('');
+      const rinci = g.tgl.filter(t => !H.awalU[U] || t >= H.awalU[U]).map(t => { const x = H.kas[U] && H.kas[U][t];
+        return `<div class="kas-sub"><span>${esc(_arsTglLabel(t))}${ket(t) ? ' · ' + esc(ket(t)) : ''}</span><b>${x ? kasRp(x.masuk) : '<i class="kas-w">jurnal belum ada</i>'}</b></div>${x ? `<div class="kas-sub2">${x.n || 0} transaksi tunai</div>` : ''}`; }).join('') + c.keluar.map(kelTeks).join('');
+      return `<div class="kas-row kas-klik${s === (R && R.s) ? ' now' : ''}" onclick="this.classList.toggle('buka')"><div class="kas-l"><b>${esc(_arsTglLabel(s))}</b><small>${dariLbl(g.tgl)}${k ? ' · ' + esc(k) : ''}</small>${c.kurang.length ? `<small class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</small>` : ''}${c.keluar.length ? `<small class="kas-x">⚠️ ${c.keluar.length} uang tunai keluar perlu dijelaskan HM · ketuk</small>` : ''}<div class="kas-det">${rinci}</div></div><div class="kas-r">${kasRp(c.rp)}<span class="kas-chev">›</span></div></div>`; }).join('');
     const kel = []; Object.keys((H.kas[U] || {})).forEach(t => (H.kas[U][t].detail || []).forEach(k => kel.push(Object.assign({ t }, k))));
     kel.sort((a, b) => b.t.localeCompare(a.t));
     const kelHtml = kel.length ? `<h3>⚠️ Tunai keluar / koreksi</h3><div class="kas-note">Koreksi (remark CORRECTION/void) sudah mengurangi setoran. Yang lain <b>tidak</b> mengurangi setoran dan perlu dijelaskan HM.</div><div class="kas-list">` +
