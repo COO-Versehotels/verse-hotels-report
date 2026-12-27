@@ -5267,7 +5267,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-30';
+  const APP_VERSION = '2026.12.27-31';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30112,7 +30112,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Baris tunai keluar (Cash plus tanpa remark koreksi) tidak mengurangi setoran, ditampilkan "perlu dicek HM".
   // =============================================================
   const KAS_UNIT = [['Verse Lite Gajah Mada', 'Lite'], ['Verse Luxe Wahid Hasyim', 'Luxe'], ['Verse Hotel Cirebon', 'Cirebon'], ['Oak Tree Mahakam Blok M', 'Oak']];
-  function kasBoleh() { return (currentRole === 'COO' || currentRole === 'Ops HR Manager') && !window._peekMode; }   // 27 Des: HRM ikut memeriksa
+  function kasBoleh() { return (currentRole === 'COO' || currentRole === 'Ops HR Manager' || currentRole === 'HR Officer') && !window._peekMode; }   // 27 Des: HRM ikut memeriksa
   async function kasMuat(paksa) {
     if (!kasBoleh()) return null;
     const C = window._kasC; if (!paksa && C && Date.now() - C.t < 5 * 60e3) return C.d;
@@ -30149,17 +30149,17 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return { s, slip, per, cek, kurang, tgl: g.tgl, H };
   }
   async function kasMaybeShow() {
-    const el = document.getElementById('kas-home'); if (el) el.style.display = (kasBoleh() && currentRole === 'Ops HR Manager') ? 'flex' : 'none';
+    const el = document.getElementById('kas-home'); if (el) el.style.display = (kasBoleh() && currentRole !== 'COO') ? 'flex' : 'none';
     if (!kasBoleh()) return; const K = window._cooKas = kasRingkas(await kasMuat());
     if (currentRole === 'COO') { try { cooKartu(); } catch (e) {} return; }
     const sub = document.getElementById('kas-home-sub');
     if (sub && K && K.tgl) sub.textContent = (K.s === _arsHariIni() ? 'Wajib disetor HARI INI' : 'Wajib disetor ' + _arsTglLabel(K.s)) + ' · ' + K.slip + ' slip setoran';
   }
   async function kasBuka() {
-    if (!kasBoleh()) { showToast('Setoran Cash hanya untuk COO & HRM'); return; }
+    if (!kasBoleh()) { showToast('Setoran Cash hanya untuk COO & HR'); return; }
     document.getElementById('kas-ov')?.remove();
     const ov = document.createElement('div'); ov.id = 'kas-ov';
-    ov.innerHTML = `<div class="kas-bar"><button type="button" onclick="kasTutup()">← Dashboard</button><div><b>💵 Setoran Cash per Unit</b><small>Dari Jurnal FO · hanya terlihat oleh COO &amp; HRM</small></div></div><div class="kas-isi"><div class="kas-load">⏳ Memuat…</div></div>`;
+    ov.innerHTML = `<div class="kas-bar"><button type="button" onclick="kasTutup()">← Dashboard</button><div><b>💵 Setoran Cash per Unit</b><small>Dari Jurnal FO · hanya terlihat oleh COO &amp; HR</small></div></div><div class="kas-isi"><div class="kas-load">⏳ Memuat…</div></div>`;
     document.body.appendChild(ov); try { history.pushState({ kas: 1 }, ''); } catch (e) {}
     const d = await kasMuat(true), isi = ov.querySelector('.kas-isi');
     if (!d || d.gagal) { isi.innerHTML = `<div class="kas-load">⚠️ ${_arsEsc((d && d.gagal) || 'Gagal memuat')}</div>`; return; }
