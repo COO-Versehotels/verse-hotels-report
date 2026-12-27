@@ -3368,6 +3368,8 @@
   .ck-g13 { background:linear-gradient(135deg,#eab308,#a16207); }
   /* 27 Des 2026: Setoran Cash (COO) */
   .ck-g14 { background:linear-gradient(135deg,#16a34a,#065f46); }
+  .ck-kas { font-size:26px; font-weight:800; letter-spacing:-.5px; line-height:1.1; margin-top:8px; color:#fff; }
+  .ck.ck-g14 p { padding-right:0; }
   #kas-ov{position:fixed;inset:0;z-index:100400;background:#f1f5f9;display:flex;flex-direction:column}
   #kas-ov .kas-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:linear-gradient(135deg,#16a34a,#065f46);color:#fff}
   #kas-ov .kas-bar button{border:none;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:13px;font-weight:800;border-radius:20px;padding:8px 13px;cursor:pointer;white-space:nowrap}
@@ -5195,7 +5197,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-16';
+  const APP_VERSION = '2026.12.27-17';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30932,9 +30934,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
-      ...(kasBoleh() ? [(() => { const K = window._cooKas;
-        const sub = K ? (K.tgl ? 'Setor ' + kasTglPendek(K.s) + ' · ' + KAS_UNIT.map(u => u[1] + ' ' + kasRp(K.per[u[1]] || 0).replace('Rp ', '')).join(' · ') + (K.kurang ? ' · ⏳ ' + K.kurang + ' jurnal belum ada' : '') + (K.cek ? ' · ⚠️ ' + K.cek + ' perlu dicek' : '') : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
-        return kartu('lebar', 'ck-g14', 'kas', 'Setoran Cash', esc(sub), K ? num(kasRp(K.total), K.s === _arsHariIni() ? 'wajib setor hari ini' : 'setoran ' + kasTglPendek(K.s)) : '', 'kasBuka()'); })()] : []),
+      ...(kasBoleh() ? [(() => { const K = window._cooKas;   // 27 Des: nominal panjang -> angka tidak absolut (tidak menimpa teks), rincian unit sebagai chip
+        const sub = K ? (K.tgl ? (K.s === _arsHariIni() ? 'Wajib setor hari ini' : 'Setoran ' + _arsTglLabel(K.s)) : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
+        const isi = K && K.tgl ? `<div class="ck-kas">${kasRp(K.total)}</div><div class="ck-chips">${KAS_UNIT.map(u => `<span>${u[1]} ${kasRp(K.per[u[1]] || 0).replace('Rp ', '')}</span>`).join('')}${K.kurang ? `<span>⏳ ${K.kurang} jurnal belum ada</span>` : ''}${K.cek ? `<span class="al">⚠️ ${K.cek} perlu dicek</span>` : ''}</div>` : '';
+        return kartu('lebar', 'ck-g14', 'kas', 'Setoran Cash', esc(sub), isi, 'kasBuka()'); })()] : []),
       kartu('', 'ck-g13', 'bintang', 'GRPS Dashboard', 'Review OTA · 4 unit · tanpa PIN', '', 'grpsBuka()'),
       kartu('', 'ck-g9', 'lain', 'Lainnya', 'Visit · PDF · Intip · User · Device · Broadcast', '', "cooBuka('lainnya')")
     ].join('');
