@@ -5247,7 +5247,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-25';
+  const APP_VERSION = '2026.12.27-26';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30164,7 +30164,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     let hero = '';
     if (R && R.tgl) {
       const tg = H.grup[R.s].tgl.filter(adaJrn), c = H.grup[R.s].u[U];
-      hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'JATUH TEMPO HARI INI' : 'JATUH TEMPO BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
+      hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'WAJIB DISETOR HARI INI' : 'WAJIB DISETOR HARI KERJA BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
         `<div class="kas-hero-v">${tg.length} slip setoran<small>${esc(P)} · 1 slip untuk setiap tanggal uang · ketuk slip untuk rincian posting</small></div>` +
         `<div class="kas-slips">${tg.map(t => slip(t, false)).join('')}</div>` +
         (c.kurang.length ? `<div class="kas-w" style="margin-top:6px">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload Night Audit.</div>` : '') + '</div>';
@@ -31000,7 +31000,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
       ...(kasBoleh() ? [(() => { const K = window._cooKas;   // 27 Des: per slip (1 tanggal = 1 slip), tanpa total gabungan
-        const sub = K ? (K.tgl ? (K.s === _arsHariIni() ? 'Jatuh tempo HARI INI' : 'Jatuh tempo ' + _arsTglLabel(K.s)) : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
+        const sub = K ? (K.tgl ? (K.s === _arsHariIni() ? 'Wajib disetor HARI INI' : 'Wajib disetor ' + _arsTglLabel(K.s)) : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
         const isi = K && K.tgl ? `<div class="ck-kas">${K.slip} slip setoran</div><div class="ck-chips">${KAS_UNIT.map(u => `<span>${u[1]} ${K.per[u[1]] || 0} slip</span>`).join('')}${K.kurang ? `<span>⏳ ${K.kurang} jurnal belum ada</span>` : ''}${K.cek ? `<span class="al">⚠️ ${K.cek} perlu dicek</span>` : ''}</div>` : '';
         return kartu('lebar', 'ck-g14', 'kas', 'Setoran Cash', esc(sub), isi, 'kasBuka()'); })()] : []),
       kartu('', 'ck-g13', 'bintang', 'GRPS Dashboard', 'Review OTA · 4 unit · tanpa PIN', '', 'grpsBuka()'),
