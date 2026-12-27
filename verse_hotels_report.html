@@ -3392,6 +3392,13 @@
   #kas-ov .kas-list{background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden}
   #kas-ov .kas-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-top:1px solid #f1f5f9}#kas-ov .kas-row:first-child{border-top:none}
   #kas-ov .kas-row.now{background:#ecfdf5}
+  #kas-ov .kas-slips{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  #kas-ov details.kas-slip{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden}
+  #kas-ov details.kas-slip summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:10px 12px}
+  #kas-ov details.kas-slip summary::-webkit-details-marker{display:none}
+  #kas-ov details.kas-slip[open] .kas-chev{transform:rotate(90deg)}
+  #kas-ov .kas-slip-d{padding:0 12px 10px 68px}
+  @media(max-width:420px){#kas-ov .kas-slip-d{padding-left:12px}}
   #kas-ov details.kas-dt{background:#fff;border:1px solid #dcfce7;border-radius:12px;margin-top:6px;padding:0 10px}
   #kas-ov details.kas-dt summary{cursor:pointer;list-style:none;padding:9px 0;font-size:12.5px;color:#334155;display:flex;gap:6px;align-items:center}
   #kas-ov details.kas-dt summary::-webkit-details-marker{display:none}#kas-ov details.kas-dt summary::before{content:'›';color:#94a3b8;font-weight:800;transition:transform .15s}
@@ -5240,7 +5247,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-24';
+  const APP_VERSION = '2026.12.27-25';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30098,7 +30105,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const hari = _arsHariIni(), grup = {}, jamWib = new Date(Date.now() + 7 * 3600e3).getUTCHours();
     const batasJrn = jamWib >= 8 ? hari : _arsGeser(hari, -1);   // jurnal hari ini baru ada setelah Night Audit running (dini hari) -> tidak ditandai
        // tanggal setor -> { dari:[tgl transaksi], unit -> {rp, kurang:[tgl tanpa jurnal], keluar:[...]} }
-    if (awal) for (let t = awal; t <= hari; t = _arsGeser(t, 1)) {   // hari ini ikut (setorannya jatuh hari kerja berikutnya)
+    if (awal) for (let t = awal; t < hari; t = _arsGeser(t, 1)) {   // 27 Des: uang hari ini tidak ditampilkan (setoran selalu uang kemarin ke belakang)
       const s = setorTgl(t), g = grup[s] = grup[s] || { tgl: [], u: {} }; g.tgl.push(t);
       KAS_UNIT.forEach(([u]) => { const x = kas[u] && kas[u][t], c = g.u[u] = g.u[u] || { rp: 0, kurang: [], keluar: [] };
         if (!x) { if (awalU[u] && t >= awalU[u] && t < batasJrn) c.kurang.push(t); } else { c.rp += +x.masuk || 0; (x.detail || []).filter(k => !k.koreksi).forEach(k => c.keluar.push(Object.assign({ tgl: t }, k))); } });
@@ -30109,13 +30116,13 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   const kasRp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
   const kasTglPendek = t => { const d = new Date(t + 'T00:00:00Z'), b = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']; return d.getUTCDate() + ' ' + b[d.getUTCMonth()]; };
   // ringkasan untuk kartu dashboard: setoran yang jatuh tempo hari ini (atau hari kerja berikutnya bila hari ini libur)
-  function kasRingkas(d) {
+  function kasRingkas(d) {   // 27 Des: 1 tanggal transaksi = 1 slip setoran (tidak digabung)
     if (!d || d.gagal) return null;
     const H = kasHitung(d), s = H.kerja(H.hari) ? H.hari : H.setorTgl(H.hari), g = H.grup[s];
-    if (!g) return { s, total: 0, per: {}, cek: 0, kurang: 0, H };
-    let total = 0, cek = 0, kurang = 0; const per = {};
-    KAS_UNIT.forEach(([u, p]) => { const c = g.u[u]; per[p] = c.rp; total += c.rp; cek += c.keluar.length; kurang += c.kurang.length; });
-    return { s, total, per, cek, kurang, tgl: g.tgl, H };
+    if (!g) return { s, slip: 0, per: {}, cek: 0, kurang: 0, H };
+    let slip = 0, cek = 0, kurang = 0; const per = {};
+    KAS_UNIT.forEach(([u, p]) => { const c = g.u[u], n = g.tgl.filter(t => !H.awalU[u] || t >= H.awalU[u]).length; per[p] = n; slip += n; cek += c.keluar.length; kurang += c.kurang.length; });
+    return { s, slip, per, cek, kurang, tgl: g.tgl, H };
   }
   async function kasMaybeShow() { if (!kasBoleh()) return; window._cooKas = kasRingkas(await kasMuat()); try { cooKartu(); } catch (e) {} }
   async function kasBuka() {
@@ -30136,54 +30143,47 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function kasHtml(d) {
     const esc = _arsEsc, H = kasHitung(d), R = kasRingkas(d), hariKerja = H.kerja(H.hari);
     const ui = Math.min(3, Math.max(0, +window._kasU || 0)), [U, P] = KAS_UNIT[ui];
-    const HR = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'], BL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const HR = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'], HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], BL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     const dt = t => new Date(t + 'T00:00:00Z');
     const merah = t => !!H.libur[t] || [0, 6].includes(dt(t).getUTCDay());
     const ketL = t => H.libur[t] ? H.libur[t] : (H.cuti[t] ? H.cuti[t] + ' · bank buka' : '');
     const awalU = H.awalU[U], adaJrn = t => !awalU || t >= awalU;
-    const hariLbl = t => t === H.hari ? 'Hari ini' : t === _arsGeser(H.hari, -1) ? 'Kemarin' : (HR[dt(t).getUTCDay()] + ', ' + kasTglPendek(t));
-    const rentang = tg => { tg = tg.filter(t => t < H.hari || true); const a = tg[0], b = tg[tg.length - 1]; return tg.length === 1 ? kasTglPendek(a) : kasTglPendek(a) + ' – ' + kasTglPendek(b); };
-    const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Uang tunai keluar <b>${kasRp(k.amount)}</b></div>${kasTglPendek(k.tgl)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Kasir mencatat uang <b>keluar</b> tanpa keterangan koreksi — refund tunai ke tamu atau salah posting? Tidak mengurangi setoran. HM wajib menjelaskan lewat Temuan Laporan FO.</div></div>`;
+    const tglP = t => HRP[dt(t).getUTCDay()] + ', ' + kasTglPendek(t);
     const artNama = a => /misc/i.test(a.art) ? (a.ket || 'Misc') : (a.art + (a.ket ? ' ' + a.ket : ''));
-    const trxHtml = x => { const L = (x && x.trx) || []; if (!L.length) return x && x.n ? '<div class="kas-tx-k">Rincian belum tersedia</div>' : '<div class="kas-tx-k">Tidak ada pembayaran tunai</div>';
+    const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Uang tunai keluar <b>${kasRp(k.amount)}</b></div>${kasTglPendek(k.tgl || k.t)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Kasir mencatat uang <b>keluar</b> tanpa keterangan koreksi — refund tunai ke tamu atau salah posting? Tidak mengurangi setoran. HM wajib menjelaskan lewat Temuan Laporan FO.</div></div>`;
+    const trxHtml = x => { const L = (x && x.trx) || []; if (!L.length) return '<div class="kas-tx-k">' + (x && x.n ? 'Rincian belum tersedia' : 'Tidak ada pembayaran tunai') + '</div>';
       return L.map(t => `<div class="kas-tx"><div class="kas-tx-a"><b>Kamar ${esc(t.kamar || '-')}</b> · ${esc(t.tamu)}<small>${t.ota ? esc(t.ota) + ' · ' : ''}${kasJam(t.jam) ? 'jam ' + kasJam(t.jam) : ''}${t.user ? ' · ' + esc(t.user) : ''}</small>${(t.untuk || []).length ? `<div class="kas-tx-u">${t.untuk.map(a => `<span>${esc(artNama(a))} <i>${kasRp(a.rp).replace('Rp ', '')}</i></span>`).join('')}</div>` : '<div class="kas-tx-u"><span>tanpa posting lain di bill hari itu (bayar kamar / deposit)</span></div>'}</div><div class="kas-tx-v">${kasRp(t.rp)}</div></div>`).join(''); };
-    // tab unit
-    const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const c = R && R.tgl ? H.grup[R.s].u[u] : null;
-      return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${c ? kasRp(c.rp).replace('Rp ', '') : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
-    // ringkasan semua unit
-    const semua = R && R.tgl ? `<div class="kas-all"><span>Total 4 unit · setor ${esc(_arsTglLabel(R.s))}</span><b>${kasRp(R.total)}</b></div>` : '';
-    // kartu utama unit
+    // satu SLIP = satu tanggal transaksi
+    const slip = (t, jatuh) => { const x = H.kas[U] && H.kas[U][t], kel = ((x && x.detail) || []).filter(k => !k.koreksi).map(k => Object.assign({ tgl: t }, k)), kurang = !x && t < H.batasJrn;
+      return `<details class="kas-slip${merah(t) ? ' merah' : ''}"><summary><div class="kas-cal${merah(t) ? ' merah' : ''}"><small>${HR[dt(t).getUTCDay()]}</small><b>${dt(t).getUTCDate()}</b><small>${BL[dt(t).getUTCMonth()]}</small></div>` +
+        `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} uang keluar perlu dijelaskan</small>` : ''}</div>` +
+        `<div class="kas-r">${x ? kasRp(x.masuk) : '—'}<span class="kas-chev">›</span></div></summary><div class="kas-slip-d">${x ? trxHtml(x) : '<div class="kas-tx-k">Menunggu Jurnal FO dari Night Audit</div>'}${kel.map(kelTeks).join('')}</div></details>`; };
+    // tab unit: jumlah slip jatuh tempo
+    const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const n = R && R.tgl ? R.per[p] : 0, c = R && R.tgl ? H.grup[R.s].u[u] : null;
+      return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${n ? n + ' slip' : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
     let hero = '';
     if (R && R.tgl) {
-      const g = H.grup[R.s], c = g.u[U], hariIniIkut = g.tgl.includes(H.hari);
-      const tglUang = g.tgl.filter(adaJrn);
-      const rinci = tglUang.map(t => { const x = H.kas[U] && H.kas[U][t];
-        return `<div class="kas-d${merah(t) ? ' merah' : ''}"><div class="kas-d-t"><b>${hariLbl(t)}</b>${ketL(t) ? `<small>${esc(ketL(t))}</small>` : ''}</div><div class="kas-d-v">${x ? kasRp(x.masuk) + `<small>${x.n || 0} pembayaran tunai</small>` : (t === H.hari || t >= H.batasJrn ? '<small>menyusul setelah Night Audit</small>' : '<small class="kas-w">Jurnal FO belum di-upload</small>')}</div></div>`; }).join('');
-      hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'WAJIB SETOR HARI INI' : 'SETORAN BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
-        `<div class="kas-hero-v">${kasRp(c.rp)}${hariIniIkut ? '<small>+ uang hari ini (masuk setelah Night Audit)</small>' : ''}</div>` +
-        `<div class="kas-hero-s">Uang tunai yang diterima kasir ${esc(P)} (ketuk hari di bawah untuk rincian posting):</div><div class="kas-ds">${rinci}</div>` +
-        tglUang.filter(t => H.kas[U] && H.kas[U][t] && (H.kas[U][t].trx || []).length).map(t => { const x = H.kas[U][t];
-          return `<details class="kas-dt"><summary><b>${hariLbl(t)}</b> · ${x.n || 0} pembayaran tunai <span>${kasRp(x.masuk)}</span></summary>${trxHtml(x)}</details>`; }).join('') +
-        (c.kurang.length ? `<div class="kas-w" style="margin-top:6px">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload Night Audit — angka bisa bertambah.</div>` : '') +
-        c.keluar.map(kelTeks).join('') + '</div>';
+      const tg = H.grup[R.s].tgl.filter(adaJrn), c = H.grup[R.s].u[U];
+      hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'JATUH TEMPO HARI INI' : 'JATUH TEMPO BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
+        `<div class="kas-hero-v">${tg.length} slip setoran<small>${esc(P)} · 1 slip untuk setiap tanggal uang · ketuk slip untuk rincian posting</small></div>` +
+        `<div class="kas-slips">${tg.map(t => slip(t, false)).join('')}</div>` +
+        (c.kurang.length ? `<div class="kas-w" style="margin-top:6px">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload Night Audit.</div>` : '') + '</div>';
     }
     // grafik 14 hari
     const hari14 = []; for (let i = 14; i >= 1; i--) { const t = _arsGeser(H.hari, -i); if (adaJrn(t)) hari14.push(t); }
     const nil = hari14.map(t => { const x = H.kas[U] && H.kas[U][t]; return x ? +x.masuk || 0 : null; }), mx = Math.max(1, ...nil.filter(v => v != null));
-    const ada = nil.filter(v => v != null), tot14 = ada.reduce((a, b) => a + b, 0), rata = ada.length ? tot14 / ada.length : 0;
-    const bln = H.hari.slice(0, 7), totBln = Object.keys(H.kas[U] || {}).filter(t => t.slice(0, 7) === bln).reduce((a, t) => a + (+H.kas[U][t].masuk || 0), 0);
-    const nBln = Object.keys(H.kas[U] || {}).filter(t => t.slice(0, 7) === bln).reduce((a, t) => a + (+H.kas[U][t].n || 0), 0);
+    const ada = nil.filter(v => v != null), rata = ada.length ? ada.reduce((a, b) => a + b, 0) / ada.length : 0;
+    const bln = H.hari.slice(0, 7), kB = Object.keys(H.kas[U] || {}).filter(t => t.slice(0, 7) === bln && t < H.hari);
+    const totBln = kB.reduce((a, t) => a + (+H.kas[U][t].masuk || 0), 0), nBln = kB.reduce((a, t) => a + (+H.kas[U][t].n || 0), 0);
     const bar = hari14.map((t, k) => { const v = nil[k], h = v == null ? 0 : Math.max(3, Math.round(70 * v / mx));
       return `<div class="kas-b${merah(t) ? ' merah' : ''}" title="${esc(_arsTglLabel(t))}: ${v == null ? 'jurnal belum ada' : kasRp(v)}"><i style="height:${h}px"${v == null ? ' class="kosong"' : ''}></i><span>${dt(t).getUTCDate()}</span></div>`; }).join('');
-    const grafik = hari14.length ? `<div class="kas-card"><div class="kas-card-h">Uang tunai diterima kasir · 14 hari terakhir</div><div class="kas-bars">${bar}</div><div class="kas-leg"><span><i class="m"></i>Sabtu/Minggu/tanggal merah</span></div>` +
+    const grafik = hari14.length ? `<div class="kas-card"><div class="kas-card-h">Uang tunai diterima kasir ${esc(P)} · 14 hari terakhir</div><div class="kas-bars">${bar}</div><div class="kas-leg"><span><i class="m"></i>Sabtu/Minggu/tanggal merah</span></div>` +
       `<div class="kas-stat"><div><small>Bulan ${BL[+bln.slice(5) - 1]}</small><b>${kasRp(totBln)}</b></div><div><small>Rata-rata/hari</small><b>${kasRp(rata)}</b></div><div><small>Pembayaran tunai</small><b>${nBln}×</b></div></div></div>` : '';
-    // riwayat setoran
-    const tglS = Object.keys(H.grup).sort().reverse().filter(s => s !== (R && R.s) && H.grup[s].tgl.some(adaJrn)).slice(0, 25);
-    const riw = tglS.map(s => { const g = H.grup[s], c = g.u[U], tg = g.tgl.filter(adaJrn);
-      const det = tg.map(t => { const x = H.kas[U] && H.kas[U][t]; return `<div class="kas-sub"><span>${hariLbl(t)}${ketL(t) ? ' · ' + esc(ketL(t)) : ''}</span><b>${x ? kasRp(x.masuk) : '<i class="kas-w">jurnal belum ada</i>'}</b></div>${x ? trxHtml(x) : ''}`; }).join('') + c.keluar.map(kelTeks).join('');
-      return `<div class="kas-row kas-klik" onclick="this.classList.toggle('buka')"><div class="kas-cal${merah(s) ? ' merah' : ''}"><small>${HR[dt(s).getUTCDay()]}</small><b>${dt(s).getUTCDate()}</b><small>${BL[dt(s).getUTCMonth()]}</small></div><div class="kas-l"><b>Setor ${kasRp(c.rp)}</b><small>uang ${tg.length > 1 ? 'tanggal ' + rentang(tg) : 'tanggal ' + kasTglPendek(tg[0])}${tg.length > 1 ? ' (' + tg.length + ' hari)' : ''}</small>${c.kurang.length ? `<small class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</small>` : ''}${c.keluar.length ? `<small class="kas-x">⚠️ ${c.keluar.length} uang keluar perlu dijelaskan</small>` : ''}<div class="kas-det" onclick="event.stopPropagation()">${det}</div></div><span class="kas-chev">›</span></div>`; }).join('');
-    return tab + semua + hero + grafik +
-      `<h3>Riwayat setoran ${esc(P)}</h3><div class="kas-note">Uang tunai hari ini disetor besok. Bila besok Sabtu, Minggu atau tanggal merah, disetor di hari kerja berikutnya (digabung). Ketuk untuk rincian.</div><div class="kas-list">${riw}</div>` +
+    // riwayat per tanggal uang (di luar slip yang jatuh tempo)
+    const sudah = R && R.tgl ? H.grup[R.s].tgl : [], riw = [];
+    for (let i = 1; i <= 40; i++) { const t = _arsGeser(H.hari, -i); if (!adaJrn(t)) break; if (!sudah.includes(t)) riw.push(slip(t, true)); }
+    return tab + hero + grafik +
+      `<h3>Riwayat slip setoran ${esc(P)}</h3><div class="kas-note">1 slip = uang tunai 1 tanggal. Uang disetor besok; bila besok Sabtu, Minggu atau tanggal merah, disetor di hari kerja berikutnya (tetap 1 slip per tanggal).</div><div class="kas-slips">${riw.join('')}</div>` +
       `<div class="kas-note" style="margin-top:10px">Sumber: Jurnal FO dari VHP (baris "Cash Settlement") yang di-upload Night Audit setiap selesai running.</div>`;
   }
   // =============================================================
@@ -30999,9 +30999,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
-      ...(kasBoleh() ? [(() => { const K = window._cooKas;   // 27 Des: nominal panjang -> angka tidak absolut (tidak menimpa teks), rincian unit sebagai chip
-        const sub = K ? (K.tgl ? (K.s === _arsHariIni() ? 'Wajib setor hari ini' : 'Setoran ' + _arsTglLabel(K.s)) : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
-        const isi = K && K.tgl ? `<div class="ck-kas">${kasRp(K.total)}</div><div class="ck-chips">${KAS_UNIT.map(u => `<span>${u[1]} ${kasRp(K.per[u[1]] || 0).replace('Rp ', '')}</span>`).join('')}${K.kurang ? `<span>⏳ ${K.kurang} jurnal belum ada</span>` : ''}${K.cek ? `<span class="al">⚠️ ${K.cek} perlu dicek</span>` : ''}</div>` : '';
+      ...(kasBoleh() ? [(() => { const K = window._cooKas;   // 27 Des: per slip (1 tanggal = 1 slip), tanpa total gabungan
+        const sub = K ? (K.tgl ? (K.s === _arsHariIni() ? 'Jatuh tempo HARI INI' : 'Jatuh tempo ' + _arsTglLabel(K.s)) : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
+        const isi = K && K.tgl ? `<div class="ck-kas">${K.slip} slip setoran</div><div class="ck-chips">${KAS_UNIT.map(u => `<span>${u[1]} ${K.per[u[1]] || 0} slip</span>`).join('')}${K.kurang ? `<span>⏳ ${K.kurang} jurnal belum ada</span>` : ''}${K.cek ? `<span class="al">⚠️ ${K.cek} perlu dicek</span>` : ''}</div>` : '';
         return kartu('lebar', 'ck-g14', 'kas', 'Setoran Cash', esc(sub), isi, 'kasBuka()'); })()] : []),
       kartu('', 'ck-g13', 'bintang', 'GRPS Dashboard', 'Review OTA · 4 unit · tanpa PIN', '', 'grpsBuka()'),
       kartu('', 'ck-g9', 'lain', 'Lainnya', 'Visit · PDF · Intip · User · Device · Broadcast', '', "cooBuka('lainnya')")
