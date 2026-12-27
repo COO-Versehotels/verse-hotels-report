@@ -5146,7 +5146,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-02';
+  const APP_VERSION = '2026.12.27-03';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -30068,7 +30068,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     [/^BOOKING ID LEDGER MILIK TAMU LAIN/, 'Tagihan memakai nomor booking milik tamu lain', 'Ledger tamu ini memakai nomor booking orang lain. Tagihan wajib memakai booking tamu itu sendiri.'],
     [/^LEDGER KE OTA YANG SALAH/, 'Tagihan dikirim ke OTA yang salah', 'Ledger ditagihkan ke OTA yang berbeda dengan OTA pengirim voucher — tagihan akan ditolak.'],
     [/^TRANSAKSI TAMBAHAN BELUM DIBAYAR/, 'Biaya tambahan tamu belum dibayar', 'Ada biaya di luar voucher (mis. upgrade, extra bed). OTA tidak membayar biaya tambahan, dan pembayaran dari tamu belum tercatat.'],
-    [/^BALANCING/, 'Selisih bill ditutup dengan posting "Additional Room"', 'FO memposting Additional Room untuk menyeimbangkan bill. OTA hanya membayar sesuai voucher, jadi selisih ini tidak akan dibayar — cari penyebab selisihnya.'],
+    [/^BALANCING/, 'Tagihan ke OTA beda dengan voucher, selisihnya "ditambal"', 'Nominal tagihan ke OTA (ledger) tidak sama dengan harga voucher. Supaya bill tetap seimbang, FO memposting "Additional Room" dengan keterangan BALANCING sebesar selisihnya. Padahal OTA hanya membayar sesuai voucher — selisih itu tidak akan dibayar.'],
     [/^LAPORAN NIGHT AUDIT BELUM/, 'Laporan Night Audit belum di-upload', 'File laporan dari VHP (In House / Rev / Jurnal) belum ada di folder Drive tanggal ini.'],
     [/^TIPE KAMAR BEDA/, 'Tipe kamar di VHP berbeda dengan voucher', 'Tamu menempati tipe kamar lain dari yang dipesan di OTA (upgrade / downgrade). HM wajib menjelaskan alasannya.'],
     [/^WALK-IN/, 'Tamu walk-in / langsung belum ada Guest Folio & bukti bayar', 'Tamu yang tidak lewat OTA wajib punya Guest Folio dan bukti bayar di folder tanggal ini.'],
@@ -30076,7 +30076,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     [/^VOUCHER ADA, TAMU TIDAK ADA/, 'Ada voucher OTA, tetapi tamunya tidak ada di VHP', 'Voucher sudah masuk untuk tanggal ini, tetapi tamu dengan nama ini tidak ditemukan di VHP (no-show / cancel / pindah tanggal / nama diinput berbeda).'],
     [/^VOUCHER CANCEL TAPI TAMU ADA/, 'Voucher sudah dibatalkan, tetapi tamu tercatat menginap', 'Booking OTA tamu ini sudah cancel, tetapi di VHP tamunya ada — pastikan tamu pesan ulang atau bayar langsung.'],
     [/^BOOKING OTA SUDAH CANCEL/, 'Booking OTA sudah dibatalkan, tetapi tamu tetap menginap', 'Tidak ada voucher aktif untuk tamu ini — risiko kamar tidak dibayar OTA.'],
-    [/^HARGA BEDA/, 'Harga kamar di VHP berbeda dengan voucher', 'Rate di VHP tidak sama dengan harga per malam di voucher OTA.'],
+    [/^HARGA BEDA/, 'Harga kamar di VHP berbeda dengan voucher', 'Rate kamar yang diinput di VHP tidak sama dengan harga per malam di voucher OTA. Hotel rugi bila tagihan ke OTA ikut rate VHP yang salah.'],
     [/^KAMAR LEBIH DARI VOUCHER/, 'Jumlah kamar di VHP lebih banyak dari voucher', 'Voucher hanya untuk sekian kamar, tetapi di VHP booking ini dipakai lebih banyak kamar.']
   ];
   function tfArtiHtml(r) {
@@ -30086,7 +30086,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     // buang judul huruf besar lama di depan teks (bisa 2 bagian, mis. "BOOKING OTA SUDAH CANCEL – TAMU MENGINAP – ")
     let detail = t, m;
     while ((m = /^(?:[A-Z0-9 ,.?/&()\-]|Rp){4,}? – /.exec(detail)) && m[0].length < 70) detail = detail.slice(m[0].length);
-    detail = detail.replace(/\) dipakai (\d+) bill:/, ') ditagihkan di $1 bill / tamu:').replace(/Cek double running – kelebihan kamar tidak dibayar OTA\./, 'Cek apakah ada tamu yang tercatat dobel (double running) atau ledger salah nomor booking.');
+    { const bal = /^BALANCING (Rp [\d.]+)/.exec(t); if (bal) detail = 'Posting balancing ' + bal[1] + ' – ' + detail; }
+    detail = detail.replace(/\) dipakai (\d+) bill:/, ') ditagihkan di $1 bill / tamu:').replace(/Cek double running – kelebihan kamar tidak dibayar OTA\./, 'Cek apakah ada tamu yang tercatat dobel (double running) atau ledger salah nomor booking.')
+      .replace(/\. Ini menutup selisih ledger OTA vs room charge, padahal OTA hanya membayar sesuai voucher\. Cek Booking ID & nominal ledger tamu ini \(jangan-jangan ledger memakai booking tamu lain \/ harga lain\)\./, '. Tagihan ke OTA (ledger) tidak sama dengan harga voucher, lalu selisihnya ditutup dengan posting ini supaya bill seimbang. Cek nomor booking & nominal ledger tamu ini (mungkin memakai booking tamu lain / harga lain).')
+      .replace(/perkiraan KURANG tagih Rp ([\d.]+)/, 'rate VHP lebih RENDAH dari voucher: bila ledger OTA ikut rate VHP, hotel kurang tagih Rp $1')
+      .replace(/perkiraan LEBIH tagih ke OTA Rp ([\d.]+)/, 'rate VHP lebih TINGGI dari voucher: bila ledger OTA ikut rate VHP, kelebihan Rp $1 tidak akan dibayar OTA');
     return `<div class="tf-jd">${_arsEsc(a[1])}</div><div class="tf-arti"><b>Artinya:</b> ${_arsEsc(a[2])}</div><div class="tf-tx"><b>Rincian:</b> ${_arsEsc(detail)}</div>`;
   }
   let _tfRows = [];
