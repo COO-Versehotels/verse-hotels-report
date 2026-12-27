@@ -1779,6 +1779,16 @@
   .tf-foto{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tf-foto img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
   .tf-btns{display:flex;gap:6px;margin-top:8px}.tf-btns button{flex:1;border:none;border-radius:10px;padding:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
   .tf-ok{background:#16a34a;color:#fff}.tf-cat{background:#dcfce7;color:#166534}.tf-no{background:#fee2e2;color:#991b1b}.tf-tandai{background:#1a3a5c;color:#fff}
+  .ksh-box{margin:8px 0 4px;padding:10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:6px;cursor:default}
+  .ksh-h{font-weight:800;font-size:13.5px;color:#1e3a8a}.ksh-k{font-size:11.5px;color:#475569;line-height:1.45}
+  .ksh-u{font-weight:800;font-size:12.5px;color:#0f172a;margin-top:4px}.ksh-u small{font-weight:600;color:#64748b}
+  .ksh-r{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px}.ksh-r.ok{border-color:#86efac;background:#f0fdf4}
+  .ksh-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ksh-l b{font-size:13px;color:#0f172a}.ksh-l small{font-size:11.5px;color:#475569;line-height:1.4;overflow-wrap:anywhere}
+  .ksh-r button{flex-shrink:0;border:none;background:#1d4ed8;color:#fff;font:inherit;font-size:12px;font-weight:800;border-radius:8px;padding:8px 10px;cursor:pointer}.ksh-r.ok button{background:#e2e8f0;color:#0f172a}
+  .kas-hs{font-weight:700}.kas-hs.ok{color:#15803d!important}.kas-hs.w{color:#b45309!important}.kas-hs.x{color:#b91c1c!important}
+  .kas-hm{border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;gap:4px}.kas-hm.ok{background:#f0fdf4;border:1px solid #86efac;color:#14532d}.kas-hm.w{background:#fffbeb;border:1px solid #fcd34d;color:#78350f}.kas-hm.x{background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d}
+  .kas-hm-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kas-hm-g span{background:rgba(255,255,255,.7);border-radius:8px;padding:5px 6px;font-size:10.5px;display:flex;flex-direction:column}.kas-hm-g span b{font-size:12px}
+  .kas-hm small{font-size:11px;opacity:.85}
   .tf-ov{position:fixed;inset:0;z-index:100500;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
   .tf-sh{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
   .tf-sh label{font-size:12px;font-weight:800;color:#334155}
@@ -5247,7 +5257,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-26';
+  const APP_VERSION = '2026.12.27-27';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -11278,6 +11288,7 @@
     e.stopPropagation();
     const item = document.getElementById(taskId);
     if (!item) return;
+    if (status === 'done' && item.querySelector('.ksh-box') && typeof kshCegah === 'function' && kshCegah()) return;   // 27 Des: setoran per tanggal wajib diisi dulu
     const btns = item.querySelectorAll('.status-btn');
     btns.forEach(b => b.className = 'status-btn');
 
@@ -28711,7 +28722,8 @@ ROLE_TASKS["Front Office Supervisor Oak Tree Mahakam Blok M"] = {
     document.getElementById('tasklist-progress').textContent = '0/' + data.count;
     tasklistRendered = true;
     lastRenderedRole = role;
-    try { hmaMount(role); } catch(e) { console.warn('hmaMount', e); }   // Audit Laporan HM (khusus Ops HR Manager, paling bawah)
+    try { hmaMount(role); } catch(e) { console.warn('hmaMount', e); }
+    try { kshMount(role); } catch(e) { console.warn('kshMount', e); }   // 27 Des: Setoran per tanggal (task Setor Cash HM)   // Audit Laporan HM (khusus Ops HR Manager, paling bawah)
 
     // Kalau dibuka dari laptop/desktop, blokir tombol "Ambil Foto" (Wajib Foto Langsung)
     blockCameraOnlyInputsOnDesktop();
@@ -30110,7 +30122,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       KAS_UNIT.forEach(([u]) => { const x = kas[u] && kas[u][t], c = g.u[u] = g.u[u] || { rp: 0, kurang: [], keluar: [] };
         if (!x) { if (awalU[u] && t >= awalU[u] && t < batasJrn) c.kurang.push(t); } else { c.rp += +x.masuk || 0; (x.detail || []).filter(k => !k.koreksi).forEach(k => c.keluar.push(Object.assign({ tgl: t }, k))); } });
     }
-    return { grup, kas, libur, cuti, kerja, setorTgl, hari, awalU, batasJrn };
+    const setor = {}; (d.setor || []).forEach(x => { (setor[x.unit] = setor[x.unit] || {})[String(x.tgl).slice(0, 10)] = x; });
+    return { grup, kas, libur, cuti, kerja, setorTgl, hari, awalU, batasJrn, setor };
   }
   const kasJam = j => { const m = String(j || '').match(/(\d{1,2}):(\d{2})(?::\d{2})?/); return m ? m[1].padStart(2, '0') + '.' + m[2] : ''; };
   const kasRp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
@@ -30153,11 +30166,22 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const kelTeks = k => `<div class="kas-kel"><div class="kas-kel-h">⚠️ Uang tunai keluar <b>${kasRp(k.amount)}</b></div>${kasTglPendek(k.tgl || k.t)} · Kamar ${esc(k.kamar)} · ${esc(k.tamu)}${k.ota ? ' (' + esc(k.ota) + ')' : ''}${kasJam(k.jam) ? ' · jam ' + kasJam(k.jam) : ''}${k.user ? ' · user ' + esc(k.user) : ''}<div class="kas-kel-k">Kasir mencatat uang <b>keluar</b> tanpa keterangan koreksi — refund tunai ke tamu atau salah posting? Tidak mengurangi setoran. HM wajib menjelaskan lewat Temuan Laporan FO.</div></div>`;
     const trxHtml = x => { const L = (x && x.trx) || []; if (!L.length) return '<div class="kas-tx-k">' + (x && x.n ? 'Rincian belum tersedia' : 'Tidak ada pembayaran tunai') + '</div>';
       return L.map(t => `<div class="kas-tx"><div class="kas-tx-a"><b>Kamar ${esc(t.kamar || '-')}</b> · ${esc(t.tamu)}<small>${t.ota ? esc(t.ota) + ' · ' : ''}${kasJam(t.jam) ? 'jam ' + kasJam(t.jam) : ''}${t.user ? ' · ' + esc(t.user) : ''}</small>${(t.untuk || []).length ? `<div class="kas-tx-u">${t.untuk.map(a => `<span>${esc(artNama(a))} <i>${kasRp(a.rp).replace('Rp ', '')}</i></span>`).join('')}</div>` : '<div class="kas-tx-u"><span>tanpa posting lain di bill hari itu (bayar kamar / deposit)</span></div>'}</div><div class="kas-tx-v">${kasRp(t.rp)}</div></div>`).join(''); };
+    // 27 Des: laporan setoran HM (Tasklist task "Setor Cash") dicocokkan dengan Jurnal FO — hanya terlihat di sini
+    const KSH_MULAI = '2026-12-23', KSH_LIVE = '2026-12-28';
+    const hmStat = (t, x) => { if (!x || !(+x.masuk > 0) || t < KSH_MULAI) return null;
+      const r = H.setor[U] && H.setor[U][t], due = H.setorTgl(t);
+      if (!r || r.tutup) { if (due < H.hari && due >= KSH_LIVE) return { c: 'x', t: r && r.tutup ? '🏦 HM: belum setor (bank tutup' + (r.tgl_lapor ? ' ' + kasTglPendek(String(r.tgl_lapor).slice(0, 10)) : '') + ')' : '❌ HM belum lapor setoran', r };
+        return { c: 'w', t: r && r.tutup ? '🏦 HM: belum setor — bank tutup' : '⏳ Menunggu laporan setor HM', r }; }
+      const tot = (+r.pt || 0) + (+r.personal || 0), sel = tot - (+x.masuk || 0), tl = String(r.tgl_lapor || '').slice(0, 10), telat = tl && tl > due && due >= KSH_LIVE;
+      return { c: sel ? 'x' : (telat ? 'w' : 'ok'), t: (sel ? '⚠️ Setoran HM selisih ' + (sel > 0 ? '+' : '−') + kasRp(Math.abs(sel)).replace('Rp ', 'Rp ') : '✅ Setoran HM cocok') + (telat ? ' · ⏰ telat (lapor ' + kasTglPendek(tl) + ')' : ''), r, tot }; };
+    const hmDet = s => { if (!s || !s.r || s.r.tutup) return s ? `<div class="kas-hm ${s.c}">${s.t}${s.r && s.r.ket ? '<br><small>' + esc(s.r.ket) + '</small>' : ''}</div>` : '';
+      const r = s.r, bk = Array.isArray(r.bukti) ? r.bukti : [];
+      return `<div class="kas-hm ${s.c}"><b>${s.t}</b><div class="kas-hm-g"><span>Rek PT<b>${kasRp(r.pt)}</b></span><span>Rek Personal<b>${kasRp(r.personal)}</b></span><span>Total HM<b>${kasRp(s.tot)}</b></span></div>${r.ket ? '<small>' + esc(r.ket) + '</small>' : ''}${bk.length ? `<div class="tf-foto">${bk.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></a>`).join('')}</div>` : ''}<small>Dilapor ${esc(r.oleh || 'HM')} · ${kasTglPendek(String(r.tgl_lapor).slice(0, 10))}</small></div>`; };
     // satu SLIP = satu tanggal transaksi
-    const slip = (t, jatuh) => { const x = H.kas[U] && H.kas[U][t], kel = ((x && x.detail) || []).filter(k => !k.koreksi).map(k => Object.assign({ tgl: t }, k)), kurang = !x && t < H.batasJrn;
+    const slip = (t, jatuh) => { const x = H.kas[U] && H.kas[U][t], hs = hmStat(t, x), kel = ((x && x.detail) || []).filter(k => !k.koreksi).map(k => Object.assign({ tgl: t }, k)), kurang = !x && t < H.batasJrn;
       return `<details class="kas-slip${merah(t) ? ' merah' : ''}"><summary><div class="kas-cal${merah(t) ? ' merah' : ''}"><small>${HR[dt(t).getUTCDay()]}</small><b>${dt(t).getUTCDate()}</b><small>${BL[dt(t).getUTCMonth()]}</small></div>` +
-        `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} uang keluar perlu dijelaskan</small>` : ''}</div>` +
-        `<div class="kas-r">${x ? kasRp(x.masuk) : '—'}<span class="kas-chev">›</span></div></summary><div class="kas-slip-d">${x ? trxHtml(x) : '<div class="kas-tx-k">Menunggu Jurnal FO dari Night Audit</div>'}${kel.map(kelTeks).join('')}</div></details>`; };
+        `<div class="kas-l"><b>Uang ${esc(tglP(t))}</b><small>${ketL(t) ? esc(ketL(t)) + ' · ' : ''}${x ? (x.n || 0) + ' pembayaran tunai' : ''}${jatuh ? (x ? ' · ' : '') + 'setor ' + esc(tglP(H.setorTgl(t))) : ''}</small>${kurang ? '<small class="kas-w">⏳ Jurnal FO belum di-upload</small>' : ''}${kel.length ? `<small class="kas-x">⚠️ ${kel.length} uang keluar perlu dijelaskan</small>` : ''}${hs ? `<small class="kas-hs ${hs.c}">${hs.t}</small>` : ''}</div>` +
+        `<div class="kas-r">${x ? kasRp(x.masuk) : '—'}<span class="kas-chev">›</span></div></summary><div class="kas-slip-d">${hmDet(hs)}${x ? trxHtml(x) : '<div class="kas-tx-k">Menunggu Jurnal FO dari Night Audit</div>'}${kel.map(kelTeks).join('')}</div></details>`; };
     // tab unit: jumlah slip jatuh tempo
     const tab = `<div class="kas-tab">${KAS_UNIT.map(([u, p], k) => { const n = R && R.tgl ? R.per[p] : 0, c = R && R.tgl ? H.grup[R.s].u[u] : null;
       return `<button type="button" class="${k === ui ? 'on' : ''}" onclick="kasPilih(${k})"><b>${p}</b><span>${n ? n + ' slip' : '—'}</span>${c && c.keluar.length ? '<i>⚠️</i>' : ''}</button>`; }).join('')}</div>`;
@@ -30185,6 +30209,106 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     return tab + hero + grafik +
       `<h3>Riwayat slip setoran ${esc(P)}</h3><div class="kas-note">1 slip = uang tunai 1 tanggal. Uang disetor besok; bila besok Sabtu, Minggu atau tanggal merah, disetor di hari kerja berikutnya (tetap 1 slip per tanggal).</div><div class="kas-slips">${riw.join('')}</div>` +
       `<div class="kas-note" style="margin-top:10px">Sumber: Jurnal FO dari VHP (baris "Cash Settlement") yang di-upload Night Audit setiap selesai running.</div>`;
+  }
+  // =============================================================
+  // SETORAN HM (27 Des 2026) — task "Setor seluruh Cash Transaction ke Bank" di Tasklist HM.
+  // HM mengisi per tanggal uang: nominal setoran ke rekening PT & Personal + bukti slip. HM TIDAK melihat nominal wajib /
+  // selisih — pencocokan dengan Jurnal FO hanya tampil di Dashboard COO. HM Lite sementara juga mengisi Verse Luxe.
+  // =============================================================
+  const KSH_NAMA = { 'Verse Lite Gajah Mada': 'Verse Lite', 'Verse Luxe Wahid Hasyim': 'Verse Luxe', 'Verse Hotel Cirebon': 'Verse Cirebon', 'Oak Tree Mahakam Blok M': 'Oak Tree' };
+  function kshItem() {
+    const c = document.getElementById('tasklist-content'); if (!c) return null;
+    return [...c.querySelectorAll('.task-item')].find(x => /Cash Transaction ke Bank/i.test((x.querySelector('.task-text') || {}).textContent || '')) || null;
+  }
+  async function kshMount(role) {
+    window._ksh = null;
+    if (!/^HM /.test(role || '')) return;
+    const it = kshItem(); if (!it) return;
+    let box = it.querySelector('.ksh-box');
+    if (!box) { box = document.createElement('div'); box.className = 'ksh-box'; box.onclick = e => e.stopPropagation(); (it.querySelector('.task-item-top') || it.firstChild).after(box); }
+    box.innerHTML = '<div class="ksh-k">⏳ Memuat tanggal setoran…</div>';
+    let d; try { d = await _rpc('kas_setor_hm', { p_role: role }); } catch (e) { box.innerHTML = `<div class="ksh-k">⚠️ Setoran: ${_arsEsc(e.message || String(e))}</div>`; return; }
+    window._ksh = d; kshGambar();
+  }
+  function kshGambar() {
+    const it = kshItem(), box = it && it.querySelector('.ksh-box'), d = window._ksh; if (!box || !d) return;
+    const esc = _arsEsc, HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const tglP = t => HRP[new Date(t + 'T00:00:00Z').getUTCDay()] + ', ' + kasTglPendek(t);
+    const units = d.unit || [], B = d.baris || [], lihat = !!window._peekMode;
+    let h = `<div class="ksh-h">🏦 Setoran per tanggal uang</div><div class="ksh-k">1 tanggal uang = 1 laporan. Isi nominal <b>sesuai slip</b> (rekening PT &amp; Personal) dan upload bukti setor.</div>`;
+    units.forEach(u => {
+      const L = B.map((b, i) => Object.assign({ i }, b)).filter(b => b.unit === u);
+      if (units.length > 1) h += `<div class="ksh-u">${esc(KSH_NAMA[u] || u)}${u === 'Verse Luxe Wahid Hasyim' && units.length > 1 ? ' <small>(sementara)</small>' : ''}</div>`;
+      if (!L.length) { h += `<div class="ksh-r ok"><div class="ksh-l"><b>Tidak ada setoran yang perlu dilaporkan</b></div></div>`; return; }
+      L.forEach(b => {
+        const st = b.sudah ? `✅ PT ${kasRp(b.pt)} · Personal ${kasRp(b.personal)} · ${(b.bukti || []).length} bukti` : b.tutup ? '🏦 Belum setor — bank tutup' + (b.ket ? ' · ' + esc(b.ket) : '') : '⬜ Belum dilaporkan';
+        h += `<div class="ksh-r${b.sudah ? ' ok' : ''}"><div class="ksh-l"><b>Uang ${esc(tglP(String(b.tgl).slice(0, 10)))}</b><small>${st}</small></div>` +
+          (lihat ? '' : `<button type="button" onclick="kshForm(${b.i})">${b.sudah ? 'Ubah' : 'Isi setoran'}</button>`) + '</div>';
+      });
+    });
+    box.innerHTML = h;
+  }
+  function kshBelum() { const d = window._ksh; return d ? (d.baris || []).filter(b => !b.sudah && !b.tutup).length : 0; }
+  function kshCegah() {   // dipanggil dari setStatus(task "Setor Cash", done)
+    const n = kshBelum(); if (!n) return false;
+    showToast('⚠️ Isi dulu setoran per tanggal (' + n + ' belum) — nominal PT/Personal + bukti slip');
+    try { kshItem().querySelector('.ksh-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    return true;
+  }
+  function kshForm(i) {
+    const d = window._ksh, b = d && (d.baris || [])[i]; if (!b) return;
+    const t = String(b.tgl).slice(0, 10), lama = b.sudah && Array.isArray(b.bukti) ? b.bukti : [];
+    document.getElementById('ksh-ov')?.remove();
+    const w = document.createElement('div'); w.id = 'ksh-ov'; w.className = 'tf-ov';
+    w.onclick = e => { if (e.target === w) w.remove(); };
+    const HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    w.innerHTML = `<div class="tf-sh">
+      <div style="font-weight:800;font-size:16px;color:#0f172a">🏦 Setoran uang ${HRP[new Date(t + 'T00:00:00Z').getUTCDay()]}, ${kasTglPendek(t)}</div>
+      <div class="tf-info">${_arsEsc(KSH_NAMA[b.unit] || b.unit)} · isi nominal persis seperti di slip setor bank.</div>
+      <div class="tf-rd"><label><input type="radio" name="ksh-j" value="setor" ${b.tutup ? '' : 'checked'}> Sudah setor ke bank</label><label><input type="radio" name="ksh-j" value="tutup" ${b.tutup ? 'checked' : ''}> Belum setor — bank tutup / libur</label></div>
+      <div id="ksh-f">
+        <label>Setoran ke rekening PT (Rp)</label><input type="text" inputmode="numeric" id="ksh-pt" placeholder="0" value="${b.sudah ? Number(b.pt).toLocaleString('id-ID') : ''}">
+        <label style="display:block;margin-top:8px">Setoran ke rekening Personal (Rp)</label><input type="text" inputmode="numeric" id="ksh-ps" placeholder="0" value="${b.sudah ? Number(b.personal).toLocaleString('id-ID') : ''}">
+        <div id="ksh-tot" class="tf-info"></div>
+        <label style="display:block;margin-top:8px">Bukti slip setor / bukti transfer (foto atau PDF) — wajib</label><input type="file" id="ksh-file" accept="image/*,application/pdf,.pdf" multiple>
+        ${lama.length ? `<div style="font-size:12px;color:#334155;font-weight:700;margin-top:6px">Bukti sebelumnya (hilangkan centang untuk membuang):</div><div class="tf-foto">${lama.map((u, k) => `<label class="tf-lama"><input type="checkbox" class="ksh-lama" value="${k}" checked><img src="${_arsEsc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></label>`).join('')}</div>` : ''}
+      </div>
+      <label>Keterangan (opsional)</label><textarea id="ksh-ket" rows="2" placeholder="Mis. disetor 2 slip / bank tutup cuti bersama">${_arsEsc(b.ket || '')}</textarea>
+      <div id="ksh-st" style="font-size:12px;color:#64748b"></div>
+      <button type="button" id="ksh-kirim" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px" onclick="kshKirim(${i})">Simpan setoran</button>
+      <button type="button" onclick="document.getElementById('ksh-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
+    document.body.appendChild(w);
+    const angka = el => Number(String(el.value).replace(/[^\d]/g, '')) || 0;
+    const fmt = el => { const n = angka(el); el.value = n ? n.toLocaleString('id-ID') : ''; };
+    const tot = () => { document.getElementById('ksh-tot').textContent = 'Total disetor: ' + kasRp(angka(document.getElementById('ksh-pt')) + angka(document.getElementById('ksh-ps'))); };
+    ['ksh-pt', 'ksh-ps'].forEach(id => { const el = document.getElementById(id); el.oninput = () => { fmt(el); tot(); }; });
+    const jen = () => { document.getElementById('ksh-f').style.display = w.querySelector('input[name=ksh-j]:checked').value === 'tutup' ? 'none' : ''; };
+    w.querySelectorAll('input[name=ksh-j]').forEach(x => x.onchange = jen); jen(); tot();
+  }
+  async function kshKirim(i) {
+    const d = window._ksh, b = d && (d.baris || [])[i], w = document.getElementById('ksh-ov'); if (!b || !w) return;
+    if (window._peekMode) { showToast('Mode intip — tidak bisa menyimpan'); return; }
+    const tutup = w.querySelector('input[name=ksh-j]:checked').value === 'tutup';
+    const angka = id => Number(String(document.getElementById(id).value).replace(/[^\d]/g, '')) || 0;
+    const pt = angka('ksh-pt'), ps = angka('ksh-ps'), ket = document.getElementById('ksh-ket').value.trim();
+    const files = [...(document.getElementById('ksh-file').files || [])];
+    const lama = [...w.querySelectorAll('.ksh-lama:checked')].map(x => (b.bukti || [])[+x.value]).filter(Boolean);
+    if (!tutup && pt + ps <= 0) { showToast('Isi nominal setoran PT dan/atau Personal'); return; }
+    if (!tutup && !files.length && !lama.length) { showToast('Upload bukti slip setor'); return; }
+    const st = document.getElementById('ksh-st'), btn = document.getElementById('ksh-kirim'); btn.disabled = true; btn.style.opacity = .6;
+    try {
+      const urls = lama.slice();
+      if (!tutup) for (let k = 0; k < files.length; k++) {
+        st.textContent = `⏳ Upload bukti ${k + 1} / ${files.length}…`;
+        let f = files[k]; try { if (/^image\//.test(f.type)) f = await compressImage(f, 300, 1600); } catch (e) {}
+        const j = await uploadDriveAman(f, 'kas_setor/' + Date.now() + '_' + k, s => { st.textContent = s === 'sinyal' ? '📶 Menunggu sinyal…' : '🔁 Mengulang upload…'; });
+        urls.push(j.secure_url || j.url);
+      }
+      st.textContent = '⏳ Menyimpan…';
+      await _rpc('kas_setor_simpan', { p_unit: b.unit, p_tgl: String(b.tgl).slice(0, 10), p_pt: tutup ? 0 : pt, p_personal: tutup ? 0 : ps, p_tutup: tutup, p_ket: ket, p_bukti: tutup ? [] : urls });
+      w.remove(); showToast(tutup ? '✅ Tercatat: belum setor (bank tutup)' : '✅ Setoran tersimpan');
+      await kshMount(currentRole);
+    } catch (e) { st.textContent = '⚠️ ' + (e.message || e); btn.disabled = false; btn.style.opacity = 1; }
   }
   // =============================================================
   // GRPS DASHBOARD LEWAT TASKLIST (27 Des 2026) — COO (Admin) / CEO, HM & Asisten COO (Viewer), tanpa PIN
