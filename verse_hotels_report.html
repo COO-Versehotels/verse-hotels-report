@@ -1779,6 +1779,8 @@
   .tf-foto{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tf-foto img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
   .tf-btns{display:flex;gap:6px;margin-top:8px}.tf-btns button{flex:1;border:none;border-radius:10px;padding:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
   .tf-ok{background:#16a34a;color:#fff}.tf-cat{background:#dcfce7;color:#166534}.tf-no{background:#fee2e2;color:#991b1b}.tf-tandai{background:#1a3a5c;color:#fff}
+  .ksh-w{font-size:12.5px;color:#065f46}.ksh-w b{font-size:14px;color:#065f46!important}
+  .ksh-wj{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;color:#065f46}.ksh-wj b{font-size:19px}
   .ksh-tot{font-size:20px;font-weight:800;color:#065f46;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px}
   .ksh-box{margin:8px 0 4px;padding:10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:6px;cursor:default}
   .ksh-h{font-weight:800;font-size:13.5px;color:#1e3a8a}.ksh-k{font-size:11.5px;color:#475569;line-height:1.45}
@@ -5268,7 +5270,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-04';
+  const APP_VERSION = '2026.12.28-05';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30256,14 +30258,14 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const esc = _arsEsc, HRP = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     const tglP = t => HRP[new Date(t + 'T00:00:00Z').getUTCDay()] + ', ' + kasTglPendek(t);
     const units = d.unit || [], B = d.baris || [], lihat = false;   // 28 Des: mode intip boleh mencoba (simulasi, tidak tersimpan)
-    let h = `<div class="ksh-h">🏦 Setoran per tanggal uang</div><div class="ksh-k">1 tanggal uang = 1 laporan. Isi nominal <b>sesuai slip</b> (rekening PT &amp; Personal) dan upload bukti setor.</div>`;
+    let h = `<div class="ksh-h">🏦 Setoran per tanggal uang</div><div class="ksh-k">1 tanggal uang = 1 laporan. Angka <b>wajib disetor</b> dari Jurnal FO. Isi nominal <b>sesuai slip</b> (rekening PT &amp; Personal) dan upload bukti setor.</div>`;
     units.forEach(u => {
       const L = B.map((b, i) => Object.assign({ i }, b)).filter(b => b.unit === u);
       if (units.length > 1) h += `<div class="ksh-u">${esc(KSH_NAMA[u] || u)}${u === 'Verse Luxe Wahid Hasyim' && units.length > 1 ? ' <small>(sementara)</small>' : ''}</div>`;
       if (!L.length) { h += `<div class="ksh-r ok"><div class="ksh-l"><b>Tidak ada setoran yang perlu dilaporkan</b></div></div>`; return; }
       L.forEach(b => {
         const st = b.sudah ? `✅ PT ${kasRp(b.pt)} · Personal ${kasRp(b.personal)} · ${(b.bukti || []).length} bukti` : b.tutup ? '🏦 Belum setor — bank tutup' + (b.ket ? ' · ' + esc(b.ket) : '') : '⬜ Belum dilaporkan';
-        h += `<div class="ksh-r${b.sudah ? ' ok' : ''}"><div class="ksh-l"><b>Uang ${esc(tglP(String(b.tgl).slice(0, 10)))}</b><small>${st}</small></div>` +
+        h += `<div class="ksh-r${b.sudah ? ' ok' : ''}"><div class="ksh-l"><b>Uang ${esc(tglP(String(b.tgl).slice(0, 10)))}</b>${b.masuk != null ? `<span class="ksh-w">Wajib disetor <b>${kasRp(b.masuk)}</b></span>` : ''}<small>${st}</small></div>` +
           (lihat ? '' : `<button type="button" onclick="kshForm(${b.i})">${b.sudah ? 'Ubah' : 'Isi setoran'}</button>`) + '</div>';
       });
     });
@@ -30286,6 +30288,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     w.innerHTML = `<div class="tf-sh">
       <div style="font-weight:800;font-size:16px;color:#0f172a">🏦 Setoran uang ${HRP[new Date(t + 'T00:00:00Z').getUTCDay()]}, ${kasTglPendek(t)}</div>
       <div class="tf-info">${_arsEsc(KSH_NAMA[b.unit] || b.unit)} · isi nominal persis seperti di slip setor bank.</div>
+      ${b.masuk != null ? `<div class="ksh-wj">Uang tunai tanggal ini (Jurnal FO)<b>${kasRp(b.masuk)}</b></div>` : ''}
       <div class="tf-rd"><label><input type="radio" name="ksh-j" value="setor" ${b.tutup ? '' : 'checked'}> Sudah setor ke bank</label><label><input type="radio" name="ksh-j" value="tutup" ${b.tutup ? 'checked' : ''}> Belum setor — bank tutup / libur</label></div>
       <div id="ksh-f">
         <label>Setoran ke rekening PT (Rp)</label><input type="text" inputmode="numeric" id="ksh-pt" placeholder="0" value="${b.sudah ? Number(b.pt).toLocaleString('id-ID') : ''}">
