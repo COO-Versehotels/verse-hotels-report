@@ -3366,6 +3366,30 @@
   .ck-g9 { background:linear-gradient(135deg,#475569,#1e293b); }
   .ck-g10 { background:linear-gradient(135deg,#14b8a6,#0f766e); }
   .ck-g13 { background:linear-gradient(135deg,#eab308,#a16207); }
+  /* 27 Des 2026: Setoran Cash (COO) */
+  .ck-g14 { background:linear-gradient(135deg,#16a34a,#065f46); }
+  #kas-ov{position:fixed;inset:0;z-index:100400;background:#f1f5f9;display:flex;flex-direction:column}
+  #kas-ov .kas-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:linear-gradient(135deg,#16a34a,#065f46);color:#fff}
+  #kas-ov .kas-bar button{border:none;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:13px;font-weight:800;border-radius:20px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+  #kas-ov .kas-bar b{font-size:14.5px}#kas-ov .kas-bar small{display:block;font-size:11px;color:#d1fae5}
+  #kas-ov .kas-isi{flex:1;overflow:auto;padding:12px;max-width:1100px;width:100%;margin:0 auto;box-sizing:border-box}
+  #kas-ov .kas-load{padding:40px 10px;text-align:center;color:#64748b;font-size:13px}
+  #kas-ov h3{font-size:14px;margin:18px 2px 4px;color:#0f172a}
+  #kas-ov .kas-note{font-size:11.5px;color:#64748b;margin:0 2px 8px}
+  #kas-ov .kas-top{background:#fff;border:1px solid #bbf7d0;border-radius:16px;padding:14px}
+  #kas-ov .kas-h{font-size:13px;color:#065f46}#kas-ov .kas-h small{display:block;color:#64748b;font-size:11.5px}
+  #kas-ov .kas-tot{font-size:26px;font-weight:800;color:#065f46;margin:6px 0 10px}#kas-ov .kas-tot small{font-size:12px;font-weight:600;color:#64748b;margin-left:6px}
+  #kas-ov .kas-us{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:640px){#kas-ov .kas-us{grid-template-columns:repeat(2,1fr)}}
+  #kas-ov .kas-u{background:#f0fdf4;border-radius:12px;padding:9px 10px;font-size:12px}#kas-ov .kas-u span{display:block;color:#475569;font-weight:700}#kas-ov .kas-u b{font-size:15px;color:#0f172a}
+  #kas-ov .kas-u i{display:block;font-style:normal;font-size:11px;margin-top:3px}
+  #kas-ov .kas-w{color:#b45309;font-size:11px}#kas-ov .kas-x{color:#b91c1c;font-size:11px;font-weight:700}#kas-ov .kas-k{font-size:10.5px;color:#64748b;font-weight:500}
+  #kas-ov .kas-tw{overflow:auto;background:#fff;border-radius:14px;border:1px solid #e2e8f0}
+  #kas-ov .kas-t{border-collapse:collapse;width:100%;font-size:12.5px;min-width:560px}
+  #kas-ov .kas-t th,#kas-ov .kas-t td{padding:8px 10px;border-bottom:1px solid #f1f5f9;text-align:right;vertical-align:top;white-space:nowrap}
+  #kas-ov .kas-t th:first-child,#kas-ov .kas-t td:first-child{text-align:left}
+  #kas-ov .kas-t tr:first-child th{background:#f8fafc;font-size:11.5px;color:#475569;position:sticky;top:0}
+  #kas-ov .kas-t tr.kas-now{background:#ecfdf5}
   @media (min-width:900px) {
     .ck-bento { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(142px,auto); gap:14px; padding:12px 16px 28px; }
     .ck.besar { grid-row:span 2; padding:22px; }
@@ -5171,7 +5195,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-15';
+  const APP_VERSION = '2026.12.27-16';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -5184,7 +5208,7 @@
         const r = await fetch('/web-version.json?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
         const v = String((await r.json()).version || '');
         if (!v || v <= APP_VERSION) return;
-        const sibuk = document.querySelector('#grps-ov,#inv-ov,#dfk-ov,#ars-ov,#jt-full,.modal.show,textarea:focus,input:focus') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        const sibuk = document.querySelector('#kas-ov,#grps-ov,#inv-ov,#dfk-ov,#ars-ov,#jt-full,.modal.show,textarea:focus,input:focus') || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
         if (sibuk) return;
         const url = new URL(location.href); url.searchParams.set('_v', Date.now()); location.replace(url.toString());
       } catch (e) {}
@@ -30007,6 +30031,95 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   }
 
   // =============================================================
+  // SETORAN CASH (27 Des 2026) — sementara HANYA Dashboard COO.
+  // Uang tunai per unit per tanggal dari Jurnal FO (kas_harian). HM wajib setor uang hari D pada hari kerja pertama sesudah D;
+  // Sabtu, Minggu & tanggal merah (libur nasional) -> digabung ke hari kerja berikutnya. Cuti bersama = bank buka (hari kerja).
+  // Baris tunai keluar (Cash plus tanpa remark koreksi) tidak mengurangi setoran, ditampilkan "perlu dicek HM".
+  // =============================================================
+  const KAS_UNIT = [['Verse Lite Gajah Mada', 'Lite'], ['Verse Luxe Wahid Hasyim', 'Luxe'], ['Verse Hotel Cirebon', 'Cirebon'], ['Oak Tree Mahakam Blok M', 'Oak']];
+  function kasBoleh() { return currentRole === 'COO' && !window._peekMode; }
+  async function kasMuat(paksa) {
+    if (!kasBoleh()) return null;
+    const C = window._kasC; if (!paksa && C && Date.now() - C.t < 5 * 60e3) return C.d;
+    let d; try { d = await _rpc('kas_setoran_baca', { p_hari: 60 }); } catch (e) { d = { gagal: e.message || String(e) }; }
+    window._kasC = { t: Date.now(), d }; return d;
+  }
+  function kasHitung(d) {
+    const libur = {}, cuti = {}; (d.libur || []).forEach(x => { (x.jenis === 'cuti' ? cuti : libur)[String(x.tgl).slice(0, 10)] = x.nama; });
+    const kerja = t => { const w = new Date(t + 'T00:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && !libur[t]; };
+    const setorTgl = t => { let s = _arsGeser(t, 1), k = 0; while (!kerja(s) && k++ < 15) s = _arsGeser(s, 1); return s; };
+    const kas = {}; let awal = null;
+    (d.kas || []).forEach(x => { const t = String(x.tgl).slice(0, 10); (kas[x.unit] = kas[x.unit] || {})[t] = x; if (!awal || t < awal) awal = t; });
+    const hari = _arsHariIni(), grup = {};   // tanggal setor -> { dari:[tgl transaksi], unit -> {rp, kurang:[tgl tanpa jurnal], keluar:[...]} }
+    if (awal) for (let t = awal; t <= hari; t = _arsGeser(t, 1)) {   // hari ini ikut (setorannya jatuh hari kerja berikutnya)
+      const s = setorTgl(t), g = grup[s] = grup[s] || { tgl: [], u: {} }; g.tgl.push(t);
+      KAS_UNIT.forEach(([u]) => { const x = kas[u] && kas[u][t], c = g.u[u] = g.u[u] || { rp: 0, kurang: [], keluar: [] };
+        if (!x) c.kurang.push(t); else { c.rp += +x.masuk || 0; (x.detail || []).filter(k => !k.koreksi).forEach(k => c.keluar.push(Object.assign({ tgl: t }, k))); } });
+    }
+    return { grup, kas, libur, cuti, kerja, setorTgl, hari };
+  }
+  const kasRp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+  const kasTglPendek = t => { const d = new Date(t + 'T00:00:00Z'), b = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']; return d.getUTCDate() + ' ' + b[d.getUTCMonth()]; };
+  // ringkasan untuk kartu dashboard: setoran yang jatuh tempo hari ini (atau hari kerja berikutnya bila hari ini libur)
+  function kasRingkas(d) {
+    if (!d || d.gagal) return null;
+    const H = kasHitung(d), s = H.kerja(H.hari) ? H.hari : H.setorTgl(H.hari), g = H.grup[s];
+    if (!g) return { s, total: 0, per: {}, cek: 0, kurang: 0, H };
+    let total = 0, cek = 0, kurang = 0; const per = {};
+    KAS_UNIT.forEach(([u, p]) => { const c = g.u[u]; per[p] = c.rp; total += c.rp; cek += c.keluar.length; kurang += c.kurang.length; });
+    return { s, total, per, cek, kurang, tgl: g.tgl, H };
+  }
+  async function kasMaybeShow() { if (!kasBoleh()) return; window._cooKas = kasRingkas(await kasMuat()); try { cooKartu(); } catch (e) {} }
+  async function kasBuka() {
+    if (!kasBoleh()) { showToast('Setoran Cash hanya untuk COO'); return; }
+    document.getElementById('kas-ov')?.remove();
+    const ov = document.createElement('div'); ov.id = 'kas-ov';
+    ov.innerHTML = `<div class="kas-bar"><button type="button" onclick="kasTutup()">← Dashboard</button><div><b>💵 Setoran Cash per Unit</b><small>Dari Jurnal FO · hanya terlihat di dashboard COO</small></div></div><div class="kas-isi"><div class="kas-load">⏳ Memuat…</div></div>`;
+    document.body.appendChild(ov); try { history.pushState({ kas: 1 }, ''); } catch (e) {}
+    const d = await kasMuat(true), isi = ov.querySelector('.kas-isi');
+    if (!d || d.gagal) { isi.innerHTML = `<div class="kas-load">⚠️ ${_arsEsc((d && d.gagal) || 'Gagal memuat')}</div>`; return; }
+    window._cooKas = kasRingkas(d); try { cooKartu(); } catch (e) {}
+    isi.innerHTML = kasHtml(d);
+  }
+  function kasTutup() { document.getElementById('kas-ov')?.remove(); }
+  window.addEventListener('popstate', () => { if (document.getElementById('kas-ov')) kasTutup(); });
+  function kasHtml(d) {
+    const esc = _arsEsc, H = kasHitung(d), R = kasRingkas(d), hariKerja = H.kerja(H.hari);
+    const ket = t => H.libur[t] ? ' 🔴 ' + H.libur[t] : (H.cuti[t] ? ' · ' + H.cuti[t] + ' (bank buka)' : '');
+    const dariLbl = tg => tg.length === 1 ? 'transaksi ' + kasTglPendek(tg[0]) : 'transaksi ' + kasTglPendek(tg[0]) + ' – ' + kasTglPendek(tg[tg.length - 1]);
+    // kotak atas: wajib setor hari ini / hari kerja berikutnya
+    let atas = '';
+    if (R && R.tgl) {
+      const kartuU = KAS_UNIT.map(([u, p]) => { const c = H.grup[R.s].u[u];
+        return `<div class="kas-u"><span>${p}</span><b>${kasRp(c.rp)}</b>${c.kurang.length ? `<i class="kas-w">⏳ Jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload</i>` : ''}${c.keluar.length ? `<i class="kas-x">⚠️ ${c.keluar.length} tunai keluar perlu dicek</i>` : ''}</div>`; }).join('');
+      atas = `<div class="kas-top"><div class="kas-h">${hariKerja ? 'Wajib setor HARI INI' : 'Hari ini libur bank — setoran berikutnya'} · <b>${esc(_arsTglLabel(R.s))}</b><small>${dariLbl(R.tgl)}</small></div><div class="kas-tot">${kasRp(R.total)}<small>total 4 unit</small></div><div class="kas-us">${kartuU}</div></div>`;
+    }
+    // tabel per tanggal setor (terbaru di atas)
+    const tglS = Object.keys(H.grup).sort().reverse().slice(0, 30);
+    const baris = tglS.map(s => { const g = H.grup[s];
+      const sel = KAS_UNIT.map(([u]) => { const c = g.u[u];
+        return `<td>${kasRp(c.rp)}${c.kurang.length ? `<div class="kas-w">⏳ jurnal ${c.kurang.map(kasTglPendek).join(', ')} belum ada</div>` : ''}${c.keluar.length ? `<div class="kas-x">⚠️ ${c.keluar.length} tunai keluar</div>` : ''}</td>`; }).join('');
+      const tot = KAS_UNIT.reduce((a, [u]) => a + g.u[u].rp, 0);
+      return `<tr class="${s === (R && R.s) ? 'kas-now' : ''}"><th>${esc(_arsTglLabel(s))}${ket(s) ? `<div class="kas-k">${esc(ket(s))}</div>` : ''}<div class="kas-k">${dariLbl(g.tgl)}</div></th>${sel}<td><b>${kasRp(tot)}</b></td></tr>`; }).join('');
+    // tunai keluar / salah posting (30 hari)
+    const kel = []; Object.keys(H.kas).forEach(u => Object.keys(H.kas[u]).forEach(t => (H.kas[u][t].detail || []).forEach(k => kel.push(Object.assign({ u, t }, k)))));
+    kel.sort((a, b) => b.t.localeCompare(a.t));
+    const pendek = u => (KAS_UNIT.find(x => x[0] === u) || [u, u])[1];
+    const kelHtml = kel.length ? `<h3>⚠️ Tunai keluar / koreksi di Jurnal FO</h3><div class="kas-note">Baris Cash bernilai plus (uang keluar). <b>Koreksi</b> (remark CORRECTION/void) sudah mengurangi setoran; yang lain <b>tidak</b> mengurangi setoran dan perlu dijelaskan HM.</div><div class="kas-tw"><table class="kas-t"><tr><th>Tanggal</th><th>Unit</th><th>Kamar</th><th>Tamu</th><th>Nominal</th><th>Ket.</th></tr>` +
+      kel.slice(0, 40).map(k => `<tr><td>${kasTglPendek(k.t)}</td><td>${esc(pendek(k.u))}</td><td>${esc(k.kamar)}</td><td>${esc(k.tamu)}${k.ota ? `<div class="kas-k">${esc(k.ota)} · ${esc(k.jam || '')} · ${esc(k.user || '')}</div>` : ''}</td><td>${kasRp(k.amount)}</td><td>${k.koreksi ? 'Koreksi (dikurangkan)' : '<b style="color:#b91c1c">Perlu dicek HM</b>'}${k.remark ? `<div class="kas-k">${esc(k.remark)}</div>` : ''}</td></tr>`).join('') + '</table></div>' : '';
+    // rincian per tanggal transaksi (14 hari terakhir)
+    const tglT = []; for (let i = 1; i <= 14; i++) tglT.push(_arsGeser(H.hari, -i));
+    const rinci = tglT.map(t => `<tr><th>${esc(_arsTglLabel(t))}${ket(t) ? `<div class="kas-k">${esc(ket(t))}</div>` : ''}<div class="kas-k">disetor ${kasTglPendek(H.setorTgl(t))}</div></th>` +
+      KAS_UNIT.map(([u]) => { const x = H.kas[u] && H.kas[u][t]; return `<td>${x ? kasRp(x.masuk) + `<div class="kas-k">${x.n || 0} transaksi</div>` : '<span class="kas-w">jurnal belum ada</span>'}</td>`; }).join('') + '</tr>').join('');
+    const head = '<tr><th>Tanggal</th>' + KAS_UNIT.map(([, p]) => `<th>${p}</th>`).join('');
+    return atas +
+      `<h3>Setoran per tanggal setor</h3><div class="kas-note">Uang tunai hari D disetor hari kerja pertama sesudah D. Sabtu, Minggu &amp; tanggal merah digabung ke hari kerja berikutnya.</div><div class="kas-tw"><table class="kas-t">${head}<th>Total</th></tr>${baris}</table></div>` +
+      kelHtml +
+      `<h3>Uang tunai per tanggal transaksi (14 hari)</h3><div class="kas-tw"><table class="kas-t">${head}</tr>${rinci}</table></div>` +
+      `<div class="kas-note" style="margin-top:10px">Sumber: Jurnal FO (VHP "F/O Journal Transaction") yang di-upload Night Audit, baris "Cash Settlement". Angka tanggal yang jurnalnya belum di-upload belum dihitung.</div>`;
+  }
+
+  // =============================================================
   // GRPS DASHBOARD LEWAT TASKLIST (27 Des 2026) — COO (Admin) / CEO, HM & Asisten COO (Viewer), tanpa PIN
   // Tasklist minta kode sekali pakai (grps_sso_buat, berlaku 2 menit) → GRPS dibuka di dalam Tasklist (?sso=).
   // =============================================================
@@ -30717,6 +30830,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     peta: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     minibar: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8 6h1M8 14v3"/>',
     na: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    kas: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     lain: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     visit: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     lacak: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
@@ -30818,6 +30932,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
         T ? num(T.tunggu ? T.tunggu : T.buka, T.tunggu ? 'perlu disetujui' : 'terbuka') : '', "cooBuka('tf')"),
+      ...(kasBoleh() ? [(() => { const K = window._cooKas;
+        const sub = K ? (K.tgl ? 'Setor ' + kasTglPendek(K.s) + ' · ' + KAS_UNIT.map(u => u[1] + ' ' + kasRp(K.per[u[1]] || 0).replace('Rp ', '')).join(' · ') + (K.kurang ? ' · ⏳ ' + K.kurang + ' jurnal belum ada' : '') + (K.cek ? ' · ⚠️ ' + K.cek + ' perlu dicek' : '') : 'Belum ada data') : 'Uang tunai per unit dari Jurnal FO';
+        return kartu('lebar', 'ck-g14', 'kas', 'Setoran Cash', esc(sub), K ? num(kasRp(K.total), K.s === _arsHariIni() ? 'wajib setor hari ini' : 'setoran ' + kasTglPendek(K.s)) : '', 'kasBuka()'); })()] : []),
       kartu('', 'ck-g13', 'bintang', 'GRPS Dashboard', 'Review OTA · 4 unit · tanpa PIN', '', 'grpsBuka()'),
       kartu('', 'ck-g9', 'lain', 'Lainnya', 'Visit · PDF · Intip · User · Device · Broadcast', '', "cooBuka('lainnya')")
     ].join('');
@@ -31180,7 +31297,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           ${submitted > 0 ? `<span style="font-size:12px;color:var(--gray-400);margin-left:8px;">${avgRolePct}%</span>` : ''}
         </div>`;
     });
-    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { grpsMaybeShow(); } catch(e) {} try { slmMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} try { tfMaybeShow(); } catch(e) {} } } catch(e) {}
+    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { grpsMaybeShow(); } catch(e) {} try { slmMaybeShow(); } catch(e) {} try { kasMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} try { tfMaybeShow(); } catch(e) {} } } catch(e) {}
     try { tbCooRingkas(roles, submittedReports); } catch(e) { console.warn('tbCooRingkas', e); }
     try { cooKartu(); _ckMuatOff(); } catch(e) { console.warn('cooKartu', e); }
     document.getElementById('coo-role-summary').innerHTML = roleSummaryHtml ||
