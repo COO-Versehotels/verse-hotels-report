@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-08';
+  const APP_VERSION = '2026.12.27-09';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -5497,7 +5497,7 @@
           const url = typeof input === 'string' ? input : ((input && input.url) || '');
           const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
           const ours = url.indexOf(SUPA_URL) === 0 || url.indexOf('/api/') === 0 || url.indexOf(location.origin + '/api/') === 0;
-          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|grps_sso_buat|inv_sso_buat|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|robot_ringkas|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status)$/.test(url.split('?')[0]);
+          const readOnlyRpc = /\/rest\/v1\/rpc\/(device_check|admin_devices_list|admin_users_list|notif_list|notif_history|jadwal_baca|live_skor|hod_nilai_baca|coo_nilai_baca|defect_ringkas|defect_sso_buat|grps_sso_buat|inv_sso_buat|inv_selisih_baca|dc_tasklist_belum|hm_audit_baca|app_sesi_cek|robot_ringkas|disiplin_ringkas|disiplin_riwayat|laporan_publik|notif_balasan_saya|peta_live_data|peta_kirim|admin_token_sesi|arsip_wajib|temuan_list|temuan_rangkap_list|na_get|cek_claude_status)$/.test(url.split('?')[0]);
           if (ours && method !== 'GET' && method !== 'HEAD' && !readOnlyRpc) {
             if (Date.now() - _lastPeekToast > 3000) {
               _lastPeekToast = Date.now();
@@ -8583,6 +8583,7 @@
       try { dfkMaybeShow(); } catch(e) { console.warn('dfk', e); }
       try { invMaybeShow(); } catch(e) { console.warn('inv', e); }
       try { grpsMaybeShow(); } catch(e) {}
+      try { slmMaybeShow(); } catch(e) {}
       try { naMaybeShow(); } catch(e) { console.warn('na', e); }
       try { tfMaybeShow(); } catch(e) { console.warn('tf', e); }
       // Kandidat Unit (HM & HR)
@@ -28957,6 +28958,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const dm=await _fetchDefectsMap(ids);
       const box=document.getElementById('ars-isi'); if(!box) return;
       box.innerHTML=(items.length||rc.length) ? _buildDetailUnifiedHTML(role, r.hotel, items, rc, dm) : '<div class="ars-kosong">Detail tugas tidak tersedia untuk laporan ini.</div>';
+      // 27 Des 2026: laporan HM → selisih minibar yang belum ditindaklanjuti (data Verse Stock)
+      if (/^HM /.test(role)) { try { const R = slmRingkas(await slmMuat(), r.tanggal); const h = slmHtml(role.slice(3), R, r.tanggal); if (h) { const d = document.createElement('div'); d.innerHTML = h; box.prepend(d); } } catch (e) {} }
       // 22 Des 2026: laporan Ops HR Manager → tampilkan Audit Laporan HM (bukti WA / alasan) paling atas
       if (role === 'Ops HR Manager') {
         const a = document.createElement('div'); a.id = 'ars-hma'; a.innerHTML = '<div class="ars-kosong">⏳ Memuat Audit Laporan HM…</div>';
@@ -29946,6 +29949,46 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && currentRole && !document.getElementById('dfk-ov')) { try { dfkMaybeShow(); } catch(e) {} } });
 
   // =============================================================
+  // SELISIH MINIBAR (27 Des 2026) — selisih closing Verse Stock yang belum ditindaklanjuti HM
+  // Data dikirim Verse Stock (inv_selisih_baca). Terlambat = menunggu > 2 hari. Tidak memengaruhi KPI.
+  // =============================================================
+  const SLM_BATAS = 2;
+  let _slmCache = null, _slmWaktu = 0;
+  async function slmMuat(paksa) {
+    if (!paksa && _slmCache && Date.now() - _slmWaktu < 5 * 60e3) return _slmCache;
+    try { const r = await _rpc('inv_selisih_baca', {}); _slmCache = Array.isArray(r) ? r : []; _slmWaktu = Date.now(); } catch (e) { _slmCache = _slmCache || null; }
+    return _slmCache;
+  }
+  function _slmHari(tgl, acuan) { if (!tgl) return 0; return Math.max(0, Math.round((new Date((acuan || _arsHariIni()) + 'T00:00:00Z') - new Date(String(tgl).slice(0, 10) + 'T00:00:00Z')) / 864e5)); }
+  function slmRingkas(rows, acuan) {   // -> { unit: {n, telat, tertua} }
+    const o = {};
+    (rows || []).forEach(u => { const L = (u.data || []).filter(x => !acuan || String(x.tgl || '') <= acuan); const h = L.map(x => _slmHari(x.tgl, acuan));
+      o[u.unit] = { n: L.length, telat: h.filter(d => d > SLM_BATAS).length, tertua: h.length ? Math.max(...h) : 0, list: L, diperbarui: u.diperbarui }; });
+    return o;
+  }
+  function slmHtml(unit, R, acuan) {
+    const esc = _arsEsc, x = R && R[unit];
+    if (!x) return '';
+    const head = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">🧃 Selisih Minibar belum dicek HM</b><span style="font-size:11.5px;color:#64748b">${esc(unit)} · data Verse Stock ${_arsJam(x.diperbarui)}</span></div>`;
+    if (!x.n) return `<div class="slm-box" style="border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px;padding:12px 14px;margin:0 0 12px">${head}<div style="font-size:12.5px;color:#15803d;margin-top:6px">✓ Tidak ada selisih minibar yang menunggu.</div></div>`;
+    const rows = x.list.slice().sort((a, b) => String(a.tgl).localeCompare(String(b.tgl))).map(it => { const d = _slmHari(it.tgl, acuan), tl = d > SLM_BATAS;
+      return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #fde68a;font-size:12.5px"><div style="flex:1;min-width:0"><b>${esc(it.nama)}</b><div style="color:#64748b;font-size:11.5px">Closing ${esc(_arsTglLabel(String(it.tgl).slice(0, 10)))} · ${esc(it.shift || '')}${it.staf ? ' · ' + esc(it.staf) : ''} · sistem ${it.sistem} → fisik ${it.fisik}</div></div><span style="font-weight:800;color:${it.selisih < 0 ? '#b91c1c' : '#1d4ed8'}">${it.selisih > 0 ? '+' : ''}${it.selisih}</span><span style="font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:${tl ? '#fee2e2' : '#fef3c7'};color:${tl ? '#b91c1c' : '#92400e'}">${d} hari${tl ? ' · terlambat' : ''}</span></div>`; }).join('');
+    const tombol = (/^HM /.test(currentRole || '') || invBoleh()) ? `<button type="button" onclick="arsTutup&&arsTutup();invBuka('${esc(unit)}')" style="margin-top:8px;border:none;background:#92400e;color:#fff;font:inherit;font-size:12.5px;font-weight:800;border-radius:10px;padding:8px 12px;cursor:pointer">Buka Cek Discrepancy →</button>` : '';
+    return `<div class="slm-box" style="border:1px solid ${x.telat ? '#fecaca' : '#fde68a'};background:${x.telat ? '#fef2f2' : '#fffbeb'};border-radius:14px;padding:12px 14px;margin:0 0 12px">${head}<div style="font-size:12.5px;margin-top:4px;color:#334155"><b>${x.n}</b> selisih menunggu${x.telat ? ` · <b style="color:#b91c1c">${x.telat} terlambat (&gt; ${SLM_BATAS} hari)</b>` : ''}. HM perlu memilih <i>Sesuaikan stok</i> atau <i>Abaikan</i> di menu Cek Discrepancy.</div>${rows}${tombol}</div>`;
+  }
+  async function slmMaybeShow() {
+    if (window._peekMode) return;
+    const hm = /^HM /.test(currentRole || ''), coo = currentRole === 'COO' || currentRole === 'CEO';
+    if (!hm && !coo && !(typeof INV_LIHAT !== 'undefined' && INV_LIHAT.includes(currentRole))) return;
+    const R = slmRingkas(await slmMuat());
+    if (hm) {
+      const u = currentRole.slice(3), x = R[u], sub = document.getElementById('inv-home-sub');
+      if (sub && x && x.n) sub.innerHTML = `<b style="color:#fde68a">⚠️ ${x.n} selisih minibar menunggu dicek${x.telat ? ' · ' + x.telat + ' terlambat' : ''}</b>`;
+    }
+    if (coo) { window._cooSlm = R; try { cooKartu(); } catch (e) {} }
+  }
+
+  // =============================================================
   // GRPS DASHBOARD LEWAT TASKLIST (27 Des 2026) — COO (Admin) / CEO, HM & Asisten COO (Viewer), tanpa PIN
   // Tasklist minta kode sekali pakai (grps_sso_buat, berlaku 2 menit) → GRPS dibuka di dalam Tasklist (?sso=).
   // =============================================================
@@ -30747,7 +30790,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       kartu('lebar', 'ck-g6', 'kamar', 'Pengecekan Kamar', 'Room check HM bulan ini' + (R ? ' · ' + R.total + ' kamar' : '') + (R && R.fu ? ' · ' + R.fu + ' perlu follow up' : '') + (R && R.total ? ' · HK SPV ' + Math.round((R.hk || 0) / R.total * 100) + '%' : ''),
         R ? num((R.total ? Math.round(100 * R.cek / R.total) : 0) + '%', R.cek + ' / ' + R.total) + `<div class="ck-bar"><i style="width:${R.total ? Math.max(2, Math.round(100 * R.cek / R.total)) : 0}%"></i></div>` : num('…'), "cooBuka('kamar')"),
       kartu('', 'ck-g7', 'peta', 'Peta Live', 'Posisi tim sekarang', '', 'openPetaLive()'),
-      kartu('', 'ck-g8', 'minibar', 'Minibar &amp; Stok', 'Minibar · keycard · closing', '', 'invBuka()'),
+      (() => { const S = window._cooSlm, n = S ? Object.values(S).reduce((a, x) => a + x.n, 0) : null, tl = S ? Object.values(S).reduce((a, x) => a + x.telat, 0) : 0;
+        const sub = S ? (n ? [['Verse Lite','Lite'],['Verse Luxe','Luxe'],['Verse Cirebon','Cirebon'],['Oak Tree','Oak']].filter(u => S[u[0]] && S[u[0]].n).map(u => u[1] + ' ' + S[u[0]].n).join(' · ') + (tl ? ' · ⚠️ ' + tl + ' terlambat' : '') : 'Tidak ada selisih menunggu') : 'Minibar · keycard · closing';
+        return kartu('', 'ck-g8', 'minibar', 'Minibar &amp; Stok', esc(sub), S ? num(n, n ? 'selisih menunggu' : 'selisih') : '', 'invBuka()'); })(),
       kartu('lebar', 'ck-g10', 'na', 'Night Audit', (N ? 'Upload In House · Rev · Jurnal FO · ' + N.label : 'Upload In House · Rev · Jurnal FO') + (N && N.err ? ' · ⚠️ ' + N.err + ' file bermasalah' : ''),
         N ? num(N.belum ? N.belum : '✓', N.belum ? 'belum upload' : [N.dini ? N.dini + ' upload sebelum running' : '', N.telat ? N.telat + ' terlambat' : ''].filter(Boolean).join(' · ') || 'lengkap') : '', "cooBuka('na')"),
       kartu('lebar', 'ck-g11', 'lap', 'Temuan Laporan FO', T ? (T.tunggu ? T.tunggu + ' menunggu persetujuan Bapak · ' : '') + T.buka + ' belum ditindaklanjuti' : 'Tindak lanjut temuan Jurnal FO',
@@ -31114,7 +31159,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
           ${submitted > 0 ? `<span style="font-size:12px;color:var(--gray-400);margin-left:8px;">${avgRolePct}%</span>` : ''}
         </div>`;
     });
-    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { grpsMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} try { tfMaybeShow(); } catch(e) {} } } catch(e) {}
+    try { if (currentRole === 'COO' || currentRole === 'CEO') { arsMuat('lh-isi'); lskMuat('lsk-coo'); try { dfkMaybeShow(); } catch(e) {} try { invMaybeShow(); } catch(e) {} try { grpsMaybeShow(); } catch(e) {} try { slmMaybeShow(); } catch(e) {} try { naMaybeShow(); } catch(e) {} try { tfMaybeShow(); } catch(e) {} } } catch(e) {}
     try { tbCooRingkas(roles, submittedReports); } catch(e) { console.warn('tbCooRingkas', e); }
     try { cooKartu(); _ckMuatOff(); } catch(e) { console.warn('cooKartu', e); }
     document.getElementById('coo-role-summary').innerHTML = roleSummaryHtml ||
