@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-14';
+  const APP_VERSION = '2026.12.27-15';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -37285,8 +37285,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     // 27 Des 2026: baris yang jadwalnya belum diisi sama sekali (mis. F&B Kopi Roti Lino) dipisahkan, bukan "tidak sesuai"
     if (!(t.kerja + t.off)) return { t, target, diff: 0, st: 'na', kosong: true, label: 'jadwal belum diisi' };
     // 27 Des 2026: Employee ID 01 Manager · 02 Supervisor · 03 Staff harus PAS; 04 Daily Worker boleh kurang, hanya LEBIH yang ditandai.
-    // Security (shift 12 jam): acuan 20–21 hari (Staff boleh 20 atau 21; Daily Worker merah bila > 21).
-    const dw = String(b.level || '') === '04', sec = b.dept === 'SEC' || /^security$/i.test(String(b.jabatan || '').trim());
+    // Security Luxe & Oak Tree (shift 12 jam): acuan 20–21 hari (Staff boleh 20 atau 21; Daily Worker merah bila > 21).
+    const dw = String(b.level || '') === '04', sec = (b.unit === 'LUXE' || b.unit === 'OAK') && (b.dept === 'SEC' || /^security$/i.test(String(b.jabatan || '').trim()));   // Security 12 jam hanya Luxe & Oak Tree (Lite & Cirebon ikut OPS)
     const lo = sec ? 20 : target, hi = sec ? 21 : target;
     const diff = t.kerja > hi ? t.kerja - hi : (t.kerja < lo ? t.kerja - lo : 0);
     const st = diff === 0 ? 'ok' : (dw && diff < 0 ? 'ok' : 'bad');
@@ -37320,7 +37320,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
 
     if (nTarget) {
       const pi = (jtData.periode || []).filter(x => x.periode === jtPer && x.ops != null)[0] || {};
-      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Manager, SPV & Staff (Employee ID 01–03): lebih atau kurang ditandai merah · Daily Worker (04): hanya bila LEBIH · Security (12 jam): 20–21 hari.' + (allRows.filter(b => _jtStat(b).kosong).length ? ' · ' + allRows.filter(b => _jtStat(b).kosong).length + ' baris jadwal belum diisi.' : '');
+      const acuan = 'Acuan periode ini: OPS ' + (pi.ops != null ? pi.ops : '-') + ' hari \u00b7 BO ' + (pi.bo != null ? pi.bo : '-') + ' hari. Manager, SPV & Staff (Employee ID 01–03): lebih atau kurang ditandai merah · Daily Worker (04): hanya bila LEBIH · Security Luxe & Oak (12 jam): 20–21 hari.' + (allRows.filter(b => _jtStat(b).kosong).length ? ' · ' + allRows.filter(b => _jtStat(b).kosong).length + ' baris jadwal belum diisi.' : '');
       if (nBad) h += '<button class="jt-alert" onclick="jtSetBad(' + (!jtOnlyBad) + ')"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i><div style="flex:1;"><b>' + nBad + ' orang total hari kerja tidak sesuai acuan</b><small>' + acuan + '</small></div><span style="font-size:12px;font-weight:800;color:#B42318;white-space:nowrap;">' + (jtOnlyBad ? 'Tampilkan semua' : 'Lihat saja') + '</span></button>';
       else h += '<div class="jt-alert good"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></i><div style="flex:1;"><b>Semua total hari kerja sesuai acuan</b><small>' + acuan + '</small></div></div>';
     }
