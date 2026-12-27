@@ -5171,7 +5171,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.27-11';
+  const APP_VERSION = '2026.12.27-12';
   const APP_VERSION_KEY = 'verse_app_version';
 
   (function _checkAppVersion() {
@@ -37394,11 +37394,13 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         const bg = isEO ? '#F4CCCC;color:#7A1F1F' : isPH ? '#B6D7A8;color:#1D4A1A' : isCT ? '#D9D2E9;color:#3B2F7A' : ch ? '#FFFF00;color:#000' : warna[g];
         t += '<td style="background:' + bg + ';text-align:center;font-weight:800;padding:6px 2px;border:1px solid #EEECF5;' + (i === today ? 'box-shadow:inset 0 0 0 2px #4A3AA7;' : '') + '"' + (isEO ? ' title="EO (Extra Off)"' : isPH ? ' title="PH (Public Holiday)"' : isCT ? ' title="Cuti"' : '') + '>' + _jtEsc(code) + (isEO ? '<br><small>EO</small>' : isPH ? '<br><small>PH</small>' : isCT ? '<br><small>Cuti</small>' : '') + '</td>';
       }
-      t += '<td style="text-align:center;font-weight:800;border-bottom:1px solid #E3E0EE;padding:0 8px;">' + st.t.kerja + '</td></tr>';
+      // 27 Des 2026: total diberi warna seperti tampilan ringkas — merah = tidak sesuai acuan, hijau = sesuai
+      const tc = st.st === 'bad' ? 'background:#D92D20;color:#fff;' : st.st === 'ok' ? 'background:#DDF3E4;color:#116B36;' : '';
+      t += '<td style="text-align:center;font-weight:800;border-bottom:1px solid #E3E0EE;padding:4px 8px;' + tc + '" title="' + _jtEsc(st.target != null ? 'Acuan ' + st.target + ' hari · ' + (st.label || '') : 'Belum ada acuan') + '">' + st.t.kerja + (st.st === 'bad' ? '<br><small style="font-size:10.5px">' + _jtEsc(st.label) + '</small>' : (st.dw && st.diff < 0 ? '<br><small style="font-size:10px">DW ok</small>' : '')) + '</td></tr>';
     });
     t += '</tbody></table>';
     const leg = '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 12px;font-size:11.5px;background:#fff;color:#1E1B2E;border-top:1px solid #E3E0EE;">'
-      + '<span><b style="background:#F4CCCC;padding:1px 8px;border-radius:5px;">Pink</b> EO (Extra Off)</span><span><b style="background:#B6D7A8;padding:1px 8px;border-radius:5px;">Hijau</b> PH (Public Holiday)</span><span><b style="background:#D9D2E9;padding:1px 8px;border-radius:5px;">Ungu muda</b> Cuti</span><span><b style="background:#FFFF00;padding:1px 8px;border-radius:5px;">Kuning</b> beda dari Master</span><span><b style="background:#6FA8DC;padding:1px 8px;border-radius:5px;">Biru</b> dayoff</span><span><b style="background:#F6B26B;padding:1px 8px;border-radius:5px;">Oranye</b> hari Minggu</span><span>Garis tebal = pergantian bulan · kotak ungu/kuning = hari ini</span></div>';
+      + '<span><b style="background:#F4CCCC;padding:1px 8px;border-radius:5px;">Pink</b> EO (Extra Off)</span><span><b style="background:#B6D7A8;padding:1px 8px;border-radius:5px;">Hijau</b> PH (Public Holiday)</span><span><b style="background:#D9D2E9;padding:1px 8px;border-radius:5px;">Ungu muda</b> Cuti</span><span><b style="background:#FFFF00;padding:1px 8px;border-radius:5px;">Kuning</b> beda dari Master</span><span><b style="background:#6FA8DC;padding:1px 8px;border-radius:5px;">Biru</b> dayoff</span><span><b style="background:#F6B26B;padding:1px 8px;border-radius:5px;">Oranye</b> hari Minggu</span><span><b style="background:#D92D20;color:#fff;padding:1px 8px;border-radius:5px;">Merah</b> hari kerja tidak sesuai acuan</span><span>Garis tebal = pergantian bulan · kotak ungu/kuning = hari ini</span></div>';
     const ov = document.createElement('div');
     ov.id = 'jt-full';
     ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#F4F2FB;display:flex;flex-direction:column;';
