@@ -5270,7 +5270,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-11';
+  const APP_VERSION = '2026.12.28-12';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -38096,7 +38096,9 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       const info = jvCodeInfo(code);
       let badgeHtml;
       if (info) {
-        badgeHtml = '<div style="display:flex;align-items:center;gap:6px;background:' + info.color + ';color:' + info.fontColor + ';border-radius:10px;padding:7px 12px;flex-shrink:0;font-size:12px;font-weight:700;max-width:58%;text-align:right;line-height:1.25;">' + jvEsc(info.label === 'Libur' ? (jvHariIni && jvHariIni.isPH ? (jvHariIni.phCuti ? 'Libur · ' + jvHariIni.phName : 'Libur Public Holiday · ' + jvHariIni.phName) : 'Libur') : code) + '</div>';
+        badgeHtml = '<div style="display:flex;align-items:center;gap:6px;background:' + info.color + ';color:' + info.fontColor + ';border-radius:10px;padding:7px 12px;flex-shrink:0;font-size:12px;font-weight:700;max-width:42%;text-align:center;line-height:1.2;flex-direction:column;">' + (info.label === 'Libur' && jvHariIni && jvHariIni.isPH
+          ? '<span>' + (jvHariIni.phCuti ? 'Libur Cuti Bersama' : 'Libur Public Holiday') + '</span><small style="font-size:10.5px;font-weight:600;opacity:.9;">' + jvEsc(jvHariIni.phName) + '</small>'
+          : jvEsc(info.label === 'Libur' ? 'Libur' : code)) + '</div>';
       } else {
         badgeHtml = '<div style="display:flex;align-items:center;gap:6px;background:#F2F2F0;color:#8A8A92;border:1.5px dashed #D5D5D0;border-radius:10px;padding:6.5px 12px;flex-shrink:0;font-size:12px;font-weight:600;">Isi jadwal</div>';
       }
