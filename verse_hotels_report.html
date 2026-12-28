@@ -5270,7 +5270,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-05';
+  const APP_VERSION = '2026.12.28-06';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -6326,7 +6326,7 @@
           const r = await plugin.shareFile({ url: abs, fileName: 'CAP_video_' + Date.now() + '.mp4', mimeType: 'video/mp4', saveGallery: true });
           if (r && r.saved) showToast('✅ Video juga tersimpan di Galeri (album Verse Apps)');
         } catch (e) { if (!/abort|cancel/i.test(String(e && e.message))) showToast('Gagal membagikan video — coba lagi'); }
-        finally { set('📤 Bagikan'); }
+        finally { set('📤 Kirim ke WA'); }
         return;
       }
       // APK lama: buka di Google Drive → ⋮ → Kirim salinan → WhatsApp
@@ -6343,7 +6343,7 @@
       showToast('📥 Video tersimpan di folder Download — kirim dari sana ke WA');
     } catch (e) {
       if (!/abort|cancel/i.test(String(e && e.message))) showToast('Gagal membagikan video');
-    } finally { set('📤 Bagikan'); }
+    } finally { set('📤 Kirim ke WA'); }
   }
 
   function closePhotoViewer() {
@@ -7935,13 +7935,15 @@
       if (list) {
         list.innerHTML = urls.map((f, i) => {
           const isImg = f.type && f.type.startsWith('image/');
+          const isVid = !isImg && _isVideoFile(f);   // 28 Des 2026: draft dipulihkan -> video tetap bisa dikirim ke WA (ber-cap waktu)
           return '<div class="file-preview-item" style="display:flex;align-items:center;gap:6px;padding:4px 0;">' +
-            (isImg
+            (isVid ? '<span style="font-size:20px;">🎥</span>' : isImg
               ? '<a href="' + f.url + '" target="_blank" style="flex-shrink:0;"><img src="' + thumbSrc_(f.url) + '" style="width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--gray-200);display:block;"></a>'
               : '<span style="font-size:20px;">📄</span>') +
-            '<a href="' + f.url + '" target="_blank" style="font-size:12px;color:var(--navy);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (f.name || 'File ' + (i+1)) + '</a>' +
+            '<a href="' + (isVid ? (_videoDirect(f.url).buka || f.url) : f.url) + '" target="_blank" style="font-size:12px;color:var(--navy);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (isVid ? '▶ ' : '') + (f.name || 'File ' + (i+1)) + '</a>' +
+            (isVid ? '<button type="button" onclick="bagikanVideo(\'' + f.url.replace(/'/g, '') + '\', this)" style="font-size:12px;font-weight:800;padding:7px 10px;border-radius:8px;border:none;background:#16a34a;color:#fff;white-space:nowrap;">📤 Kirim ke WA</button>' : '') +
             '<button class="file-remove-btn" onclick="removeFile(\'' + taskId + '\',' + i + ')">🗑️</button>' +
-            '</div>';
+            '</div>' + (isVid ? '<div style="font-size:11px;color:#b45309;font-weight:700;margin:-2px 0 4px 26px;">⚠️ Kirim ke WA lewat tombol hijau ini — video di galeri HP belum ada cap waktu.</div>' : '');
         }).join('') + '<div style="font-size:10px;color:var(--green);margin-top:2px;font-weight:600;">✅ ' + urls.length + ' file tersimpan</div>';
       }
       try { _lokRefresh(taskId); } catch (e) {}
@@ -11993,9 +11995,9 @@
             ? '<a href="' + fileUrl + '" target="_blank" style="flex-shrink:0;"><img src="' + thumbSrc_(fileUrl) + '" style="width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--gray-200);display:block;"></a>'
             : '<span style="font-size:20px;">📄</span>') +
           '<a href="' + (isVid ? (_videoDirect(fileUrl).buka || fileUrl) : fileUrl) + '" target="_blank" style="font-size:12px;color:var(--navy);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (isVid ? '▶ ' : '') + fileName + '</a>' +
-          (isVid ? '<button type="button" onclick="bagikanVideo(\'' + fileUrl.replace(/'/g, '') + '\', this)" style="font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);white-space:nowrap;">📤 Bagikan</button>' : '') +
+          (isVid ? '<button type="button" onclick="bagikanVideo(\'' + fileUrl.replace(/'/g, '') + '\', this)" style="font-size:12px;font-weight:800;padding:7px 10px;border-radius:8px;border:none;background:#16a34a;color:#fff;white-space:nowrap;">📤 Kirim ke WA</button>' : '') +
           '<button class="file-remove-btn" onclick="removeFile(\'' + taskId + '\',' + i + ')">🗑️</button>' +
-          '</div>';
+          '</div>' + (isVid ? '<div style="font-size:11px;color:#b45309;font-weight:700;margin:-2px 0 4px 26px;">⚠️ Kirim ke WA lewat tombol hijau ini — video di galeri HP belum ada cap waktu.</div>' : '');
       }).join('') + htmlAntre + '<div style="font-size:10px;color:var(--gray-400);margin-top:4px;font-weight:600;">🕐 Upload pukul ' + time + ' WIB</div>';
     } else if (antre.length > 0) {
       list.innerHTML = htmlAntre;
