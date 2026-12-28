@@ -5270,7 +5270,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-08';
+  const APP_VERSION = '2026.12.28-09';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -30185,9 +30185,23 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const d = await kasMuat(true), isi = ov.querySelector('.kas-isi');
     if (!d || d.gagal) { isi.innerHTML = `<div class="kas-load">⚠️ ${_arsEsc((d && d.gagal) || 'Gagal memuat')}</div>`; return; }
     window._cooKas = kasRingkas(d); try { cooKartu(); } catch (e) {}
-    isi.innerHTML = kasHtml(d);
+    isi.innerHTML = kasHtml(d); window._kasSig = kasSig(d);
+    // 28 Des 2026: selama halaman terbuka, cek tiap 30 detik — laporan setor HM / Jurnal FO baru langsung tampil
+    clearInterval(window._kasIv); window._kasIv = setInterval(kasSegar, 30000);
   }
-  function kasTutup() { document.getElementById('kas-ov')?.remove(); }
+  const kasSig = d => JSON.stringify([(d && d.setor) || [], ((d && d.kas) || []).map(k => k.unit + k.tgl + k.diperbarui)]);
+  async function kasSegar() {
+    const ov = document.getElementById('kas-ov'); if (!ov) { clearInterval(window._kasIv); return; }
+    if (document.hidden) return;
+    const d = await kasMuat(true); if (!d || d.gagal) return;
+    const sig = kasSig(d); if (sig === window._kasSig) return; window._kasSig = sig;
+    const isi = ov.querySelector('.kas-isi'); if (!isi) return;
+    const buka = [...isi.querySelectorAll('details[open] > summary')].map(x => x.textContent.slice(0, 40)), top = isi.scrollTop;
+    window._cooKas = kasRingkas(d); try { cooKartu(); } catch (e) {}
+    isi.innerHTML = kasHtml(d); isi.scrollTop = top;
+    isi.querySelectorAll('details > summary').forEach(x => { if (buka.includes(x.textContent.slice(0, 40))) x.parentNode.open = true; });
+  }
+  function kasTutup() { clearInterval(window._kasIv); document.getElementById('kas-ov')?.remove(); }
   window.addEventListener('popstate', () => { if (document.getElementById('kas-ov')) kasTutup(); });
   // 27 Des 2026: tampilan PER UNIT (tab Lite/Luxe/Cirebon/Oak), daftar vertikal tanpa geser ke samping (HP)
   function kasPilih(i) { window._kasU = i; const d = window._kasC && window._kasC.d, isi = document.querySelector('#kas-ov .kas-isi'); if (d && isi) { isi.innerHTML = kasHtml(d); isi.scrollTop = 0; } }
