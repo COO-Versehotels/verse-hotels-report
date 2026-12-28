@@ -5270,7 +5270,7 @@
   // =============================================================
   // Update angka di bawah setiap kali deploy file baru yang penting.
   // Format: YYYY.MM.DD-NN (NN = increment harian)
-  const APP_VERSION = '2026.12.28-07';
+  const APP_VERSION = '2026.12.28-08';
   const APP_VERSION_KEY = 'verse_app_version';
 
   // 27 Des 2026: aplikasi yang sudah terbuka (HP tidak pernah ditutup) ikut memperbarui diri — cek versi terbaru saat aplikasi
@@ -7943,7 +7943,7 @@
             '<a href="' + (isVid ? (_videoDirect(f.url).buka || f.url) : f.url) + '" target="_blank" style="font-size:12px;color:var(--navy);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (isVid ? '▶ ' : '') + (f.name || 'File ' + (i+1)) + '</a>' +
             (isVid ? '<button type="button" onclick="bagikanVideo(\'' + f.url.replace(/'/g, '') + '\', this)" style="font-size:12px;font-weight:800;padding:7px 10px;border-radius:8px;border:none;background:#16a34a;color:#fff;white-space:nowrap;">📤 Kirim ke WA</button>' : '') +
             '<button class="file-remove-btn" onclick="removeFile(\'' + taskId + '\',' + i + ')">🗑️</button>' +
-            (isVid ? '<div style="flex-basis:100%;font-size:11px;color:#b45309;font-weight:700;padding-left:26px;">⚠️ Kirim ke WA lewat tombol hijau ini — video di galeri HP belum ada cap waktu.</div>' : '') + '</div>';
+            (isVid ? '<div style="flex-basis:100%;font-size:11px;color:#b45309;font-weight:700;padding-left:26px;">⚠️ Kirim ke WA lewat tombol hijau ini. Video ber-cap waktu ada di Galeri album \"Verse Apps\" — video di Kamera/Galeri biasa TANPA cap waktu.</div>' : '') + '</div>';
         }).join('') + '<div style="font-size:10px;color:var(--green);margin-top:2px;font-weight:600;">✅ ' + urls.length + ' file tersimpan</div>';
       }
       try { _lokRefresh(taskId); } catch (e) {}
@@ -11703,6 +11703,19 @@
   }
   async function _galeriSesudahUpload(job) {
     if (job.galeriSelesai) return; job.galeriSelesai = true;
+    // 28 Des 2026 (COO): video BER-CAP WAKTU juga disimpan ke galeri HP (album "Verse Apps") sebagai cadangan dokumentasi.
+    // Butuh APK Build 31+ (saveVideoToGallery); APK lama tetap bisa lewat tombol "Kirim ke WA" (ikut tersimpan ke galeri).
+    if (job.url && /^video\//.test(job.type || '')) {
+      try {
+        const plugin = _nativePhotoPlugin();
+        if (plugin && plugin.saveVideoToGallery) {
+          const d = _videoDirect(job.url), abs = new URL(d.src || job.url, location.href).href;
+          plugin.saveVideoToGallery({ url: abs, fileName: 'CAP_' + String(job.name || 'video').replace(/^.*?—\s*/, '').replace(/^CAP_/, '').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]/g, '_') + '.mp4' })
+            .then(r => { if (r && r.saved && !localStorage.getItem('verse_vgal_notice')) { localStorage.setItem('verse_vgal_notice', '1'); showToast('🎥 Video ber-cap waktu tersimpan di Galeri (album "Verse Apps")'); } }).catch(() => {});
+        }
+      } catch (e) {}
+      return;
+    }
     let g = job.galeri;
     // Salinan galeri (1600 px, cap jam yang SAMA dengan foto upload) dibuat sesudah upload — tidak berebut tenaga HP
     if (!g && job.galeriSumber) { try { g = await stampImageTimestamp(job.galeriSumber, job.galeriWaktu); if (g === job.galeriSumber) g = null; } catch(e) { g = null; } }
@@ -11997,7 +12010,7 @@
           '<a href="' + (isVid ? (_videoDirect(fileUrl).buka || fileUrl) : fileUrl) + '" target="_blank" style="font-size:12px;color:var(--navy);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (isVid ? '▶ ' : '') + fileName + '</a>' +
           (isVid ? '<button type="button" onclick="bagikanVideo(\'' + fileUrl.replace(/'/g, '') + '\', this)" style="font-size:12px;font-weight:800;padding:7px 10px;border-radius:8px;border:none;background:#16a34a;color:#fff;white-space:nowrap;">📤 Kirim ke WA</button>' : '') +
           '<button class="file-remove-btn" onclick="removeFile(\'' + taskId + '\',' + i + ')">🗑️</button>' +
-          (isVid ? '<div style="flex-basis:100%;font-size:11px;color:#b45309;font-weight:700;padding-left:26px;">⚠️ Kirim ke WA lewat tombol hijau ini — video di galeri HP belum ada cap waktu.</div>' : '') + '</div>';
+          (isVid ? '<div style="flex-basis:100%;font-size:11px;color:#b45309;font-weight:700;padding-left:26px;">⚠️ Kirim ke WA lewat tombol hijau ini. Video ber-cap waktu ada di Galeri album \"Verse Apps\" — video di Kamera/Galeri biasa TANPA cap waktu.</div>' : '') + '</div>';
       }).join('') + htmlAntre + '<div style="font-size:10px;color:var(--gray-400);margin-top:4px;font-weight:600;">🕐 Upload pukul ' + time + ' WIB</div>';
     } else if (antre.length > 0) {
       list.innerHTML = htmlAntre;

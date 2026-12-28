@@ -189,6 +189,66 @@ public class VerseBiometricPlugin extends Plugin {
         }).start();
     }
 
+    /**
+     * Build 31 (28 Des 2026): simpan video BER-CAP WAKTU ke galeri (album "Verse Apps" di Movies) TANPA membuka menu share,
+     * supaya cadangan dokumentasi di HP juga ber-cap waktu. JS: saveVideoToGallery({ url, fileName }) -> { saved }.
+     */
+    @PluginMethod
+    public void saveVideoToGallery(final PluginCall call) {
+        final String url = call.getString("url", "");
+        final String name = call.getString("fileName", "CAP_video_" + System.currentTimeMillis() + ".mp4");
+        if (url == null || !url.startsWith("https://")) { call.reject("URL tidak valid"); return; }
+        new Thread(() -> {
+            JSObject ret = new JSObject();
+            try {
+                File dir = new File(getContext().getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                con.setConnectTimeout(20000); con.setReadTimeout(90000); con.setInstanceFollowRedirects(true);
+                int code = con.getResponseCode();
+                if (code < 200 || code >= 300) throw new Exception("unduh gagal (" + code + ")");
+                try (java.io.InputStream in = con.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                }
+                con.disconnect();
+                if (f.length() == 0) throw new Exception("file kosong");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentResolver resolver = getContext().getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+                    values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+                    values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Verse Apps");
+                    values.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    Uri g = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                    if (g == null) throw new Exception("Gagal membuat file galeri");
+                    try (OutputStream os = resolver.openOutputStream(g); java.io.FileInputStream fis = new java.io.FileInputStream(f)) {
+                        byte[] buf = new byte[65536]; int n;
+                        while ((n = fis.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                    values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0);
+                    resolver.update(g, values, null, null);
+                } else {
+                    if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) throw new Exception("permission");
+                    File gd = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Verse Apps");
+                    if (!gd.exists()) gd.mkdirs();
+                    File out = new File(gd, name);
+                    try (java.io.FileInputStream fis = new java.io.FileInputStream(f); FileOutputStream fos = new FileOutputStream(out)) {
+                        byte[] buf = new byte[65536]; int n;
+                        while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+                    }
+                    MediaScannerConnection.scanFile(getContext(), new String[] { out.getAbsolutePath() }, new String[] { "video/mp4" }, null);
+                }
+                try { f.delete(); } catch (Exception ignore) {}
+                ret.put("saved", true);
+            } catch (Exception e) {
+                ret.put("saved", false); ret.put("error", String.valueOf(e.getMessage()));
+            }
+            call.resolve(ret);
+        }).start();
+    }
+
     /** Bagikan foto lewat menu share Android (WA, dll). Pakai uri galeri atau base64. */
     @PluginMethod
     public void shareImage(PluginCall call) {
