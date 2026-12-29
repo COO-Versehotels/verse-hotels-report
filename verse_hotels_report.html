@@ -1782,6 +1782,7 @@
   .ksh-w{font-size:12.5px;color:#065f46}.ksh-w b{font-size:14px;color:#065f46!important}
   .ksh-wj{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;color:#065f46}.ksh-wj b{font-size:19px}
   .ksh-tot{font-size:20px;font-weight:800;color:#065f46;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px}
+  .ksh-daftar{margin-top:6px;display:flex;flex-direction:column;gap:4px}.ksh-fl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1f5f9;border-radius:8px;padding:6px 8px;font-size:12px;color:#0f172a;word-break:break-all}.ksh-fl button{border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font:inherit;font-weight:700;cursor:pointer}.ksh-fl-k{font-size:11px;color:#64748b}.ksh-err{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;font-weight:700;font-size:13px}
   .ksh-box{margin:8px 0 4px;padding:10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:6px;cursor:default}
   .ksh-h{font-weight:800;font-size:13.5px;color:#1e3a8a}.ksh-k{font-size:11.5px;color:#475569;line-height:1.45}
   .ksh-u{font-weight:800;font-size:12.5px;color:#0f172a;margin-top:4px}.ksh-u small{font-weight:600;color:#64748b}
@@ -30326,10 +30327,11 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         <label style="display:block;margin-top:10px">Upload bukti slip setor — wajib</label>
         <div class="tf-info">Upload <b>semua slip setor bank untuk uang tanggal ${kasTglPendek(t)}</b>: slip ke rekening <b>PT</b> dan slip ke rekening <b>Personal</b>. Bila hanya setor ke salah satu rekening, cukup slip itu saja. Boleh pilih beberapa foto sekaligus.</div>
         <input type="file" id="ksh-file" accept="image/*,application/pdf,.pdf" multiple>
+        <div id="ksh-daftar" class="ksh-daftar"></div>
         ${lama.length ? `<div style="font-size:12px;color:#334155;font-weight:700;margin-top:6px">Bukti sebelumnya (hilangkan centang untuk membuang):</div><div class="tf-foto">${lama.map((u, k) => `<label class="tf-lama"><input type="checkbox" class="ksh-lama" value="${k}" checked><img src="${_arsEsc(/\.pdf(\?|$)/i.test(u) ? thumbSrc_(u) : u)}" alt=""></label>`).join('')}</div>` : ''}
       </div>
       <label id="ksh-ket-l">Keterangan (opsional)</label><textarea id="ksh-ket" rows="2" placeholder="">${_arsEsc(b.ket || '')}</textarea>
-      <div id="ksh-st" style="font-size:12px;color:#64748b"></div>
+      <div id="ksh-st" style="font-size:13px;color:#64748b"></div>
       <button type="button" id="ksh-kirim" class="na-btn" style="border:none;font:inherit;font-size:14px;font-weight:800;padding:12px" onclick="kshKirim(${i})">Simpan setoran</button>
       <button type="button" onclick="document.getElementById('ksh-ov').remove()" style="border:none;background:none;font:inherit;color:#64748b;padding:8px;cursor:pointer">Batal</button></div>`;
     document.body.appendChild(w);
@@ -30343,6 +30345,20 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       document.getElementById('ksh-ket').placeholder = tp ? 'Mis. bank tutup — libur Natal / cuti bersama' : 'Mis. slip Personal disetor di cabang lain';
       document.getElementById('ksh-kirim').textContent = tp ? 'Simpan laporan belum setor' : 'Simpan setoran'; };
     w.querySelectorAll('input[name=ksh-j]').forEach(x => x.onchange = jen); jen(); tot();
+    // 29 Des 2026: foto slip DITAMBAHKAN tiap kali pilih file (dulu pilihan kedua mengganti yang pertama -> HM Oak tidak bisa
+    // memilih slip PT & Personal satu per satu, Simpan selalu ditolak "upload 2 slip")
+    window._kshFiles = [];
+    const daftar = () => { const el = document.getElementById('ksh-daftar'); if (!el) return; const F = window._kshFiles;
+      el.innerHTML = F.length ? F.map((f, k) => `<div class="ksh-fl"><span>📎 Slip ${k + 1}: ${_arsEsc(f.name || 'foto')}</span><button type="button" onclick="kshBuang(${k})">✕</button></div>`).join('') +
+        '<div class="ksh-fl-k">Ketuk "Choose Files / Pilih File" lagi untuk menambah slip berikutnya.</div>' : ''; };
+    window._kshDaftar = daftar;
+    const inp = document.getElementById('ksh-file');
+    inp.onchange = () => { [...(inp.files || [])].forEach(f => window._kshFiles.push(f)); inp.value = ''; daftar(); kshPesan(''); };
+  }
+  function kshBuang(k) { (window._kshFiles || []).splice(k, 1); if (window._kshDaftar) window._kshDaftar(); }
+  function kshPesan(m) {   // 29 Des 2026: pesan peringatan tetap tampil merah di atas tombol Simpan (toast mudah tertutup keyboard)
+    const st = document.getElementById('ksh-st'); if (!st) return;
+    st.innerHTML = m ? '<div class="ksh-err">⚠️ ' + _arsEsc(m) + '</div>' : ''; if (m) { showToast('⚠️ ' + m); try { st.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
   }
   async function kshKirim(i) {
     const d = window._ksh, b = d && (d.baris || [])[i], w = document.getElementById('ksh-ov'); if (!b || !w) return;
@@ -30350,12 +30366,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const tutup = w.querySelector('input[name=ksh-j]:checked').value === 'tutup';
     const angka = id => Number(String(document.getElementById(id).value).replace(/[^\d]/g, '')) || 0;
     const pt = angka('ksh-pt'), ps = angka('ksh-ps'), ket = document.getElementById('ksh-ket').value.trim();
-    const files = [...(document.getElementById('ksh-file').files || [])];
+    const files = (window._kshFiles || []).slice();
     const lama = [...w.querySelectorAll('.ksh-lama:checked')].map(x => (b.bukti || [])[+x.value]).filter(Boolean);
-    if (tutup && !ket) { showToast('Isi alasan belum setor'); return; }
-    if (!tutup && pt + ps <= 0) { showToast('Isi nominal setoran PT dan/atau Personal'); return; }
-    if (!tutup && !files.length && !lama.length) { showToast('Upload bukti slip setor'); return; }
-    if (!tutup && pt > 0 && ps > 0 && files.length + lama.length < 2) { showToast('Setor ke PT dan Personal → upload 2 slip (slip PT dan slip Personal)'); return; }
+    if (tutup && !ket) { kshPesan('Isi alasan belum setor'); return; }
+    if (!tutup && pt + ps <= 0) { kshPesan('Isi nominal setoran PT dan/atau Personal'); return; }
+    if (!tutup && !files.length && !lama.length) { kshPesan('Upload bukti slip setor'); return; }
+    if (!tutup && pt > 0 && ps > 0 && files.length + lama.length < 2) { kshPesan('Setor ke PT dan Personal → upload 2 slip (slip PT dan slip Personal). Baru ' + (files.length + lama.length) + ' slip — ketuk Pilih File lagi untuk menambah slip kedua.'); return; }
     const st = document.getElementById('ksh-st'), btn = document.getElementById('ksh-kirim'); btn.disabled = true; btn.style.opacity = .6;
     try {
       const urls = lama.slice();
@@ -30374,7 +30390,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       await _rpc('kas_setor_simpan', { p_unit: b.unit, p_tgl: String(b.tgl).slice(0, 10), p_pt: tutup ? 0 : pt, p_personal: tutup ? 0 : ps, p_tutup: tutup, p_ket: ket, p_bukti: tutup ? [] : urls });
       w.remove(); showToast(tutup ? '✅ Tercatat: belum setor (bank tutup)' : '✅ Setoran tersimpan');
       await kshMount(currentRole);
-    } catch (e) { st.textContent = '⚠️ ' + (e.message || e); btn.disabled = false; btn.style.opacity = 1; }
+    } catch (e) { kshPesan(e.message || String(e)); btn.disabled = false; btn.style.opacity = 1; }
   }
   // =============================================================
   // GRPS DASHBOARD LEWAT TASKLIST (27 Des 2026) — COO (Admin) / CEO, HM & Asisten COO (Viewer), tanpa PIN
