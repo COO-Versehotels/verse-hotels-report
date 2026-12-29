@@ -1782,6 +1782,7 @@
   .ksh-w{font-size:12.5px;color:#065f46}.ksh-w b{font-size:14px;color:#065f46!important}
   .ksh-wj{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;color:#065f46}.ksh-wj b{font-size:19px}
   .ksh-tot{font-size:20px;font-weight:800;color:#065f46;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 12px}
+  .grps-tab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.grps-tab button{border:1px solid #e2e8f0;background:#f8fafc;color:#334155;border-radius:9px;padding:7px 4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.grps-tab button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .ksh-daftar{margin-top:6px;display:flex;flex-direction:column;gap:4px}.ksh-fl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1f5f9;border-radius:8px;padding:6px 8px;font-size:12px;color:#0f172a;word-break:break-all}.ksh-fl button{border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font:inherit;font-weight:700;cursor:pointer}.ksh-fl-k{font-size:11px;color:#64748b}.ksh-err{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;font-weight:700;font-size:13px}
   .ksh-box{margin:8px 0 4px;padding:10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px;display:flex;flex-direction:column;gap:6px;cursor:default}
   .ksh-h{font-weight:800;font-size:13.5px;color:#1e3a8a}.ksh-k{font-size:11.5px;color:#475569;line-height:1.45}
@@ -30397,7 +30398,18 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   // Tasklist minta kode sekali pakai (grps_sso_buat, berlaku 2 menit) → GRPS dibuka di dalam Tasklist (?sso=).
   // =============================================================
   const GRPS_WEB = 'https://script.google.com/macros/s/AKfycbwGs35ukef2BTg7ledVb0LdyWnnKmLhjOQ7pvO-8OeAg3AZ512hQ8-3UqD9cnk41IO4qQ/exec';
-  function grpsBoleh(r) { r = r || currentRole || ''; return r === 'COO' || r === 'CEO' || /^HM /.test(r); }
+  // 29 Des 2026: GRPS Dashboard (Viewer, tidak bisa kelola user) & kartu Rating juga untuk Corp + FO/HK/ENG Supervisor unit
+  const GRPS_CORP = ['Ops HR Manager', 'HR Officer', 'Chief Engineering Corporate', 'EHK Corporate', 'CRA Corporate', 'F&B Manager'];
+  const GRPS_HM_UNIT = { 'Verse Lite Gajah Mada': 'HM Verse Lite', 'Verse Luxe Wahid Hasyim': 'HM Verse Luxe', 'Verse Hotel Cirebon': 'HM Verse Cirebon', 'Oak Tree Mahakam Blok M': 'HM Oak Tree' };
+  function grpsSpv(r) { return /^(Front Office|Housekeeping|Engineering) Supervisor /.test(r || ''); }
+  function grpsBoleh(r) { r = r || currentRole || ''; return r === 'COO' || r === 'CEO' || /^HM /.test(r) || GRPS_CORP.includes(r) || grpsSpv(r); }
+  function grpsUnitRoles(r) {   // rating unit mana yang ditampilkan di kartu Beranda (dalam bentuk role HM unit)
+    r = r || currentRole || '';
+    if (/^HM /.test(r)) return [r];
+    if (grpsSpv(r)) { const u = Object.keys(GRPS_HM_UNIT).find(h => r.endsWith(' ' + h)); return u ? [GRPS_HM_UNIT[u]] : []; }
+    if (GRPS_CORP.includes(r)) return Object.values(GRPS_HM_UNIT);
+    return [];
+  }
   function grpsMaybeShow() {
     const coo = currentRole === 'COO' || currentRole === 'CEO';
     const a = document.getElementById('grps-coo'), b = document.getElementById('grps-home');
@@ -30405,7 +30417,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (b) b.style.display = !coo && grpsBoleh() && !window._peekMode ? 'flex' : 'none';
   }
   async function grpsBuka() {
-    if (!grpsBoleh() || window._peekMode) { showToast('GRPS Dashboard hanya untuk HM, COO & CEO'); return; }
+    if (!grpsBoleh() || window._peekMode) { showToast('GRPS Dashboard hanya untuk COO, CEO, HM, Corp & Supervisor unit'); return; }
     // 27 Des 2026: GRPS yang sudah pernah dibuka disimpan (disembunyikan) -> dibuka lagi langsung tampil, tanpa memuat ulang
     const lama = document.getElementById('grps-ov');
     if (lama && lama.dataset.peran === currentRole && Date.now() - (+lama.dataset.t || 0) < 6 * 3600e3) { lama.style.display = 'flex'; try { history.pushState({ grps: 1 }, ''); } catch(e) {} return; }
@@ -37319,16 +37331,26 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const card = document.getElementById('grps-home-card');
     if (!card) return;
 
-    const isHM = currentRole && currentRole.startsWith('HM ');
-    if (!isHM) { card.style.display = 'none'; return; }
+    const UR = (typeof grpsUnitRoles === 'function') ? grpsUnitRoles(currentRole) : [];
+    if (!UR.length) { card.style.display = 'none'; return; }
 
     card.style.display = 'block';
+    // 29 Des 2026: Corp melihat 4 unit (tab), Supervisor unitnya sendiri
+    let tabEl = document.getElementById('grps-home-card-tab');
+    if (UR.length > 1) {
+      if (!tabEl) { tabEl = document.createElement('div'); tabEl.id = 'grps-home-card-tab'; tabEl.className = 'grps-tab'; document.getElementById('grps-home-card-grid').before(tabEl); }
+      const ui = Math.min(UR.length - 1, Math.max(0, +window._grpsU || 0));
+      const NM = { 'HM Verse Lite': 'Lite', 'HM Verse Luxe': 'Luxe', 'HM Verse Cirebon': 'Cirebon', 'HM Oak Tree': 'Oak' };
+      tabEl.innerHTML = UR.map((r, k) => `<button type="button" class="${k === ui ? 'on' : ''}" onclick="window._grpsU=${k};grpsMaybeShowHomeCard()">${NM[r] || r}</button>`).join('');
+      tabEl.style.display = '';
+    } else if (tabEl) tabEl.style.display = 'none';
+    const roleRating = UR[Math.min(UR.length - 1, Math.max(0, +window._grpsU || 0))];
     const gridEl = document.getElementById('grps-home-card-grid');
     const convEl = document.getElementById('grps-home-card-conv-val');
     if (gridEl) gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:var(--gray-400);font-size:12px;">Memuat...</div>';
 
     try {
-      const data = await grpsFetchRating(currentRole);
+      const data = await grpsFetchRating(roleRating);
       if (!data.success) {
         if (gridEl) gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:#e74c3c;font-size:12px;">' + jvEsc(data.error || 'Gagal memuat') + '</div>';
         return;
