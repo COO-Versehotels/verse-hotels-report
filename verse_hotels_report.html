@@ -30414,10 +30414,10 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const coo = currentRole === 'COO' || currentRole === 'CEO';
     const a = document.getElementById('grps-coo'), b = document.getElementById('grps-home');
     if (a) a.style.display = coo && !window._peekMode ? 'flex' : 'none';
-    if (b) b.style.display = !coo && grpsBoleh() && !window._peekMode ? 'flex' : 'none';
+    if (b) b.style.display = !coo && grpsBoleh() ? 'flex' : 'none';   // 29 Des 2026: juga di mode intip (COO lihat tampilan role itu)
   }
   async function grpsBuka() {
-    if (!grpsBoleh() || window._peekMode) { showToast('GRPS Dashboard hanya untuk COO, CEO, HM, Corp & Supervisor unit'); return; }
+    if (!grpsBoleh()) { showToast('GRPS Dashboard hanya untuk COO, CEO, HM, Corp & Supervisor unit'); return; }
     // 27 Des 2026: GRPS yang sudah pernah dibuka disimpan (disembunyikan) -> dibuka lagi langsung tampil, tanpa memuat ulang
     const lama = document.getElementById('grps-ov');
     if (lama && lama.dataset.peran === currentRole && Date.now() - (+lama.dataset.t || 0) < 6 * 3600e3) { lama.style.display = 'flex'; try { history.pushState({ grps: 1 }, ''); } catch(e) {} return; }
@@ -30431,7 +30431,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     catch(e) { ov.querySelector('.dfk-load').innerHTML = '⚠️ ' + _arsEsc(e.message || String(e)); return; }
     if (!r || !r.kode) { ov.querySelector('.dfk-load').textContent = '⚠️ Gagal membuka GRPS Dashboard. Coba lagi.'; return; }
     const fr = document.createElement('iframe');
-    fr.src = GRPS_WEB + '?sso=' + encodeURIComponent(r.kode);
+    fr.src = GRPS_WEB + '?sso=' + encodeURIComponent(r.kode) + (window._peekMode ? '&sebagai=' + encodeURIComponent(currentRole) : '');   // intip: GRPS tampil seperti role ini
     fr.setAttribute('allow', 'clipboard-write; fullscreen');
     fr.onload = () => { const l = ov.querySelector('.dfk-load'); if (l) l.remove(); };
     ov.appendChild(fr);
