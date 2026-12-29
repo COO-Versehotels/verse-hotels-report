@@ -30243,7 +30243,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     if (R && R.tgl) {
       const tg = H.grup[R.s].tgl.filter(adaJrn), c = H.grup[R.s].u[U];
       hero = `<div class="kas-hero"><div class="kas-hero-h"><span class="kas-badge${hariKerja ? ' kerja' : ''}">${hariKerja ? 'WAJIB DISETOR HARI INI' : 'WAJIB DISETOR HARI KERJA BERIKUTNYA'}</span><span>${esc(_arsTglLabel(R.s))}</span></div>` +
-        `<div class="kas-hero-v">${tg.length} setoran<small>${esc(P)} · uang tunai yang diterima kasir di tanggal berikut wajib disetor hari ini, boleh ke Rek PT dan/atau Rek Personal · ketuk untuk rincian</small></div>` +
+        `<div class="kas-hero-v">${tg.length} setoran<small>${esc(P)} · uang tunai yang diterima kasir di tanggal berikut wajib disetor hari ini · ketuk untuk rincian</small></div>` +
         `<div class="kas-slips">${tg.map(t => slip(t, false)).join('')}</div>` +
         (c.kurang.length ? `<div class="kas-w" style="margin-top:6px">⏳ Jurnal FO ${c.kurang.map(kasTglPendek).join(', ')} belum di-upload Night Audit.</div>` : '') + '</div>';
     }
@@ -30261,7 +30261,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const sudah = R && R.tgl ? H.grup[R.s].tgl : [], riw = [];
     for (let i = 1; i <= 40; i++) { const t = _arsGeser(H.hari, -i); if (!adaJrn(t)) break; if (!sudah.includes(t)) riw.push(slip(t, true)); }
     return tab + hero + grafik +
-      `<h3>Riwayat setoran ${esc(P)}</h3><div class="kas-note">1 setoran = uang tunai yang diterima kasir dalam 1 hari (bisa ke Rek PT &amp; Rek Personal, 1–2 slip). Uang disetor besok; bila besok Sabtu, Minggu, tanggal merah atau cuti bersama, disetor di hari kerja berikutnya (tetap dilaporkan per tanggal).</div><div class="kas-slips">${riw.join('')}</div>` +
+      `<h3>Riwayat setoran ${esc(P)}</h3><div class="kas-note">1 setoran = uang tunai yang diterima kasir dalam 1 hari. Uang disetor besok; bila besok Sabtu, Minggu, tanggal merah atau cuti bersama, disetor di hari kerja berikutnya (tetap dilaporkan per tanggal).</div><div class="kas-slips">${riw.join('')}</div>` +
       `<div class="kas-note" style="margin-top:10px">Sumber: Jurnal FO dari VHP (baris "Cash Settlement") yang di-upload Night Audit setiap selesai running.</div>`;
   }
   // =============================================================
