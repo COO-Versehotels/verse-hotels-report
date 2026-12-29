@@ -37348,9 +37348,12 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const gridEl = document.getElementById('grps-home-card-grid');
     const convEl = document.getElementById('grps-home-card-conv-val');
     if (gridEl) gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:var(--gray-400);font-size:12px;">Memuat...</div>';
+    if (convEl) convEl.textContent = '—';
+    window._grpsMinta = roleRating;
 
     try {
       const data = await grpsFetchRating(roleRating);
+      if (window._grpsMinta !== roleRating) return;   // 29 Des 2026: user sudah pindah tab unit lain
       if (!data.success) {
         if (gridEl) gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:#e74c3c;font-size:12px;">' + jvEsc(data.error || 'Gagal memuat') + '</div>';
         return;
