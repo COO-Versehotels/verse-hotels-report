@@ -6860,6 +6860,106 @@
     if (teks === null) { ov.remove(); return; }
     return ov;
   }
+  // 30 Des 2026: MediaRecorder menghasilkan MP4 TERFRAGMENTASI (potongan ±4 detik, durasi header 0) → WhatsApp/galeri hanya membaca
+    // potongan pertama ("video cuma 4 detik"). Fungsi ini menyusun ulang jadi MP4 biasa (moov lengkap + 1 mdat) TANPA encode ulang.
+    // Sudah dites: gambar & suara identik bit-per-bit dengan aslinya, durasi terbaca penuh.
+  function mp4Rata(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const r32 = o => dv.getUint32(o), typ = o => String.fromCharCode(u8[o+4],u8[o+5],u8[o+6],u8[o+7]);
+    const anak = (s, e) => { const a = []; let o = s; while (o + 8 <= e) { let sz = r32(o), h = 8; if (sz === 1) { sz = Number(dv.getBigUint64(o + 8)); h = 16; } if (sz === 0) sz = e - o; if (sz < 8 || o + sz > e) break; a.push({ t: typ(o), o, s: o + h, e: o + sz }); o += sz; } return a; };
+    const cari = (l, t) => l.find(b => b.t === t);
+    const top = anak(0, u8.length), moov = cari(top, 'moov');
+    if (!moov || !anak(moov.s, moov.e).some(b => b.t === 'mvex')) return null;   // bukan fragmen -> biarkan
+    const ftyp = cari(top, 'ftyp');
+    // info trak
+    const traks = anak(moov.s, moov.e).filter(b => b.t === 'trak').map(tk => {
+      const tkhd = cari(anak(tk.s, tk.e), 'tkhd'); const id = u8[tkhd.s] === 1 ? r32(tkhd.s + 20) : r32(tkhd.s + 12);
+      const mdia = cari(anak(tk.s, tk.e), 'mdia'), mdhd = cari(anak(mdia.s, mdia.e), 'mdhd');
+      const ts = u8[mdhd.s] === 1 ? r32(mdhd.s + 20) : r32(mdhd.s + 12);
+      return { tk, id, ts, dur: [], size: [], sync: [], cto: [], off: [], key: true };
+    });
+    const T = id => traks.find(x => x.id === id);
+    // trex default
+    const mvex = cari(anak(moov.s, moov.e), 'mvex'), trexDef = {};
+    anak(mvex.s, mvex.e).filter(b => b.t === 'trex').forEach(b => { trexDef[r32(b.s + 4)] = { dur: r32(b.s + 12), size: r32(b.s + 16), flags: r32(b.s + 20) }; });
+    const chunks = [];
+    top.filter(b => b.t === 'moof').forEach(mf => {
+      anak(mf.s, mf.e).filter(b => b.t === 'traf').forEach(tf => {
+        const kids = anak(tf.s, tf.e), tfhd = cari(kids, 'tfhd'); const ff = r32(tfhd.s) & 0xffffff; let p = tfhd.s + 4;
+        const id = r32(p); p += 4; let base = mf.o;
+        const d = trexDef[id] || { dur: 0, size: 0, flags: 0 }; let dDur = d.dur, dSize = d.size, dFlags = d.flags;
+        if (ff & 1) { base = Number(dv.getBigUint64(p)); p += 8; }
+        if (ff & 2) p += 4; if (ff & 8) { dDur = r32(p); p += 4; } if (ff & 0x10) { dSize = r32(p); p += 4; } if (ff & 0x20) { dFlags = r32(p); p += 4; }
+        const tr = T(id); if (!tr) return;
+        kids.filter(b => b.t === 'trun').forEach(tn => {
+          const v = u8[tn.s], f = r32(tn.s) & 0xffffff; let q = tn.s + 4; const n = r32(q); q += 4;
+          let off = base; if (f & 1) { off = base + dv.getInt32(q); q += 4; }
+          let firstFlags = null; if (f & 4) { firstFlags = r32(q); q += 4; }
+          for (let i = 0; i < n; i++) {
+            const du = (f & 0x100) ? r32((q += 4) - 4) : dDur, sz = (f & 0x200) ? r32((q += 4) - 4) : dSize;
+            let fl = (f & 0x400) ? r32((q += 4) - 4) : (i === 0 && firstFlags !== null ? firstFlags : dFlags);
+            let ct = 0; if (f & 0x800) { ct = v === 0 ? r32(q) : dv.getInt32(q); q += 4; }
+            tr.dur.push(du); tr.size.push(sz); tr.cto.push(ct); tr.off.push(off); tr.sync.push(!(fl & 0x10000)); off += sz;
+          }
+        });
+      });
+    });
+    // data baru: sampel ditaruh berurutan per trak
+    const total = traks.reduce((s, t) => s + t.size.reduce((a, b) => a + b, 0), 0);
+    // box writer
+    const box = (t, ...parts) => { const len = 8 + parts.reduce((s, p) => s + p.length, 0); const o = new Uint8Array(len), w = new DataView(o.buffer); w.setUint32(0, len); for (let i = 0; i < 4; i++) o[4 + i] = t.charCodeAt(i); let p = 8; parts.forEach(x => { o.set(x, p); p += x.length; }); return o; };
+    const u32s = arr => { const o = new Uint8Array(arr.length * 4), w = new DataView(o.buffer); arr.forEach((x, i) => w.setUint32(i * 4, x >>> 0)); return o; };
+    const full = (t, verflags, body) => box(t, u32s([verflags]), body);
+    // bangun ulang tiap trak: salin trak lama tapi ganti stbl & durasi
+    const salin = b => u8.slice(b.o, b.e);
+    const mvhdOld = cari(anak(moov.s, moov.e), 'mvhd'); const mvTs = u8[mvhdOld.s] === 1 ? r32(mvhdOld.s + 20) : r32(mvhdOld.s + 12);
+    let maxDurMv = 0;
+    const trakBaru = [], dataUrut = []; let offData = 0;
+    traks.forEach(tr => {
+      const durMd = tr.dur.reduce((a, b) => a + b, 0), durMv = Math.round(durMd * mvTs / tr.ts); maxDurMv = Math.max(maxDurMv, durMv);
+      const offs = []; tr.size.forEach((s, i) => { offs.push(offData); dataUrut.push([tr.off[i], s]); offData += s; });
+      tr.newOff = offs; tr.durMd = durMd; tr.durMv = durMv;
+    });
+    // stts RLE
+    const rle = a => { const o = []; a.forEach(x => { if (o.length && o[o.length - 1][1] === x) o[o.length - 1][0]++; else o.push([1, x]); }); return o; };
+    const header = (ftyp ? salin(ftyp).length : 0);
+    const buatMoov = (mdatStart) => {
+      const trs = traks.map(tr => {
+        const kids = anak(tr.tk.s, tr.tk.e);
+        const parts = kids.filter(b => b.t !== 'edts').map(b => {
+          if (b.t === 'tkhd') { const c = salin(b), w = new DataView(c.buffer); if (c[8] === 1) w.setBigUint64(8 + 28, BigInt(tr.durMv)); else w.setUint32(8 + 20, tr.durMv); return c; }
+          if (b.t !== 'mdia') return salin(b);
+          const mk = anak(b.s, b.e);
+          return box('mdia', ...mk.map(m => {
+            if (m.t === 'mdhd') { const c = salin(m), w = new DataView(c.buffer); if (c[8] === 1) w.setBigUint64(8 + 24, BigInt(tr.durMd)); else w.setUint32(8 + 16, tr.durMd); return c; }
+            if (m.t !== 'minf') return salin(m);
+            const nk = anak(m.s, m.e);
+            return box('minf', ...nk.map(x => {
+              if (x.t !== 'stbl') return salin(x);
+              const stsd = cari(anak(x.s, x.e), 'stsd');
+              const st = rle(tr.dur), out = [salin(stsd), full('stts', 0, u32s([st.length, ...st.flat()]))];
+              if (tr.cto.some(c => c !== 0)) { const ct = rle(tr.cto); out.push(full('ctts', tr.cto.some(c => c < 0) ? 0x01000000 : 0, u32s([ct.length, ...ct.flat()]))); }
+              if (tr.sync.some(s => !s)) { const ss = []; tr.sync.forEach((s, i) => { if (s) ss.push(i + 1); }); out.push(full('stss', 0, u32s([ss.length, ...ss]))); }
+              out.push(full('stsc', 0, u32s([1, 1, 1, 1])));
+              out.push(full('stsz', 0, u32s([0, tr.size.length, ...tr.size])));
+              out.push(full('stco', 0, u32s([tr.newOff.length, ...tr.newOff.map(o => o + mdatStart)])));
+              return box('stbl', ...out);
+            }));
+          }));
+        });
+        return box('trak', ...parts);
+      });
+      const mv = salin(mvhdOld), w = new DataView(mv.buffer); if (mv[8] === 1) w.setBigUint64(8 + 24, BigInt(maxDurMv)); else w.setUint32(8 + 16, maxDurMv);
+      return box('moov', mv, ...trs);
+    };
+    let moovB = buatMoov(0); const mdatStart = header + moovB.length + 8; moovB = buatMoov(mdatStart);
+    const outLen = header + moovB.length + 8 + total; const out = new Uint8Array(outLen); let p = 0;
+    if (ftyp) { out.set(salin(ftyp), 0); p = header; }
+    out.set(moovB, p); p += moovB.length;
+    new DataView(out.buffer).setUint32(p, 8 + total); out.set([109, 100, 97, 116], p + 4); p += 8;
+    dataUrut.forEach(([o, s]) => { out.set(u8.subarray(o, o + s), p); p += s; });
+    return out.buffer;
+  }
   async function capVideoPermanen(file, mulaiMs) {
     if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) throw new Error('HP ini belum mendukung cap waktu video. Perbarui Chrome / Android System WebView.');
     const pilihan = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -6904,8 +7004,9 @@
       rec.stop(); await selesai;
       try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { ac && ac.close(); } catch (e) {}
       const tipe = mime.split(';')[0];
-      const blob = new Blob(potong, { type: tipe });
+      let blob = new Blob(potong, { type: tipe });
       if (!blob.size) throw new Error('Gagal memproses video');
+      if (tipe === 'video/mp4') { try { const rata = mp4Rata(await blob.arrayBuffer()); if (rata && rata.byteLength) blob = new Blob([rata], { type: tipe }); } catch (e) { console.warn('mp4Rata:', e); } }
       const nama = 'CAP_' + (file.name || 'video').replace(/^CAP_/, '').replace(/\.[^.]+$/, '') + (tipe === 'video/mp4' ? '.mp4' : '.webm');  // 24 Des 2026: awalan CAP_ = sudah ber-cap waktu (beda dari file asli kamera)
       return new File([blob], nama, { type: tipe, lastModified: Date.now() });
     } finally { bersih(); }
