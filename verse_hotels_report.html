@@ -30325,8 +30325,8 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const KSH_MULAI = '2026-12-23', KSH_LIVE = '2026-12-28';
     const hmStat = (t, x) => { if (d.hm || !x || !(+x.masuk > 0) || t < KSH_MULAI) return null;
       const r = H.setor[U] && H.setor[U][t], due = H.setorTgl(t);
-      if (!r || r.tutup) { if (due < H.hari && due >= KSH_LIVE) return { c: 'x', t: r && r.tutup ? '🏦 HM: belum setor (bank tutup' + (r.tgl_lapor ? ' ' + kasTglPendek(String(r.tgl_lapor).slice(0, 10)) : '') + ')' : '❌ HM belum lapor setoran', r };
-        return { c: 'w', t: r && r.tutup ? '🏦 HM: belum setor — bank tutup' : '⏳ Menunggu laporan setor HM', r }; }
+      if (!r || r.tutup) { if (due < H.hari && due >= KSH_LIVE) return { c: 'x', t: r && r.tutup ? '🏦 HM: belum setor' : '❌ HM belum lapor setoran', r };
+        return { c: 'w', t: r && r.tutup ? '🏦 HM: belum setor' : '⏳ Menunggu laporan setor HM', r }; }
       const tot = (+r.pt || 0) + (+r.personal || 0), sel = tot - (+x.masuk || 0), tl = String(r.tgl_lapor || '').slice(0, 10), telat = tl && tl > due && due >= KSH_LIVE;
       return { c: sel ? 'x' : (telat ? 'w' : 'ok'), t: (sel ? '⚠️ Setoran HM selisih ' + (sel > 0 ? '+' : '−') + kasRp(Math.abs(sel)).replace('Rp ', 'Rp ') : '✅ Setoran HM cocok') + (telat ? ' · ⏰ telat (lapor ' + kasTglPendek(tl) + ')' : ''), r, tot }; };
     const hmDet = s => { if (!s || !s.r || s.r.tutup) return s ? `<div class="kas-hm ${s.c}">${s.t}${s.r && s.r.ket ? '<br><small>' + esc(s.r.ket) + '</small>' : ''}</div>` : '';
@@ -30396,7 +30396,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       if (units.length > 1) h += `<div class="ksh-u">${esc(KSH_NAMA[u] || u)}${u === 'Verse Luxe Wahid Hasyim' && units.length > 1 ? ' <small>(sementara)</small>' : ''}</div>`;
       if (!L.length) { h += `<div class="ksh-r ok"><div class="ksh-l"><b>Tidak ada setoran yang perlu dilaporkan</b></div></div>`; return; }
       L.forEach(b => {
-        const st = b.sudah ? `✅ PT ${kasRp(b.pt)} · Personal ${kasRp(b.personal)} · ${(b.bukti || []).length} bukti` : b.tutup ? '🏦 Belum setor — bank tutup' + (b.ket ? ' · ' + esc(b.ket) : '') : '⬜ Belum dilaporkan';
+        const st = b.sudah ? `✅ PT ${kasRp(b.pt)} · Personal ${kasRp(b.personal)} · ${(b.bukti || []).length} bukti` : b.tutup ? '🏦 Belum setor' + (b.ket ? ' — ' + esc(b.ket) : '') : '⬜ Belum dilaporkan';
         h += `<div class="ksh-r${b.sudah ? ' ok' : ''}"><div class="ksh-l"><b>Uang ${esc(tglP(String(b.tgl).slice(0, 10)))}</b>${b.masuk != null ? `<span class="ksh-w">Wajib disetor <b>${kasRp(b.masuk)}</b></span>` : ''}<small>${st}</small></div>` +
           (lihat ? '' : `<button type="button" onclick="kshForm(${b.i})">${b.sudah ? 'Ubah' : 'Isi setoran'}</button>`) + '</div>';
       });
@@ -30421,7 +30421,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
       <div style="font-weight:800;font-size:16px;color:#0f172a">🏦 Setoran uang ${HRP[new Date(t + 'T00:00:00Z').getUTCDay()]}, ${kasTglPendek(t)}</div>
       <div class="tf-info">${_arsEsc(KSH_NAMA[b.unit] || b.unit)} · isi nominal persis seperti di slip setor bank.</div>
       ${b.masuk != null ? `<div class="ksh-wj">Uang tunai tanggal ini (Jurnal FO)<b>${kasRp(b.masuk)}</b></div>` : ''}
-      <div class="tf-rd"><label><input type="radio" name="ksh-j" value="setor" ${b.tutup ? '' : 'checked'}> Sudah setor ke bank</label><label><input type="radio" name="ksh-j" value="tutup" ${b.tutup ? 'checked' : ''}> Belum setor — bank tutup / libur</label></div>
+      <div class="tf-rd"><label><input type="radio" name="ksh-j" value="setor" ${b.tutup ? '' : 'checked'}> Sudah setor ke bank</label><label><input type="radio" name="ksh-j" value="tutup" ${b.tutup ? 'checked' : ''}> Belum setor (tulis alasannya)</label></div>
       <div id="ksh-f">
         <label>Setoran ke rekening PT (Rp)</label><input type="text" inputmode="numeric" id="ksh-pt" placeholder="0" value="${b.sudah ? Number(b.pt).toLocaleString('id-ID') : ''}">
         <label style="display:block;margin-top:8px">Setoran ke rekening Personal (Rp)</label><input type="text" inputmode="numeric" id="ksh-ps" placeholder="0" value="${b.sudah ? Number(b.personal).toLocaleString('id-ID') : ''}">
@@ -30444,7 +30444,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const jen = () => { const tp = w.querySelector('input[name=ksh-j]:checked').value === 'tutup';
       document.getElementById('ksh-f').style.display = tp ? 'none' : '';
       document.getElementById('ksh-ket-l').textContent = tp ? 'Alasan belum setor (wajib)' : 'Keterangan (opsional)';
-      document.getElementById('ksh-ket').placeholder = tp ? 'Mis. bank tutup — libur Natal / cuti bersama' : 'Mis. slip Personal disetor di cabang lain';
+      document.getElementById('ksh-ket').placeholder = tp ? 'Mis. menunggu hitung ulang ACCT karena selisih laporan FO / bank tutup libur Natal' : 'Mis. slip Personal disetor di cabang lain';
       document.getElementById('ksh-kirim').textContent = tp ? 'Simpan laporan belum setor' : 'Simpan setoran'; };
     w.querySelectorAll('input[name=ksh-j]').forEach(x => x.onchange = jen); jen(); tot();
     // 29 Des 2026: foto slip DITAMBAHKAN tiap kali pilih file (dulu pilihan kedua mengganti yang pertama -> HM Oak tidak bisa
@@ -30490,7 +30490,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
         w.remove(); showToast('👁️ Contoh tersimpan (mode intip — tidak dikirim ke server)'); kshGambar(); return;
       }
       await _rpc('kas_setor_simpan', { p_unit: b.unit, p_tgl: String(b.tgl).slice(0, 10), p_pt: tutup ? 0 : pt, p_personal: tutup ? 0 : ps, p_tutup: tutup, p_ket: ket, p_bukti: tutup ? [] : urls });
-      w.remove(); showToast(tutup ? '✅ Tercatat: belum setor (bank tutup)' : '✅ Setoran tersimpan');
+      w.remove(); showToast(tutup ? '✅ Tercatat: belum setor' : '✅ Setoran tersimpan');
       await kshMount(currentRole);
     } catch (e) { kshPesan(e.message || String(e)); btn.disabled = false; btn.style.opacity = 1; }
   }
