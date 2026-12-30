@@ -36535,6 +36535,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
   function kduInisial(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?'; }
   function kduFoto(k) {
     // 8 Nov 2026: foto yang sudah dipotong dari CV Word dipakai langsung
+    if (k.foto_url && /\/f\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]{20,80}\.jpg/.test(k.foto_url)) return k.foto_url;   // 30 Des 2026: foto kandidat di Drive COO
     if (k.foto_url && /res\.cloudinary\.com/.test(k.foto_url) && k.foto_url.indexOf('/upload/') > 0) return k.foto_url.replace('/upload/', '/upload/w_120,h_120,c_fill,g_face,q_auto,f_jpg/');
     const u = k.cv_url;
     if (!u || u.indexOf('/upload/') < 0 || k.foto_hal === 0 || !/res\.cloudinary\.com/.test(u)) return null;
