@@ -31343,7 +31343,7 @@ function _arsTglLabel(t){ const d=new Date(t+'T00:00:00Z'); const h=['Minggu','S
     const ik = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
     el.innerHTML = `<div style="display:flex;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">${ik}<div style="min-width:0"><div style="font-weight:800;font-size:14px">Robot otomatis bermasalah (${m.length})</div>` +
       m.map(x => `<div style="font-size:12.5px;margin-top:4px;overflow-wrap:anywhere"><b>${_arsEsc(x.label || '')}</b> — ${x.jenis === 'gagal' ? 'gagal' : 'tidak jalan sejak ' + jam(x.terakhir_ok)}${x.pesan ? ' · ' + _arsEsc(String(x.pesan).slice(0, 140)) : ''}</div>`).join('') +
-      `<div style="font-size:11.5px;margin-top:6px;color:#7f1d1d">Yang bisa diulang otomatis sedang dicoba ulang. Bila tetap merah, minta Claude cek.</div></div></div>`;
+      `<div style="font-size:11.5px;margin-top:6px;color:#7f1d1d">Yang bisa diulang otomatis sedang dicoba ulang. Bila tetap merah sampai besok, buka riwayat Eksekusi robot itu (Apps Script / GitHub Actions) untuk melihat penyebabnya.</div></div></div>`;
   }
   // 11 Des 2026: jam cek Claude berikutnya (cron tiap jam menit 12, 09.12–21.12 WIB)
   function _csBerikut(){
